@@ -104,13 +104,17 @@ export function Chip({ active, children, onClick, count, tone }: { active?: bool
 }
 
 // ---------------------------------------------------------------- bottom sheet
+const SHEETS: object[] = []
 export function Sheet({ open, onClose, children, label }: { open: boolean; onClose: () => void; children: ReactNode; label: string }) {
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    // sheets can open on top of sheets: only the top one answers Escape, and the page stays locked until the last closes
+    const me = {}
+    SHEETS.push(me)
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && SHEETS.at(-1) === me) { e.stopImmediatePropagation(); onClose() } }
     addEventListener('keydown', onKey)
     document.body.classList.add('locked')
-    return () => { removeEventListener('keydown', onKey); document.body.classList.remove('locked') }
+    return () => { removeEventListener('keydown', onKey); SHEETS.splice(SHEETS.indexOf(me), 1); if (!SHEETS.length) document.body.classList.remove('locked') }
   }, [open, onClose])
   // The sheet owns its own presence: while closing it stops taking taps at once, keeps the last content
   // on screen for the slide-down, then unmounts. Nested layout animations can never hold it open.

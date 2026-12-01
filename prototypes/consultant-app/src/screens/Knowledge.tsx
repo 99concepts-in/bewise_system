@@ -1,0 +1,217 @@
+/**
+ * @module   prototype/consultant-app/screens/Knowledge
+ * @owner    CONSULTANT
+ * Purpose:  The knowledge base (owner 2026-12-01): the books our remedy suggestions rest on. Add a book (PDF, text or pasted
+ *           notes), read it, delete it; ask the books a question and get an answer with references.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, m } from 'motion/react'
+import { BookOpen, FileText, Library, Plus, RotateCcw, Search, Send, Sparkles, Trash2, Upload, X } from 'lucide-react'
+import { useKnowledge } from '../state/knowledge'
+import { answer, cutIntoPassages, type Answer, type Hit } from '../lib/knowledge'
+import { readBook, titleFromFile } from '../lib/readbook'
+import { BookCover, PassageSheet, PassageView, RefChip } from '../ui/knowledge'
+import { FlowerArt } from '../ui/art'
+import { AppHeader, Segmented, Sheet, softSpring, useToast } from '../ui/kit'
+import type { Book } from '../data/books'
+import { fmtLong } from '../lib/time'
+
+type Tab = 'books' | 'ask'
+const EASE = [0.22, 1, 0.36, 1] as const
+
+export default function Knowledge({ initial }: { initial?: string }) {
+  const { books, index } = useKnowledge()
+  const [tab, setTab] = useState<Tab>(initial === 'ask' ? 'ask' : 'books')
+  const passages = index.docs.length
+  const flowers = useMemo(() => new Set(index.docs.flatMap((d) => d.passage.flowers)).size, [index])
+  return (
+    <div className="screen kb">
+      <AppHeader />
+      <div className="title-row"><h1 className="page-title">Knowledge base</h1></div>
+      <m.section className="kb-hero" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={softSpring} aria-label="Your library">
+        <Library size={22} aria-hidden />
+        <div className="kb-hero-n"><span><b>{books.length}</b><small>{books.length === 1 ? 'book' : 'books'}</small></span><span><b>{passages}</b><small>passages</small></span><span><b>{flowers}</b><small>flowers covered</small></span></div>
+        <p>Remedy suggestions use these books, and every suggestion shows the passage it comes from.</p>
+      </m.section>
+      <Segmented id="kb-tabs" value={tab} onChange={setTab} options={[{ value: 'books', label: 'Books', count: books.length }, { value: 'ask', label: 'Ask your books' }]} />
+      <div className="kb-body">{tab === 'books' ? <Books /> : <Ask />}</div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- books
+function Books() {
+  const { books, remove, restoreStarters, hiddenStarters } = useKnowledge()
+  const toast = useToast()
+  const [adding, setAdding] = useState(false)
+  const [open, setOpen] = useState<Book | null>(null)
+  const [del, setDel] = useState<Book | null>(null)
+  return (
+    <section aria-label="Books">
+      <button type="button" className="kb-add" onClick={() => setAdding(true)}><span className="kb-add-ic"><Plus size={22} aria-hidden /></span><span><b>Add a book</b><small>PDF, text file, or paste your notes</small></span></button>
+      <ul className="kb-books">
+        <AnimatePresence initial={false}>
+          {books.map((b, i) => (
+            <m.li key={b.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -30, height: 0 }} transition={{ duration: 0.3, ease: EASE, delay: Math.min(i, 6) * 0.04 }}>
+              <div className="kb-book">
+                <button type="button" className="kb-book-hit" onClick={() => setOpen(b)}>
+                  <BookCover b={b} />
+                  <span className="kb-book-main">
+                    <b>{b.title}</b>
+                    <small>{b.author}{b.year ? `, ${b.year}` : ''}</small>
+                    <span className="kb-book-tags"><span className={`kb-tag k-${b.kind}`}>{b.kind === 'starter' ? 'Starter' : b.kind === 'notes' ? 'Your notes' : 'Added by you'}</span><span className="kb-tag">{b.passages.length} passages</span></span>
+                  </span>
+                </button>
+                <button type="button" className="icon-btn sm kb-del" onClick={() => setDel(b)} aria-label={`Delete ${b.title}`}><Trash2 size={16} /></button>
+              </div>
+            </m.li>
+          ))}
+        </AnimatePresence>
+      </ul>
+      {books.length === 0 && <p className="muted kb-empty">No books yet. Add one so suggestions have something to rest on.</p>}
+      {hiddenStarters > 0 && <button type="button" className="link kb-restore" onClick={() => { restoreStarters(); toast('Starter books are back') }}><RotateCcw size={14} aria-hidden /> Bring back the {hiddenStarters} starter {hiddenStarters === 1 ? 'book' : 'books'}</button>}
+
+      <Sheet open={adding} onClose={() => setAdding(false)} label="Add a book">{adding && <AddBook close={() => setAdding(false)} />}</Sheet>
+      <Sheet open={!!open} onClose={() => setOpen(null)} label="Book">{open && <BookBody b={open} />}</Sheet>
+      <Sheet open={!!del} onClose={() => setDel(null)} label="Delete book">
+        {del && <div className="kb-confirm">
+          <h3 className="sheet-title">Delete “{del.title}”?</h3>
+          <p className="muted">Its {del.passages.length} passages leave the knowledge base. Suggestions and answers stop using them. References already sent with a remedy stay as they are.</p>
+          <div className="kb-confirm-btns">
+            <button type="button" className="btn btn-quiet" onClick={() => setDel(null)}>Keep it</button>
+            <button type="button" className="btn btn-danger" onClick={() => { remove(del.id); toast(`Deleted “${del.title}”`); setDel(null) }}><Trash2 size={16} aria-hidden /> Delete</button>
+          </div>
+        </div>}
+      </Sheet>
+    </section>
+  )
+}
+
+function BookBody({ b }: { b: Book }) {
+  const [q, setQ] = useState('')
+  const ql = q.trim().toLowerCase()
+  const list = ql ? b.passages.filter((p) => (p.text + ' ' + p.section).toLowerCase().includes(ql)) : b.passages
+  return (
+    <div className="kb-bookbody">
+      <div className="kb-bb-head"><BookCover b={b} size={64} /><span><h3 className="sheet-title">{b.title}</h3><small className="muted">{b.author}{b.year ? `, ${b.year}` : ''} · added {fmtLong(b.addedAt)}</small>{b.note && <small className="muted">{b.note}</small>}</span></div>
+      <div className="search-wrap search-in-sheet"><Search size={18} aria-hidden /><input className="search" placeholder="Search this book" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search this book" />{q && <button type="button" className="icon-btn sm" onClick={() => setQ('')} aria-label="Clear search"><X size={16} /></button>}</div>
+      <ul className="kb-plist">
+        {list.slice(0, 80).map((p) => <li key={p.id}><PassageView book={b} passage={p} /></li>)}
+      </ul>
+      {list.length === 0 && <p className="muted small">Nothing in this book matches “{q.trim()}”.</p>}
+      {list.length > 80 && <p className="muted small">Showing 80 of {list.length}. Search to narrow it down.</p>}
+    </div>
+  )
+}
+
+function AddBook({ close }: { close: () => void }) {
+  const { add } = useKnowledge()
+  const toast = useToast()
+  const [mode, setMode] = useState<'file' | 'paste'>('file')
+  const [title, setTitle] = useState('')
+  const [author, setAuthor] = useState('')
+  const [text, setText] = useState('')
+  const [file, setFile] = useState<File | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [err, setErr] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  const pick = (f: File | undefined) => { if (!f) return; setFile(f); setErr(''); if (!title) setTitle(titleFromFile(f.name)) }
+  const ready = !!title.trim() && (mode === 'file' ? !!file : text.trim().length > 40)
+  const save = async () => {
+    if (!ready || busy) return
+    setErr('')
+    try {
+      const id = `bk${Date.now()}`
+      let pages = [text], paged = false
+      if (mode === 'file' && file) {
+        setBusy('Reading the book…')
+        const r = await readBook(file, (d, t) => setBusy(`Reading page ${d} of ${t}…`))
+        pages = r.pages; paged = r.paged
+      }
+      const passages = cutIntoPassages(id, pages, paged)
+      if (!passages.length) { setErr(mode === 'file' ? "Couldn't find text in this file. If it is a scanned book, it needs text recognition first." : 'Add a little more text.'); setBusy(null); return }
+      const flowers = new Set(passages.flatMap((p) => p.flowers)).size
+      await add({ id, title: title.trim(), author: author.trim() || 'Unknown author', kind: mode === 'paste' ? 'notes' : 'upload', addedAt: Date.now(), passages, file: file?.name })
+      toast(`Added “${title.trim()}”: ${passages.length} passages${flowers ? `, ${flowers} flowers` : ''}`)
+      close()
+    } catch {
+      setErr("Couldn't read this file. Try a PDF with selectable text, or a .txt file.")
+      setBusy(null)
+    }
+  }
+  return (
+    <div className="kb-addbody">
+      <h3 className="sheet-title">Add a book</h3>
+      <p className="muted small">Suggestions and answers will use it, and show the page it comes from.</p>
+      <Segmented id="kb-add-mode" value={mode} onChange={setMode} options={[{ value: 'file', label: 'Upload a file' }, { value: 'paste', label: 'Paste text' }]} />
+      {mode === 'file'
+        ? <button type="button" className={'kb-drop' + (file ? ' has-file' : '')} onClick={() => input.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files[0]) }}>
+            {file ? <><FileText size={26} aria-hidden /><b>{file.name}</b><small>{(file.size / 1024 / 1024).toFixed(1)} MB · tap to change</small></> : <><Upload size={26} aria-hidden /><b>Choose a book</b><small>PDF, TXT or Markdown</small></>}
+          </button>
+        : <label className="kb-field"><span>Text</span><textarea rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste a chapter, your notes, or a case study. Blank lines separate passages." /></label>}
+      <input ref={input} type="file" accept=".pdf,.txt,.md,.markdown,application/pdf,text/plain,text/markdown" hidden onChange={(e) => pick(e.target.files?.[0])} aria-label="Book file" data-testid="kb-file" />
+      <label className="kb-field"><span>Title</span><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Bach Flower Therapy" /></label>
+      <label className="kb-field"><span>Author</span><input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Who wrote it" /></label>
+      {err && <p className="kb-err" role="alert">{err}</p>}
+      <p className="muted small kb-rights">Add books you own or have the right to use. They stay private to BeWise.</p>
+      <div className="sheet-fab">
+        <m.button type="button" className="fab" disabled={!ready || !!busy} onClick={save} whileTap={{ scale: 0.97 }}>
+          <BookOpen size={20} aria-hidden /> {busy ?? 'Add to the knowledge base'}
+        </m.button>
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- ask your books
+interface Turn { id: number; q: string; a: Answer }
+const STARTERS = ["Someone who can't say no", 'Fear of something known or unknown?', 'Flowers for grief and shock', "Can't sleep, thoughts going round", 'How many flowers in one blend?']
+
+function Ask() {
+  const { index, books } = useKnowledge()
+  const [turns, setTurns] = useState<Turn[]>([])
+  const [q, setQ] = useState('')
+  const [thinking, setThinking] = useState(false)
+  const [open, setOpen] = useState<Hit | null>(null)
+  const endRef = useRef<HTMLDivElement>(null)
+  const seq = useRef(0)
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [turns.length, thinking])
+  const ask = (text: string) => {
+    const t = text.trim(); if (!t || thinking) return
+    setQ(''); setThinking(true)
+    setTimeout(() => { setTurns((x) => [...x, { id: ++seq.current, q: t, a: answer(index, t) }]); setThinking(false) }, 450)
+  }
+  return (
+    <section className="kb-ask" aria-label="Ask your books">
+      {turns.length === 0 && (
+        <div className="kb-ask-hello">
+          <Sparkles size={22} aria-hidden />
+          <p><b>Ask anything about the flowers.</b> Answers come only from your {books.length} {books.length === 1 ? 'book' : 'books'}, with the reference for each part.</p>
+          <div className="kb-starters">{STARTERS.map((s) => <button key={s} type="button" className="chip" onClick={() => ask(s)}>{s}</button>)}</div>
+        </div>
+      )}
+      <div className="kb-turns" aria-live="polite">
+        {turns.map((t) => (
+          <div key={t.id} className="kb-turn">
+            <m.p className="bubble b-me kb-q" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>{t.q}</m.p>
+            <m.div className="kb-a" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }}>
+              <p className="kb-a-lead">{t.a.lead}</p>
+              {t.a.flowers.length > 0 && <div className="kb-p-flowers">{t.a.flowers.map((f) => <span key={f} className="kb-fl"><FlowerArt name={f} decorative />{f}</span>)}</div>}
+              {t.a.parts.map((p) => <p key={p.n} className="kb-a-part">{p.text} <sup>{p.n}</sup></p>)}
+              {t.a.refs.length > 0 && <div className="kb-a-refs"><small>References</small>{t.a.refs.map((r) => <RefChip key={r.n} n={r.n} hit={r.hit} onOpen={setOpen} />)}</div>}
+            </m.div>
+          </div>
+        ))}
+        {thinking && <div className="kb-a kb-typing" aria-label="Looking in your books"><i /><i /><i /></div>}
+        <div ref={endRef} />
+      </div>
+      <form className="composer kb-composer" onSubmit={(e) => { e.preventDefault(); ask(q) }}>
+        <textarea rows={1} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(q) } }} placeholder="Ask your books…" aria-label="Your question" />
+        <button className="send" type="submit" disabled={!q.trim() || thinking} aria-label="Ask"><Send size={18} /></button>
+      </form>
+      {turns.length > 0 && <p className="muted small kb-note">Answers quote your books only. Your judgement decides.</p>}
+      <PassageSheet hit={open} onClose={() => setOpen(null)} />
+    </section>
+  )
+}
+

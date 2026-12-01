@@ -5,6 +5,7 @@ import { StoreProvider, useStore } from './state/store'
 import { ToastProvider, go, spring, useRoute } from './ui/kit'
 import { SheetsProvider } from './screens/Sheets'
 import { LiveProvider, useLive } from './state/live'
+import { KnowledgeProvider } from './state/knowledge'
 import { LiveError, LiveWait, SignIn } from './screens/SignIn'
 import Today from './screens/Today'
 import { SheetBody } from './screens/Sheets'
@@ -22,10 +23,11 @@ const Messages = lazyWithPreload(() => import('./screens/Messages'))
 const Dashboard = lazyWithPreload(() => import('./screens/Dashboard'))
 const Finance = lazyWithPreload(() => import('./screens/Finance'))
 const Marketing = lazyWithPreload(() => import('./screens/Marketing'))
+const Knowledge = lazyWithPreload(() => import('./screens/Knowledge'))
 const loadFeatures = () => import('./motionFeatures').then((r) => r.default)
 
 function prefetchAll() {
-  const run = () => { loadFeatures(); SheetBody.preload(); [People, Messages, Dashboard, Finance, Marketing, Profile, Live, Sessions, Growth].forEach((c) => c.preload()) }
+  const run = () => { loadFeatures(); SheetBody.preload(); [People, Messages, Dashboard, Finance, Marketing, Profile, Live, Sessions, Growth, Knowledge].forEach((c) => c.preload()) }
   const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback
   if (ric) ric(run, { timeout: 1500 }); else setTimeout(run, 300)
 }
@@ -39,7 +41,7 @@ const TABS = [
   { path: '/finance', key: 'finance', label: 'Finance', Icon: IndianRupee },
   { path: '/marketing', key: 'marketing', label: 'Marketing', Icon: Megaphone },
 ]
-const TAB_OF: Record<string, string> = { sessions: '', session: '', appt: '', growth: 'dashboard' }
+const TAB_OF: Record<string, string> = { sessions: '', session: '', appt: '', growth: 'dashboard', knowledge: 'dashboard' }
 
 function useUnread() {
   const { s } = useStore()
@@ -87,6 +89,7 @@ function Shell() {
   else if (top === 'dashboard') screen = <Dashboard />
   else if (top === 'finance') screen = <Finance />
   else if (top === 'marketing') screen = <Marketing />
+  else if (top === 'knowledge') screen = <Knowledge initial={q || undefined} />
   else screen = <Today />
   const activeTab = TAB_OF[top] ?? top
   const unread = useUnread()
@@ -138,9 +141,11 @@ export default function App() {
         <StoreProvider>
           <ToastProvider>
             <LiveProvider>
+            <KnowledgeProvider>
               <SheetsProvider>
                 <Gate />
               </SheetsProvider>
+            </KnowledgeProvider>
             </LiveProvider>
           </ToastProvider>
         </StoreProvider>

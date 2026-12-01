@@ -8,7 +8,7 @@
  */
 import { useMemo, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
-import { Bell, CalendarDays, CalendarPlus, Check, ChevronRight, Droplet, IndianRupee, Link2, MapPin, MessageCircle, Phone, Play, Plus, Send, UserCheck, Users, Video } from 'lucide-react'
+import { Bell, CalendarDays, CalendarPlus, Check, ChevronRight, Droplet, IndianRupee, Link2, MapPin, MessageCircle, Phone, Play, Plus, Send, UserCheck, Users, Video, Library } from 'lucide-react'
 import { useIndex, useStore } from '../state/store'
 import { AppHeader, Avatar, CountUp, Empty, MoodFace, Segmented, Sheet, go, softSpring, spring, useMedia, useToast } from '../ui/kit'
 import { FeelingChips, FlowerStack } from '../ui/art'
@@ -53,6 +53,7 @@ export default function Today() {
   return (
     <div className="screen today">
       <AppHeader>
+        <m.button className="icon-btn" onClick={() => go('/knowledge')} whileTap={{ scale: 0.94 }} aria-label="Knowledge base"><Library size={20} /></m.button>
         <m.button className="icon-btn" onClick={sheets.share} whileTap={{ scale: 0.94 }} aria-label="Share my link"><Link2 size={20} /></m.button>
         <button className="icon-btn" aria-label={`Updates${unread ? `, ${unread} new` : ''}`} onClick={sheets.notices}>
           <Bell size={20} />

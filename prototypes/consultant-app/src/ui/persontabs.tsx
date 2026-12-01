@@ -6,7 +6,7 @@
  */
 import { useState } from 'react'
 import { m } from 'motion/react'
-import { ArrowRight, Droplet, NotebookPen, Plus, Sparkles, Star, MapPin, Video, Sun, Target, Compass } from 'lucide-react'
+import { ArrowRight, Droplet, NotebookPen, Plus, Sparkles, Star, MapPin, Video, Sun, Target, Compass, BookOpen } from 'lucide-react'
 import { useStore } from '../state/store'
 import { MoodFace, softSpring, useToast } from './kit'
 import { LoShuGrid } from './loshu'
@@ -228,6 +228,7 @@ export function RemedyTab({ v, now, onCreate, createLabel }: { v: PersonView; no
                 <span className="chips-wrap tight">{st.flowers.map((f) => <span key={f} className={'tag ' + (st.added.includes(f) ? 'tag-new' : 'tag-sage')}>{st.added.includes(f) && <span className="sr-only">New: </span>}{f}</span>)}</span>
                 {(st.added.length > 0 || st.dropped.length > 0) && <small>{st.added.length ? `Added ${st.added.join(', ')}` : ''}{st.added.length && st.dropped.length ? '. ' : ''}{st.dropped.length ? `Left out ${st.dropped.join(', ')}` : ''}.</small>}
                 {!st.appt.remedyOnly && st.appt.benefits?.length ? <small className="rh-felt">Felt after: {st.appt.benefits.join(', ').toLowerCase()}</small> : null}
+                {st.appt.remedy?.refs?.length ? <details className="rh-refs"><summary><BookOpen size={13} aria-hidden /> References ({st.appt.remedy.refs.length})</summary><ul>{st.appt.remedy.refs.map((r) => <li key={r.flower}><b>{r.flower}</b> {r.text} <em>{r.cite}</em></li>)}</ul></details> : null}
               </span>
             </li>
           ))}

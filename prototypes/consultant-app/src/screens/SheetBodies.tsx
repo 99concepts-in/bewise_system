@@ -15,6 +15,9 @@ import { FlowerTile, Suggestions } from '../ui/care'
 import { FeelingChips, FlowerArt } from '../ui/art'
 import { TypeBadge } from '../ui/bits'
 import { ProductPicker, cartList, cartTotal, type Cart } from '../ui/products'
+import { BookRefs } from '../ui/knowledge'
+import { useKnowledge } from '../state/knowledge'
+import { bookSuggestions, citeOf, refFor } from '../lib/knowledge'
 import { type Appt, type Kind, type Mode, type Person, type Service } from '../data/types'
 
 import { DEFAULT_MEET, FEE, MAX_FLOWERS, STATUS_LABEL, feeOf, typeLabel, BOOKING_LINK, waLink } from '../lib/labels'
@@ -102,7 +105,10 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
   const [cart, setCart] = useState<Cart>({})
   const [showShop, setShowShop] = useState(false)
   const history = all.filter((x) => x.id !== a?.id && x.start < (a?.start ?? now))
-  const suggestions = useMemo(() => suggestFlowers(p, history, a?.troubling ?? []), [p, history.length, a?.troubling]) // eslint-disable-line react-hooks/exhaustive-deps
+  const { index: kb } = useKnowledge()
+  const feelWords = useMemo(() => [...(a?.troubling ?? a?.feelings ?? []), ...(p.checkin?.harder ?? [])], [a?.troubling, a?.feelings, p.checkin])
+  const fromBooks = useMemo(() => bookSuggestions(kb, feelWords).map((x) => ({ flower: x.flower, why: `Your books: ${citeOf(x.hit.book, x.hit.passage)}` })), [kb, feelWords])
+  const suggestions = useMemo(() => suggestFlowers(p, history, a?.troubling ?? [], [], fromBooks), [p, history.length, a?.troubling, fromBooks]) // eslint-disable-line react-hooks/exhaustive-deps
   const suggested = new Set(suggestions.map((x) => x.flower))
   const ql = q.trim().toLowerCase()
   // all 38 + Rescue: while searching show every match; otherwise the ones not already offered above
@@ -114,8 +120,9 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
     setPicked((x) => [...x, f])
   }
   const give = () => {
-    if (a) dispatch({ type: 'giveRemedy', apptId: a.id, flowers: picked, now: Date.now(), products: cartList(cart) })
-    else dispatch({ type: 'giveRemedyBetween', personId: p.id, id: `rm${Date.now()}`, flowers: picked, now: Date.now() })
+    const refs = picked.map((f) => ({ f, h: refFor(kb, f, feelWords) })).filter((x) => x.h).map(({ f, h }) => ({ flower: f, bookId: h!.book.id, passageId: h!.passage.id, cite: citeOf(h!.book, h!.passage), text: h!.passage.text }))
+    if (a) dispatch({ type: 'giveRemedy', apptId: a.id, flowers: picked, now: Date.now(), products: cartList(cart), refs })
+    else dispatch({ type: 'giveRemedyBetween', personId: p.id, id: `rm${Date.now()}`, flowers: picked, now: Date.now(), refs })
     toast(`${a ? 'Remedy given' : 'Remedy created'}. The office is preparing ${p.first}'s bottle.`)
     close()
   }
@@ -147,6 +154,7 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
 
       {!ql && <Suggestions first={p.first} items={suggestions} picked={picked} onToggle={toggle} full={full} limit={7}
         onAddAll={() => setPicked((x) => [...new Set([...x, ...suggestions.map((sg) => sg.flower)])].slice(0, MAX_FLOWERS))} />}
+      {!ql && <BookRefs flowers={picked.length ? picked : suggestions.slice(0, 4).map((sg) => sg.flower)} feelings={feelWords} first={p.first} />}
 
       <section className="all-flowers">
         <h4 className="sugg-title">{ql ? `Flowers matching “${q.trim()}”` : suggestions.length ? 'All other flowers' : 'All flowers'}</h4>

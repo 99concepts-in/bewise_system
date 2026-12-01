@@ -4,6 +4,7 @@
  */
 import { createContext, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from 'react'
 import { makeSeed, startOfDay, MIN } from '../data/seed'
+import type { RemedyRef } from '../data/types'
 import type { Appt, ApptRequest, Kind, Mode, Notice, Person, Service, Staff, Thread } from '../data/types'
 
 export interface State {
@@ -28,7 +29,7 @@ export type NudgeKind = 'app' | 'drifting' | 'due' | 'review' | 'drops' | 'endin
 const MKT0: Mkt = { nudges: [], broadcasts: [], shares: [] }
 
 export type Action =
-  | { type: 'giveRemedy'; apptId: string; flowers: string[]; now: number; products?: { key: string; qty: number }[] }
+  | { type: 'giveRemedy'; apptId: string; flowers: string[]; now: number; products?: { key: string; qty: number }[]; refs?: RemedyRef[] }
   | { type: 'addProducts'; apptId: string; products: { key: string; qty: number }[]; now: number }
   | { type: 'reschedule'; apptId: string; start: number }
   | { type: 'book'; personId: string; start: number; service: Service; kind: Kind; mode: Mode; id: string; now: number; greeting: string; meetingUrl?: string; by: Staff; requestId?: string }
@@ -48,7 +49,7 @@ export type Action =
   | { type: 'setNote'; apptId: string; note: string }
   | { type: 'endSession'; apptId: string; outcome: 'completed' | 'no_show'; followUpWeeks?: number; shareSummary?: string }
   | { type: 'reset'; now: number }
-  | { type: 'giveRemedyBetween'; personId: string; id: string; flowers: string[]; now: number }
+  | { type: 'giveRemedyBetween'; personId: string; id: string; flowers: string[]; now: number; refs?: RemedyRef[] }
   | { type: 'nudge'; personIds: string[]; kind: NudgeKind; now: number }
   | { type: 'broadcast'; id: string; audience: string; text: string; count: number; channels: ('app' | 'whatsapp')[]; now: number }
   | { type: 'shared'; kind: string; now: number }
@@ -80,7 +81,7 @@ function addTo(list: Appt['products'], add: { key: string; qty: number }[] | und
 export function reducer(s: State, a: Action): State {
   switch (a.type) {
     case 'giveRemedy':
-      return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, remedy: { flowers: a.flowers, stage: 'preparing', givenAt: a.now }, products: addTo(x.products, a.products, a.now) } : x) }
+      return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, remedy: { flowers: a.flowers, stage: 'preparing', givenAt: a.now, refs: a.refs }, products: addTo(x.products, a.products, a.now) } : x) }
     case 'addProducts':
       return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, products: addTo(x.products, a.products, a.now) } : x) }
     case 'reschedule': {
@@ -108,7 +109,7 @@ export function reducer(s: State, a: Action): State {
     case 'archive':
       return { ...s, people: s.people.map((p) => p.id === a.personId ? { ...p, archived: a.on } : p) }
     case 'giveRemedyBetween':
-      return { ...s, people: s.people.map((p) => p.id === a.personId ? { ...p, remedies: [...(p.remedies ?? []), { id: a.id, flowers: a.flowers, givenAt: a.now, stage: 'preparing' }] } : p) }
+      return { ...s, people: s.people.map((p) => p.id === a.personId ? { ...p, remedies: [...(p.remedies ?? []), { id: a.id, flowers: a.flowers, givenAt: a.now, stage: 'preparing', refs: a.refs }] } : p) }
     case 'nudge':
       return { ...s, mkt: { ...s.mkt, nudges: [...a.personIds.map((personId, i) => ({ id: `nd${a.now}-${i}`, personId, at: a.now, kind: a.kind })), ...s.mkt.nudges] } }
     case 'broadcast':

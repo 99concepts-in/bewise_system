@@ -31,7 +31,7 @@ export function personView(p: Person, list: Appt[] = [], now: number): PersonVie
   const done = past.filter((a) => a.status === 'completed')
   const last = done.at(-1)
   const next = list.find((a) => a.start > now - 30 * MIN && (a.status === 'confirmed' || a.status === 'awaiting_payment' || a.status === 'checked_in' || a.status === 'in_session'))
-  const between: Appt[] = (p.remedies ?? []).map((r) => ({ id: r.id, personId: p.id, start: r.givenAt, durationMin: 0, service: 'bach', kind: 'followup', mode: 'in_person', status: 'completed', remedy: { flowers: r.flowers, stage: r.stage, givenAt: r.givenAt, weeks: r.weeks }, remedyOnly: true }))
+  const between: Appt[] = (p.remedies ?? []).map((r) => ({ id: r.id, personId: p.id, start: r.givenAt, durationMin: 0, service: 'bach', kind: 'followup', mode: 'in_person', status: 'completed', remedy: { flowers: r.flowers, stage: r.stage, givenAt: r.givenAt, weeks: r.weeks, refs: r.refs }, remedyOnly: true }))
   const remedies = [...done.filter((a) => a.remedy), ...between].sort((a, b) => a.remedy!.givenAt - b.remedy!.givenAt)
   const blend = remedies.at(-1)
   const dueOn = last && !next ? startOfDay(last.start) + (last.followUpWeeks ?? 4) * 7 * DAY : undefined
@@ -252,7 +252,7 @@ const CHECKIN_FLOWERS: Record<string, string[]> = { Sleep: ['White Chestnut', 'O
  * Deterministic, explainable: every suggestion lists why. Never auto-applied — he taps to add.
  * Inputs: today's troubling emotions, the last 3 sessions, the latest check-in, and what the last blend helped with.
  */
-export function suggestFlowers(person: Person, history: Appt[] = [], today: string[] = [], hidden: string[] = []): Suggestion[] {
+export function suggestFlowers(person: Person, history: Appt[] = [], today: string[] = [], hidden: string[] = [], books: { flower: string; why: string }[] = []): Suggestion[] {
   const map = new Map<string, Suggestion>()
   const add = (f: string, why: string, w: number) => {
     if (hidden.includes(f)) return
@@ -272,6 +272,8 @@ export function suggestFlowers(person: Person, history: Appt[] = [], today: stri
     for (const h of ck.harder) for (const f of CHECKIN_FLOWERS[h] ?? CONCERN_FLOWERS[h] ?? []) add(f, `Check-in: ${h.toLowerCase()} feels harder`, 2)
     for (const h of ck.same) for (const f of CONCERN_FLOWERS[h] ?? []) add(f, `Check-in: ${h.toLowerCase()} the same`, 1)
   }
+  // the knowledge base (owner 2026-12-01): flowers the books tie to these feelings
+  for (const b of books) add(b.flower, b.why, map.has(b.flower) ? 1 : 1.5)
   const lastBlend = [...done].reverse().find((a) => a.remedy)
   const helped = [...history].reverse().find((a) => a.benefits?.length)
   if (lastBlend?.remedy && helped) for (const f of lastBlend.remedy.flowers) if (map.has(f)) add(f, `In the last blend, after which ${person.first} felt ${helped.benefits![0].toLowerCase()}`, 1)

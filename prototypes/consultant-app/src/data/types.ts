@@ -29,7 +29,7 @@ export interface Person {
   drops?: { day: number; taken: boolean }[] // client ticks "took my drops" in their app (CL-26); missing day = not logged
   notes?: { id: string; at: number; text: string }[] // his notes added from the profile (not tied to a session)
   /** remedies he gives between sessions (refills, a changed blend) — sessions keep their own on Appt.remedy */
-  remedies?: { id: string; flowers: string[]; givenAt: number; stage: RemedyStage; weeks?: number }[]
+  remedies?: { id: string; flowers: string[]; givenAt: number; stage: RemedyStage; weeks?: number; refs?: RemedyRef[] }[]
   /** BeWise app usage (from the client app): not installed, or the last time it was opened */
   app?: { installed: boolean; lastOpen?: number }
   archived?: boolean // hidden from the mood board and remedy lists; restorable
@@ -53,7 +53,7 @@ export interface Appt {
   status: ApptStatus
   note?: string
   troubling?: string[]
-  remedy?: { flowers: string[]; stage: RemedyStage; givenAt: number; weeks?: number }
+  remedy?: { flowers: string[]; stage: RemedyStage; givenAt: number; weeks?: number; refs?: RemedyRef[] }
   rating?: number
   feedback?: string
   benefits?: string[] // what the client said they felt after the session (feedback tags, client's words)
@@ -84,3 +84,6 @@ export interface Notice {
   personId?: string
   seen?: boolean
 }
+
+/** Why a flower is in the blend: the knowledge-base passage it rests on (owner 2026-12-01). Sent with the remedy so the client can read it too. */
+export interface RemedyRef { flower: string; bookId: string; passageId: string; cite: string; text: string }

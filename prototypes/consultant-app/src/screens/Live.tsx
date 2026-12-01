@@ -14,6 +14,9 @@ import { FeelingChips, FlowerStack } from '../ui/art'
 import { feelingTone } from '../ui/tone'
 import { useSheets, typeLabel } from './Sheets'
 import { TypeBadge } from '../ui/bits'
+import { BookRefs } from '../ui/knowledge'
+import { useKnowledge } from '../state/knowledge'
+import { bookSuggestions, citeOf } from '../lib/knowledge'
 import { personView, scanSummary, sinceLastRemedy, suggestFlowers } from '../lib/derive'
 import { fmtShort, relative } from '../lib/time'
 import { CONCERNS, MIN } from '../data/seed'
@@ -29,6 +32,7 @@ export default function Live({ id }: { id: string }) {
   const v = useMemo(() => p && personView(p, history, now), [p, history, now])
   const last = history.filter((x) => x.status === 'completed').at(-1)
   const [ending, setEnding] = useState(false)
+  const { index: kb } = useKnowledge()
   const [tick, setTick] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setTick(Date.now()), 1000); return () => clearInterval(t) }, [])
   // start the clock as soon as the session is opened
@@ -38,7 +42,8 @@ export default function Live({ id }: { id: string }) {
 
   const today = a.troubling ?? []
   const toggle = (c: string) => dispatch({ type: 'setTroubling', apptId: a.id, troubling: today.includes(c) ? today.filter((x) => x !== c) : [...today, c] })
-  const suggestions = suggestFlowers(p, history, today)
+  const fromBooks = bookSuggestions(kb, today).map((x) => ({ flower: x.flower, why: `Your books: ${citeOf(x.hit.book, x.hit.passage)}` }))
+  const suggestions = suggestFlowers(p, history, today, [], fromBooks)
   const lines = sinceLastRemedy(v, now)
   const elapsed = Math.max(0, tick - a.start)
   const mm = Math.floor(elapsed / MIN), ss = Math.floor((elapsed % MIN) / 1000)
@@ -103,6 +108,7 @@ export default function Live({ id }: { id: string }) {
 
       {!scanning && <section className="block">
         <Suggestions first={p.first} items={suggestions} limit={6} />
+        {suggestions.length > 0 && <BookRefs flowers={suggestions.slice(0, 4).map((s) => s.flower)} feelings={today} first={p.first} />}
       </section>}
 
       <div className="live-foot">

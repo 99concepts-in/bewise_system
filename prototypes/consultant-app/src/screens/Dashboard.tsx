@@ -10,6 +10,7 @@ import { AppHeader, Avatar, CountUp, go, softSpring } from '../ui/kit'
 import { KindWords, Ring } from '../ui/bits'
 import { ImpactCard } from './Impact'
 import { ActivityCloud, TodayFocus } from '../ui/activity'
+import { KnowledgeEntry } from '../ui/knowledge'
 import { adherence, growth, personView, remedyBoard, WEEK_GOAL, type PersonView } from '../lib/derive'
 import { fmtDay } from '../lib/time'
 
@@ -42,6 +43,7 @@ export default function Dashboard() {
 
       {/* owner 2026-12-01: first in focus who comes today and today's sale, then what clients are doing right now */}
       <TodayFocus />
+      <KnowledgeEntry />
       <ActivityCloud />
 
       <m.section className="card remedy-hero" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={softSpring} aria-label="People taking a remedy">
