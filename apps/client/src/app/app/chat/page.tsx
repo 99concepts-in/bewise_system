@@ -94,7 +94,9 @@ function Chat() {
         <h1 className="mt-2 flex items-center gap-1 font-display text-[20px] font-semibold text-ink">Jitendra Khimlani <Verified size={18} /></h1>
         <p className="text-[13px] text-ink-2">Certified Bach Flower Remedy Therapist</p>
         <p className="mt-3 max-w-[320px] rounded-[18px] bg-white/80 px-4 py-2.5 text-[13px] leading-5 text-ink-2 shadow-[var(--shadow-card)]">
-          Share how you feel, anytime. Jitendra Khimlani reads this chat and replies when he can. Until then, our AI listens with you. It never suggests remedies.
+          Share how you feel, anytime. Jitendra Khimlani reads this chat and replies when he can. Until then, our AI listens with you.
+          {/* owner 2026-12-01 */}
+          <span className="mt-1.5 block font-semibold text-navy">🌼 When you tell us how you feel, it helps Jitendra Khimlani pick the best remedies for you.</span>
         </p>
       </section>
 

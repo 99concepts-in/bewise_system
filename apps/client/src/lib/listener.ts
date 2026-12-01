@@ -31,7 +31,15 @@ const pick = <T,>(arr: T[], seed: number) => arr[Math.abs(seed) % arr.length]
 const hash = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h }
 
 /** never the same reply twice in a row */
+const HELPS = 'Sharing this helps Jitendra Khimlani pick the best remedies for you.'
 export function listen(text: string, name: string, history: NoteMsg[]): Pick<NoteMsg, 'text' | 'safety' | 'quick'> {
+  const r = listenInner(text, name, history)
+  // owner 2026-12-01: the first time someone shares a feeling, say why it matters (once per chat)
+  if (!r.safety && FEELINGS.some(([re]) => re.test(text)) && !history.some((m) => m.from === 'ai' && m.text.includes(HELPS))) return { ...r, text: `${r.text} ${HELPS}` }
+  return r
+}
+
+function listenInner(text: string, name: string, history: NoteMsg[]): Pick<NoteMsg, 'text' | 'safety' | 'quick'> {
   const lastAi = [...history].reverse().find((m) => m.from === 'ai')?.text ?? ''
   const tail = (x: string) => x.split(/(?<=[.?!])\s+/).pop() ?? x
   for (let k = 0; k < 6; k++) {

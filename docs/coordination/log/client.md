@@ -2,6 +2,13 @@
 
 > Only the CLIENT chat writes this file. **Newest entry at the top.** Format: see `docs/04-COORDINATION-PROTOCOL.md` §4.
 
+## 2026-12-01 · Feel heard chat: sharing feelings helps Jitendra Khimlani choose remedies
+
+- Owner: tell members that sharing how they feel helps Jitendra Khimlani pick the best remedies for them.
+- In the chat intro: "🌼 When you tell us how you feel, it helps Jitendra Khimlani pick the best remedies for you."
+- The AI listener adds "Sharing this helps Jitendra Khimlani pick the best remedies for you." to its reply the first time a member shares a feeling (once per chat, never with a crisis reply). It still never suggests a remedy itself.
+- 97/97 pass.
+
 ## 2026-12-01 · Mood logger: a feeling is optional
 
 - Owner: members should be able to log without picking a feeling. On the feelings step the button reads **Log without a feeling** until one is picked (then "Log it").
