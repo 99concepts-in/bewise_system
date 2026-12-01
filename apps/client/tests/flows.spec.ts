@@ -795,6 +795,9 @@ test('mood logger fits a short Safari screen: the Next button is fully visible',
   expect(b.y + b.height).toBeLessThanOrEqual(600)
   await next.click()
   await expect(page.getByRole('button', { name: 'Pick a feeling' })).toBeInViewport()
+  // owner 2026-12-01: the sheet reaches the bottom edge (nothing of the page shows below it)
+  const sheet = await page.getByRole('dialog', { name: 'Log how you feel' }).locator('> div').nth(1).boundingBox()
+  expect(Math.round(sheet!.y + sheet!.height)).toBeGreaterThanOrEqual(598)
 })
 
 test('mood slider: tap anywhere on the track and drag with a finger', async ({ page }) => {

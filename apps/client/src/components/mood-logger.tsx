@@ -108,7 +108,7 @@ export function MoodLogger({ open, onClose, kind: kind0 = 'moment', lastDose = f
       {open && (
         <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={kind === 'day' ? 'How was your day overall' : 'Log how you feel'}>
           <motion.div className="absolute inset-0 bg-black/50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-          <motion.div className="absolute inset-x-0 top-[5svh] mx-auto flex h-[95svh] max-w-[480px] flex-col overflow-hidden rounded-t-[34px] bg-[#17181d] text-white"
+          <motion.div className="absolute inset-x-0 bottom-0 top-[max(env(safe-area-inset-top),5svh)] mx-auto flex max-w-[480px] flex-col overflow-hidden rounded-t-[34px] bg-[#17181d] text-white"
             initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 260, damping: 30 }}>
             <motion.div className="pointer-events-none absolute inset-0" style={{ background: bg }} aria-hidden />
             <LiveBackdrop v={v} />

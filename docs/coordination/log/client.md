@@ -2,6 +2,13 @@
 
 > Only the CLIENT chat writes this file. **Newest entry at the top.** Format: see `docs/04-COORDINATION-PROTOCOL.md` §4.
 
+## 2026-12-01 · Mood logger sheet reaches the bottom edge
+
+- Owner screenshot (iPhone Safari, toolbar collapsed): the mood sheet ended above the bottom and the Home tab bar showed under it.
+- **Cause:** the sheet was `top 5svh + height 95svh`. svh is the smallest viewport, so when Safari's toolbar collapses the visible area is taller than 100svh.
+- **Fix:** the sheet is pinned `bottom-0` with `top: max(safe-area-inset-top, 5svh)` and no fixed height. It always meets the bottom edge, and the flower keeps fitting the space left (ResizeObserver).
+- The short-screen test now also checks that the sheet reaches the bottom. 96/96 pass.
+
 ## 2026-12-01 · Feel heard chat: always at the newest message; starter chips only at the start
 
 - **Scroll:** the chat scrolled the end marker to the bottom of the screen, behind the fixed composer, so members had to scroll after every message. The page now scrolls to its very end (two animation frames after layout) on open (instantly), on every new message or reply, while the AI is typing, and when the text box is focused (keyboard). The bottom padding keeps the last bubble above the composer.
