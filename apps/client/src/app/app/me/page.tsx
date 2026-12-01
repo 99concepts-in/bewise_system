@@ -20,8 +20,6 @@ import { AppHeader } from '@/components/shell'
 import { Btn, Item, Reveal, Sheet, Toggle, toast } from '@/components/ui'
 import { useApp } from '@/lib/store'
 import { fmtIso } from '@/lib/format'
-import { loShu } from '@/lib/loshu'
-import { LoShuGrid } from '@/components/loshu-grid'
 import { BP } from '@/lib/asset'
 
 export default function Me() {
@@ -60,17 +58,6 @@ export default function Me() {
               <span className="text-[12px] font-semibold text-navy">{t.t}</span>
             </Link>
           ))}
-        </Item>
-        {/* owner 2026-12-01: the member's own Lo Shu grid (same one Jitendra Khimlani sees) */}
-        <Item>
-          <Link href="/app/loshu" className="card flex items-center gap-4 p-4">
-            {(() => { const ls = loShu(p.dob); return ls ? <LoShuGrid ls={ls} small /> : <span className="grid size-[84px] shrink-0 place-items-center rounded-[14px] border-[1.5px] border-dashed border-sky-200 font-display text-[26px] text-[#A9B3D1]">?</span> })()}
-            <span className="flex-1">
-              <span className="block font-display text-[18px] font-semibold text-ink">Your Lo Shu grid</span>
-              <span className="mt-0.5 block text-[13px] leading-5 text-muted">{loShu(p.dob) ? `Driver ${loShu(p.dob)!.driver}, conductor ${loShu(p.dob)!.conductor}. See what your numbers say.` : 'Add your date of birth to see your grid.'}</span>
-            </span>
-            <ChevronRight className="size-5 text-soft" />
-          </Link>
         </Item>
         <Item className="card divide-y divide-line px-4">
           {rows.map((r) => (

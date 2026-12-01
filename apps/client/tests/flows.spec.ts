@@ -779,20 +779,3 @@ test('stories: relaxing music can be muted and changed', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Turn music on' })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('bw-story-sound'))).toBe('off')
 })
-
-test('Lo Shu grid: shown on Me, updates live as the date of birth changes, saved to the profile (owner 2026-12-01)', async ({ page }) => {
-  await seed(page); await page.goto('/app/me')
-  // seed dob 1994-05-12 → digits 1 2 5 1 9 9 4, driver 3, conductor 4 (1+2+5+1+9+9+4 = 31 → 4)
-  await expect(page.getByText('Driver 3, conductor 4. See what your numbers say.')).toBeVisible()
-  await page.getByRole('link', { name: /Your Lo Shu grid/ }).click()
-  await page.waitForURL('**/app/loshu')
-  await expect(page.getByRole('table', { name: 'Lo Shu grid' }).getByRole('cell')).toHaveCount(9)
-  await expect(page.getByRole('heading', { name: /general reading/i })).toBeVisible()
-  // change the date: 15 Aug 1987 → driver 6, conductor 3, missing 2 and 4
-  await page.getByLabel('Date of birth').fill('1987-08-15')
-  await expect(page.getByLabel('Your grid').getByText('6', { exact: true }).first()).toBeVisible()
-  await expect(page.getByRole('cell', { name: '2 missing' })).toBeVisible()
-  await expect(page.getByRole('cell', { name: '4 missing' })).toBeVisible()
-  await expect(page.getByLabel('Missing numbers').getByText('Order')).toBeVisible()
-  expect((await state(page)).profile.dob).toBe('1987-08-15')
-})
