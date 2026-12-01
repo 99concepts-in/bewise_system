@@ -1,5 +1,5 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./pdf.worker.min-ByM2JJj0.js","./index-Bb_SHLVo.js","./index-Bbn_E4zM.css"])))=>i.map(i=>d[i]);
-import{c as v,at as B,u as N,r as o,j as e,q as O,m as j,_ as H,L as V,af as z,V as R,Y as I,G as K,S,F as U,K as W,au as Y,av as G,aw as Q}from"./index-Bb_SHLVo.js";import{a as F,R as X,P as Z,b as J}from"./knowledge-BfIBpEOL.js";import{S as ee}from"./sparkles-D5cbR0qj.js";import{B as se}from"./care-Cq5Ss6Ny.js";import{S as ae}from"./search-Cl4DZAxt.js";import{X as te}from"./pdf.worker.min-ByM2JJj0.js";/**
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./pdf.worker.min-DvR4dS-d.js","./index-DKlKBHsl.js","./index-DJqGqaiY.css"])))=>i.map(i=>d[i]);
+import{c as v,at as B,u as N,r as o,j as e,q as O,m as j,_ as H,L as V,af as z,V as R,Y as I,G as K,S,F as U,K as W,au as Y,av as G,aw as Q}from"./index-DKlKBHsl.js";import{a as F,R as X,P as Z,b as J}from"./knowledge-Db9eBXr0.js";import{S as ee}from"./sparkles-BRpWgqmY.js";import{B as se}from"./care-GBZvdRAP.js";import{S as ae}from"./search-BPqqoXE8.js";import{X as te}from"./pdf.worker.min-DvR4dS-d.js";/**
  * @license lucide-react v0.460.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -19,7 +19,7 @@ import{c as v,at as B,u as N,r as o,j as e,q as O,m as j,_ as H,L as V,af as z,V
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const oe=v("Upload",[["path",{d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",key:"ih7n3h"}],["polyline",{points:"17 8 12 3 7 8",key:"t8dd8p"}],["line",{x1:"12",x2:"12",y1:"3",y2:"15",key:"widbto"}]]);async function ie(t,r){if(t.name.toLowerCase().endsWith(".pdf")||t.type==="application/pdf"){const l=await B(()=>import("./pdf-C-olXVQ4.js"),[],import.meta.url),d=(await B(async()=>{const{default:h}=await import("./pdf.worker.min-ByM2JJj0.js").then(b=>b.p);return{default:h}},__vite__mapDeps([0,1,2]),import.meta.url)).default;l.GlobalWorkerOptions.workerPort||(l.GlobalWorkerOptions.workerPort=new d);const n=await l.getDocument({data:new Uint8Array(await t.arrayBuffer())}).promise,p=[];for(let h=1;h<=n.numPages;h++){const m=await(await n.getPage(h)).getTextContent();let x=-1,a="";for(const k of m.items){const s=Math.round(k.transform[5]);x!==-1&&Math.abs(s-x)>14?a+=`
+ */const oe=v("Upload",[["path",{d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",key:"ih7n3h"}],["polyline",{points:"17 8 12 3 7 8",key:"t8dd8p"}],["line",{x1:"12",x2:"12",y1:"3",y2:"15",key:"widbto"}]]);async function ie(t,r){if(t.name.toLowerCase().endsWith(".pdf")||t.type==="application/pdf"){const l=await B(()=>import("./pdf-C-olXVQ4.js"),[],import.meta.url),d=(await B(async()=>{const{default:h}=await import("./pdf.worker.min-DvR4dS-d.js").then(b=>b.p);return{default:h}},__vite__mapDeps([0,1,2]),import.meta.url)).default;l.GlobalWorkerOptions.workerPort||(l.GlobalWorkerOptions.workerPort=new d);const n=await l.getDocument({data:new Uint8Array(await t.arrayBuffer())}).promise,p=[];for(let h=1;h<=n.numPages;h++){const m=await(await n.getPage(h)).getTextContent();let x=-1,a="";for(const k of m.items){const s=Math.round(k.transform[5]);x!==-1&&Math.abs(s-x)>14?a+=`
 
 `:x!==-1&&s!==x&&(a+=`
 `),a+=k.str+(k.hasEOL?`

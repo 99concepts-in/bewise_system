@@ -1836,3 +1836,5 @@ input, textarea, select { font-size: 16px !important; }
 @media (min-width: 1280px) { .nav-wide-only { display: flex; } }
 @media (min-width: 960px) { .today-cols { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 24px; align-items: start; } }
 @media (min-width: 700px) { .td-kb-btn { display: none !important; } } @media (min-width: 700px) and (max-width: 1279px) { .topbar-logo { display: block; } }
+.avatar { overflow: hidden; } .avatar .portrait { display: block; width: 100%; height: 100%; }
+.bc-face { position: relative; display: inline-grid; } .bc-mood { position: absolute; right: -6px; bottom: -4px; border-radius: 50%; box-shadow: 0 0 0 3px #fff; display: grid; }

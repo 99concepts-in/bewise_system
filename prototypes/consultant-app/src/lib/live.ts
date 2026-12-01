@@ -7,6 +7,7 @@
  * Phase 1 (owner 2026-12-01, "use the member's real birthdate"): members, their birthdate (Lo Shu), sessions, blends,
  *           drops and shared journal. Other screens stay on sample data until they are wired.
  */
+import { notePeople } from '../ui/portrait'
 import type { Appt, ApptStatus, Mood, Person, RemedyStage } from '../data/types'
 import { startOfDay } from '../data/seed'
 
@@ -50,11 +51,13 @@ const ts = (s?: string | null) => (s ? Date.parse(s) : NaN)
 export function toPerson(c: ApiClient): Person {
   const name = (c.name || 'Member').trim()
   const g = (c.gender || '').toLowerCase()
-  return {
+  const p: Person = {
     id: c.id, name, first: name.split(/\s+/)[0], pronoun: /^(f|female|woman)$/.test(g) ? 'she' : /^(m|male|man)$/.test(g) ? 'he' : 'they',
     city: c.city || '', phone: c.phone || '', joinedAt: Number.isFinite(ts(c.createdAt)) ? ts(c.createdAt) : Date.now(),
     moods: [], dob: c.dob ? c.dob.slice(0, 10) : undefined, app: { installed: !!c.hasAccount },
   }
+  notePeople([p]) // demo picture matches the member's gender
+  return p
 }
 
 const STATUS: Record<string, ApptStatus | null> = {

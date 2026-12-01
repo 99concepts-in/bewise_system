@@ -104,7 +104,7 @@ export default function People({ initialBucket }: { initialBucket?: Bucket }) {
               <m.li key={v.p.id} layout="position" initial={i < 12 ? { opacity: 0, scale: 0.94 } : false} animate={{ opacity: 1, scale: 1 }} transition={{ delay: Math.min(i, 12) * 0.025, duration: 0.22 }}>
                 <div className={'board-card' + (st.tone ? ` tone-${st.tone}` : '')}>
                   <button className="bc-hit" onClick={() => go(`/people/${v.p.id}${tabFor(bucket)}`)}>
-                    <span className="bc-face">{v.latestMood ? <MoodFace mood={v.latestMood} size={64} /> : <Avatar name={v.p.name} size={56} layoutId={`av-${v.p.id}`} />}</span>
+                    <span className="bc-face"><Avatar name={v.p.name} size={64} layoutId={`av-${v.p.id}`} />{v.latestMood && <span className="bc-mood"><MoodFace mood={v.latestMood} size={26} /></span>}</span>
                     <b>{v.p.name}</b>
                     <TypeBadge service={v.service} />
                     <small className={`bc-status ${st.tone}`}>{st.text}</small>

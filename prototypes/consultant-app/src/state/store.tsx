@@ -5,6 +5,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from 'react'
 import { makeSeed, startOfDay, MIN } from '../data/seed'
 import type { RemedyRef } from '../data/types'
+import { notePeople } from '../ui/portrait'
 import type { Appt, ApptRequest, Kind, Mode, Notice, Person, Service, Staff, Thread } from '../data/types'
 
 export interface State {
@@ -164,6 +165,7 @@ const C = createContext<Ctx | null>(null)
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [now, setNow] = useState(() => Date.now())
   const [s, dispatch] = useReducer(reducer, now, load)
+  notePeople(s.people) // demo pictures match each client's pronoun
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30_000)
     return () => clearInterval(id)
