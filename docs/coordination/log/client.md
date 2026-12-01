@@ -2,6 +2,13 @@
 
 > Only the CLIENT chat writes this file. **Newest entry at the top.** Format: see `docs/04-COORDINATION-PROTOCOL.md` §4.
 
+## 2026-12-01 · Feel heard chat: always at the newest message; starter chips only at the start
+
+- **Scroll:** the chat scrolled the end marker to the bottom of the screen, behind the fixed composer, so members had to scroll after every message. The page now scrolls to its very end (two animation frames after layout) on open (instantly), on every new message or reply, while the AI is typing, and when the text box is focused (keyboard). The bottom padding keeps the last bubble above the composer.
+- **Starter chips** (How I feel / Say thank you / Something else) show only before the first message; the mood row still appears when arriving with "How I feel". Bottom padding shrinks once they're gone.
+- **AI listener:** "grateful" is read as a feeling, not a thank-you. Replies never repeat the previous reply or its closing question, and thank-yous have varied replies.
+- Test added (chips gone after the first message; page at the bottom after 5 exchanges). 96/96 pass.
+
 ## 2026-12-01 · Jitendra Khimlani's round photos: headroom
 
 - Owner: the crop of Jitendra Khimlani's picture cut his head, and there should be room above it. The source cutout (`jitu-portrait.webp`) starts exactly at the top of his hair, so round crops at 30% clipped it.

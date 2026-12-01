@@ -674,6 +674,18 @@ test('feel heard: the floating icon opens the chat; the AI listens (labelled as 
   await expect(page.getByRole('link', { name: /Tele-MANAS · 14416/ })).toBeVisible({ timeout: 5000 })
 })
 
+test('feel heard chat: starter chips only before the first message; always scrolled to the newest message', async ({ page }) => {
+  await seed(page); await page.goto('/app/chat')
+  await expect(page.getByRole('group', { name: 'What would you like to send?' })).toBeVisible()
+  const box = page.getByRole('textbox', { name: 'Message Jitendra Khimlani' })
+  for (const t of ['Hi', 'I had a long day at work', 'My boss was upset with me', 'I could not sleep well', 'I feel a bit low']) {
+    await box.fill(t); await page.getByRole('button', { name: 'Send' }).click()
+    await expect(page.getByRole('status', { name: 'AI is typing' })).toHaveCount(0, { timeout: 6000 })
+  }
+  await expect(page.getByRole('group', { name: 'What would you like to send?' })).toHaveCount(0)
+  await expect.poll(() => page.evaluate(() => Math.round(window.scrollY + window.innerHeight - document.documentElement.scrollHeight)), { timeout: 4000 }).toBeGreaterThanOrEqual(-4)
+})
+
 test('home: connect with Jitendra Khimlani on Instagram', async ({ page }) => {
   await seed(page); await page.goto('/app')
   await expect(page.getByRole('link', { name: /Connect with Jitendra Khimlani on Instagram/ })).toHaveAttribute('href', 'https://www.instagram.com/jitubhaiyajgd/')

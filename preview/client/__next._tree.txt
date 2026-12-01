@@ -1,4 +1,4 @@
-:HL["/bewise_system/preview/client/_next/static/chunks/08zziy8qzrkuj.css","style"]
+:HL["/bewise_system/preview/client/_next/static/chunks/1vk2-68di04zu.css","style"]
 :HC["/",""]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"dsr6ycq_XFF-QVqYSTDGm","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"ul2Nvmkcv6sqhybvW1oze","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

@@ -58,7 +58,11 @@ function Chat() {
     const v = Number(params.get('v')) || undefined
     if (t && TOPICS.some((x) => x.id === t)) pickTopic(t, m && MOODS.some((x) => x.key === m) ? m : null, v)
   }, [params]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [notes.length, typing])
+  // owner 2026-12-01: always land on the newest message. The composer is fixed over the bottom, so scroll the page to its
+  // very end (the bottom padding keeps the last bubble above the composer), after the new bubble has laid out.
+  const toEnd = (smooth = true) => requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })))
+  const first = useRef(true)
+  useEffect(() => { toEnd(!first.current); first.current = false }, [notes.length, typing]) // eslint-disable-line react-hooks/exhaustive-deps
   const sendQuick = (q: string) => { buzz(8); sendNote({ text: q, topic: 'other' }); reply(q) }
 
   function pickTopic(t: Topic, m: Emotion | null = null, v?: number) {
@@ -80,7 +84,7 @@ function Chat() {
   const lastRead = [...notes].reverse().find((m) => m.from === 'me' && m.readAt)
 
   return (
-    <main className="flex min-h-dvh flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+190px)]">
+    <main className={cx('flex min-h-dvh flex-col px-5', notes.length === 0 || topic === 'feeling' ? 'pb-[calc(env(safe-area-inset-bottom)+190px)]' : 'pb-[calc(env(safe-area-inset-bottom)+120px)]')}>
       <AppHeader back title="Feel heard" />
 
       <section className="mt-1 flex flex-col items-center text-center">
@@ -132,16 +136,17 @@ function Chat() {
             </motion.div>
           )}
         </AnimatePresence>
-        <div className="no-scrollbar -mx-4 mb-2 flex gap-2 overflow-x-auto px-4" role="group" aria-label="What would you like to send?">
+        {/* owner 2026-12-01: the starter chips only show before the first message */}
+        {notes.length === 0 && <div className="no-scrollbar -mx-4 mb-2 flex gap-2 overflow-x-auto px-4" role="group" aria-label="What would you like to send?">
           {TOPICS.map((t) => (
             <button key={t.id} onClick={() => pickTopic(t.id)} aria-pressed={topic === t.id}
               className={cx('shrink-0 rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors', topic === t.id ? 'bg-navy text-white' : 'bg-white text-navy shadow-[var(--shadow-card)]')}>
               <span aria-hidden>{t.emoji}</span> {t.label}
             </button>
           ))}
-        </div>
+        </div>}
         <form onSubmit={(e) => { e.preventDefault(); send() }} className="flex items-end gap-2 rounded-[28px] bg-white py-2 pl-4 pr-2 shadow-[var(--shadow-float)]">
-          <textarea ref={input} value={text} onChange={(e) => setText(e.target.value.slice(0, 1000))} rows={1} aria-label="Message Jitendra Khimlani"
+          <textarea ref={input} onFocus={() => setTimeout(() => toEnd(), 300)} value={text} onChange={(e) => setText(e.target.value.slice(0, 1000))} rows={1} aria-label="Message Jitendra Khimlani"
             placeholder={TOPICS.find((t) => t.id === topic)?.hint ?? `How are you feeling, ${name}?`} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); send() } }}
             className="max-h-32 min-h-12 flex-1 resize-none bg-transparent py-3 text-[16px] leading-6 outline-none [field-sizing:content] placeholder:text-soft" />
           <motion.button type="submit" aria-label="Send" whileTap={{ scale: 0.85 }} disabled={!text.trim()} animate={{ scale: text.trim() ? 1 : 0.85, opacity: text.trim() ? 1 : 0.5 }}

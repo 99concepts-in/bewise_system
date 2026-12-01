@@ -12,7 +12,7 @@ import type { NoteMsg } from './store'
 const REMEDY = /(remed|flower|blend|essence|bach|drops? for|which (flower|one)|what should i take|suggest|recommend)/i
 const MEDICAL = /(diagnos|medicine|tablet|pill|prescri|doctor|disease|cure|stop taking)/i
 const HELLO = /^(hi|hii+|hello|hey|namaste|good (morning|evening|afternoon))\b/i
-const THANKS = /(thank|thanks|grateful|dhanyavad|shukriya)/i
+const THANKS = /(thank|thanks|dhanyavad|shukriya)/i
 const FEELINGS: [RegExp, string[]][] = [
   // negatives first, so "not great" is never read as "great"
   [/(not (so |too |very )?(good|great|okay|ok|fine|well|happy)|n'?t (feel )?(good|great|okay|ok|fine|well)|\bbad\b|awful|terrible|horrible|worse|rough|hard day|struggl)/i, ['I’m sorry it’s been hard.', 'That sounds like a tough time.', 'Thank you for being honest about how it feels.']],
@@ -30,8 +30,19 @@ const OPEN = ['Thank you for sharing that with me.', 'I’m listening.', 'I hear
 const pick = <T,>(arr: T[], seed: number) => arr[Math.abs(seed) % arr.length]
 const hash = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h }
 
+/** never the same reply twice in a row */
 export function listen(text: string, name: string, history: NoteMsg[]): Pick<NoteMsg, 'text' | 'safety' | 'quick'> {
-  const t = text.trim(), h = hash(t) + history.length
+  const lastAi = [...history].reverse().find((m) => m.from === 'ai')?.text ?? ''
+  const tail = (x: string) => x.split(/(?<=[.?!])\s+/).pop() ?? x
+  for (let k = 0; k < 6; k++) {
+    const r = listenOnce(text, name, history.length + k * 7)
+    if (r.safety || (r.text !== lastAi && tail(r.text) !== tail(lastAi))) return r
+  }
+  return { text: 'I’m here, and I’m listening. Tell me a little more about how today has been?' }
+}
+
+function listenOnce(text: string, name: string, n: number): Pick<NoteMsg, 'text' | 'safety' | 'quick'> {
+  const t = text.trim(), h = hash(t) + n
   if (crisisCheck(t)) return {
     safety: true,
     text: `${name}, I’m really glad you told me. You don’t have to carry this alone. Please talk to someone right now, it’s free and confidential, and tell someone you trust. Jitendra Khimlani reads this chat too.`,
@@ -47,7 +58,7 @@ export function listen(text: string, name: string, history: NoteMsg[]): Pick<Not
     text: `Hello ${name} 🌼 I’m here and listening. How are you feeling right now?`,
     quick: ['I’m okay', 'Not great', 'Feeling stressed', 'Just want to talk'],
   }
-  if (THANKS.test(t) && t.split(/\s+/).length <= 8) return { text: 'Thank you for sharing this space with me. I’m here whenever you want to talk. How are you feeling now?' }
+  if (THANKS.test(t) && t.split(/\s+/).length <= 8) return { text: pick(['Thank you for sharing this space with me. I’m here whenever you want to talk. How are you feeling now?', 'That’s kind of you 🌼 What’s been on your mind today?', 'I’m glad you’re here. Is there anything you’d like to share today?'], h) }
   for (const [re, lines] of FEELINGS) if (re.test(t)) {
     const happy = re === FEELINGS[FEELINGS.length - 1][0]
     return {
