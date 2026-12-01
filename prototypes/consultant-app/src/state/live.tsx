@@ -21,13 +21,20 @@ interface LiveCtx {
   reload: () => void
   loadMember: (id: string) => void
   saveDob: (id: string, dob: string) => Promise<string | null>
+  /** TEMPORARY (owner 2026-12-01): look at sample data on the live site without signing in. Remove before launch. */
+  sample: boolean
+  showSample: () => void
+  leaveSample: () => void
 }
 const C = createContext<LiveCtx | null>(null)
 export const useLive = () => useContext(C)!
 const STAFF = ['consultant', 'owner']
+const SAMPLE_KEY = 'bw.consult.sample'
+const sampleFlag = () => { try { return sessionStorage.getItem(SAMPLE_KEY) === '1' } catch { return false } }
 
 export function LiveProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<LiveStatus>(liveSite() ? 'checking' : 'off')
+  const [sample, setSample] = useState(() => liveSite() && sampleFlag())
+  const [status, setStatus] = useState<LiveStatus>(liveSite() && !sampleFlag() ? 'checking' : 'off')
   const [me, setMe] = useState<ApiUser | null>(null)
   const [people, setPeople] = useState<Person[]>([])
   const [appts, setAppts] = useState<Appt[]>([])
@@ -57,7 +64,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const check = useCallback(async () => {
-    if (!liveSite()) return
+    if (!liveSite() || sampleFlag()) return
     setStatus('checking')
     const r = await call<ApiUser | null>('auth.me')
     if (!r.ok) { if (r.status === 401) { setStatus('signin'); return } setError(r.error.message); setStatus('error'); return }
@@ -73,6 +80,8 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     await check()
     return null
   }, [check])
+  const showSample = useCallback(() => { try { sessionStorage.setItem(SAMPLE_KEY, '1') } catch { /* private mode */ } setSample(true); setStatus('off') }, [])
+  const leaveSample = useCallback(() => { try { sessionStorage.removeItem(SAMPLE_KEY) } catch { /* ignore */ } setSample(false); void check() }, [check])
   const signOut = useCallback(async () => { await call('auth.logout'); setMe(null); setPeople([]); setAppts([]); setStatus('signin') }, [])
 
   /** Blends, drops and (when the member shares it) the journal, fetched the first time a member is opened. */
@@ -113,7 +122,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     for (const a of appts) { const l = m.get(a.personId); if (l) l.push(a); else m.set(a.personId, [a]) }
     return m
   }, [appts])
-  const value = useMemo<LiveCtx>(() => ({ status, me, people, person, byPerson, error, signIn, signOut, reload: () => void load(), loadMember, saveDob }),
-    [status, me, people, person, byPerson, error, signIn, signOut, load, loadMember, saveDob])
+  const value = useMemo<LiveCtx>(() => ({ status, me, people, person, byPerson, error, signIn, signOut, reload: () => void load(), loadMember, saveDob, sample, showSample, leaveSample }),
+    [status, me, people, person, byPerson, error, signIn, signOut, load, loadMember, saveDob, sample, showSample, leaveSample])
   return <C.Provider value={value}>{children}</C.Provider>
 }

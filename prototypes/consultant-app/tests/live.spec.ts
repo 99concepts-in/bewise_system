@@ -89,4 +89,16 @@ test.describe('@flows live members', () => {
     await page.goto('./#/')
     await expect(page.locator('.sample-banner')).toContainText('Sample data on this screen')
   })
+
+  test('temporary: see sample data without signing in, then go back to sign in', async ({ page }) => {
+    await mockApi(page)
+    await page.goto('./#/')
+    await page.getByRole('button', { name: 'See sample data (no sign-in)' }).click()
+    await expect(page.locator('.sample-banner')).toContainText("You're looking at sample data")
+    await expect(page.locator('.tdl-row').first()).toBeVisible()
+    await page.goto('./#/people')
+    await expect(page.locator('.board-card').first()).toBeVisible()
+    await page.locator('.sample-banner').getByRole('button', { name: 'Sign in' }).click()
+    await expect(page.getByRole('heading', { name: 'Namaste, Jitendra Khimlani' })).toBeVisible()
+  })
 })
