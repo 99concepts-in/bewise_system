@@ -18,6 +18,7 @@ import { LaunchBanner } from '@/components/launch-offer'
 import { MoodLogger } from '@/components/mood-logger'
 import { Tour } from '@/components/tour'
 import { SetupFlow } from '@/components/prompts'
+import { RemedyCheck } from '@/components/remedy-check'
 import { BlendPreparing } from '@/components/blend-preparing'
 import { MoodGarden } from '@/components/mood-garden'
 import { NoteCard } from '@/components/note-card'
@@ -94,13 +95,15 @@ export default function Home() {
 
         <Item><ShopRow /></Item>
 
-        <Item data-tour="ask"><YourSpace /></Item>
+        <Item><YourSpace /></Item>
       </Reveal>
 
       <MoodLogger open={!!logger} kind={logger ?? 'moment'} lastDose={lastDose} afterDose={afterDose} onClose={() => { setLogger(null); setLastDose(false); setAfterDose(false) }} />
       <Tour />
       <SetupFlow />
       <ReminderSetup />
+      {/* owner 2026-12-01: first open of the day → "Did you take your remedy?" */}
+      <RemedyCheck onLogged={() => { setAfterDose(true); setLogger('moment') }} />
       <JituStory open={story} onClose={() => setStory(false)} />
     </main>
   )
@@ -532,10 +535,9 @@ function YourSpace() {
   const tiles = [
     { href: '/app/journal', t: 'Journal', d: journal ? `${journal} entries` : 'Your feelings', icon: <BookHeart className="size-[22px]" strokeWidth={1.75} />, tint: 'bg-lilac-100' },
     { href: '/app/goals', t: 'Goals', d: goals ? `${goals} active` : 'Small steps', icon: <Target className="size-[22px]" strokeWidth={1.75} />, tint: 'bg-teal-100' },
-    { href: '/app/ask', t: 'Ask BeWise', d: 'Your companion', icon: <MessageCircleHeart className="size-[22px]" strokeWidth={1.75} />, tint: 'bg-marigold-100' },
   ]
   return (
-    <section aria-label="Your space" className="grid grid-cols-3 gap-3">
+    <section aria-label="Your space" className="grid grid-cols-2 gap-3">
       {tiles.map((t) => (
         <Link key={t.href} href={t.href} className="card flex flex-col items-start gap-3 p-4">
           <span className={cx('grid size-11 place-items-center rounded-full text-ink', t.tint)}>{t.icon}</span>

@@ -21,6 +21,7 @@ import { dayKey, fmtTime, fmtDay } from '@/lib/format'
 import { BP } from '@/lib/asset'
 import { InstallPrompt, usePromptBoot } from './prompts'
 import { NoteAsk } from './note-card'
+import { FeelHeard } from './feel-heard'
 import { encourage } from '@/lib/encourage'
 
 export const useUi = create<{ navHidden: boolean; setNavHidden: (v: boolean) => void }>((set) => ({ navHidden: false, setNavHidden: (v) => set({ navHidden: v }) }))
@@ -334,6 +335,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
       <EntrySheet id={entry} onClose={() => setEntry(null)} />
       <Flyer fly={fly} onDone={() => setFly(null)} />
       <NoteAsk ask={ask} onClose={() => setAsk(null)} />
+      <FeelHeard />
     </Chrome.Provider>
   )
 }

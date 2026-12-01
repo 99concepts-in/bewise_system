@@ -2,6 +2,25 @@
 
 > Only the CLIENT chat writes this file. **Newest entry at the top.** Format: see `docs/04-COORDINATION-PROTOCOL.md` §4.
 
+## 2026-12-01 · Daily remedy check, simpler mood card, "Feel heard" AI chat, Ask BeWise removed from Home
+
+- **"Did you take your remedy?"** (`components/remedy-check.tsx`), on the first Home open of the day.
+  - Shows once the first dose time has passed and no dose is logged yet, never over the tour or the setup. Once a day (`remedyAskOn`).
+  - **Yes** → the owl celebrates with petals: "Lovely, well done. When did you take it?" Just now / Choose a time. Dose 1 is logged at that time, then the mood check follows, as with every dose.
+  - **No** → "That’s okay", a motivating line, and "I’ve taken them now" / "Remind me later".
+- **Mood card, less flowery** (`components/mood-garden.tsx`): "How you’ve been feeling".
+  - A summary in the feeling's colour with its face ("Mostly calm · 20% of your 54 check-ins").
+  - Simple bars for the top 5 feelings (face, name, bar, %), two lines and the tip.
+  - "Last 14 days" is collapsed and shows faces, not flowers.
+  - Under 10 check-ins: a 10-step bar. The flower graph, mini flowers and rose decoration are gone.
+- **Feel heard, anytime** (`components/feel-heard.tsx` + `/app/chat` + `lib/listener.ts`):
+  - A Jitendra Khimlani icon above the tab bar (Home, My care, Learn) pops gentle lines. It opens the chat, where an AI listener replies, labelled "AI listener · for Jitendra Khimlani".
+  - The AI reflects and asks open questions, gives quick replies, never suggests remedies, sends medicine questions to the doctor, and shows helplines for crisis language. It handles negatives ("not great").
+  - Tour step "Feel heard" replaces "Ask BeWise".
+  - Server + console request: `requests/20261201-client-to-consultant-foundation-feel-heard-ai.md` (the summary is for Jitendra Khimlani only, plus crisis alerts).
+- **Ask BeWise** tile removed from Home (Journal and Goals remain).
+- Tests: daily check yes/no, mood card, feel-heard chat (AI label, negatives, no remedies, helplines). 95/95 pass.
+
 ## 2026-12-01 · Everything live: preview rebuilt from the latest main
 
 - Owner: "Make everything live". Main had member-app source changes from other sessions after the last preview build:

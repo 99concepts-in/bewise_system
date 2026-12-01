@@ -632,6 +632,48 @@ test('gift (wellness journey plan) only after at least one session', async ({ pa
   await expect(page.getByRole('button', { name: 'Reveal your wellness journey plan' })).toBeVisible()
 })
 
+test('daily remedy check: Yes → when → Just now logs the first dose; No → a gentle nudge', async ({ page }) => {
+  await seed(page)
+  await page.evaluate(() => { const k = 'bewise-client-v1'; const r = JSON.parse(localStorage.getItem(k)!); delete r.state.remedyAskOn; r.state.reminders.firstAt = '00:00'; localStorage.setItem(k, JSON.stringify(r)) })
+  await page.goto('/app')
+  await expect(page.getByRole('heading', { name: 'Did you take your remedy?' })).toBeVisible({ timeout: 5000 })
+  await page.getByRole('button', { name: 'Yes, I did' }).click()
+  await expect(page.getByText('When did you take it?')).toBeVisible()
+  await page.getByRole('button', { name: 'Just now' }).click()
+  await expect(page.getByRole('group', { name: 'Today: 1 of 4 doses' })).toBeVisible()
+  // like every dose, the mood check follows
+  await expect(page.getByRole('slider', { name: 'How pleasant or unpleasant' })).toBeVisible({ timeout: 3000 })
+  // shown once a day
+  await page.keyboard.press('Escape'); await page.reload(); await page.waitForTimeout(2200)
+  await expect(page.getByRole('heading', { name: 'Did you take your remedy?' })).toHaveCount(0)
+})
+
+test('daily remedy check: No shows a motivating nudge', async ({ page }) => {
+  await seed(page)
+  await page.evaluate(() => { const k = 'bewise-client-v1'; const r = JSON.parse(localStorage.getItem(k)!); delete r.state.remedyAskOn; r.state.reminders.firstAt = '00:00'; localStorage.setItem(k, JSON.stringify(r)) })
+  await page.goto('/app')
+  await page.getByRole('button', { name: 'Not yet' }).click({ timeout: 5000 })
+  await expect(page.getByRole('heading', { name: /That’s okay/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Remind me later' }).click()
+  await expect(page.getByRole('group', { name: 'Today: 0 of 4 doses' })).toBeVisible()
+})
+
+test('feel heard: the floating icon opens the chat; the AI listens (labelled as AI), never suggests remedies, shows helplines', async ({ page }) => {
+  await seed(page); await page.goto('/app')
+  await expect(page.getByRole('link', { name: 'Ask BeWise' })).toHaveCount(0)
+  await page.getByRole('link', { name: /Feel heard: chat with Jitendra Khimlani/ }).click()
+  await page.waitForURL('**/app/chat')
+  const box = page.getByRole('textbox', { name: 'Message Jitendra Khimlani' })
+  await box.fill('I feel anxious about work these days'); await page.getByRole('button', { name: 'Send' }).click()
+  await expect(page.getByText('AI listener · for Jitendra Khimlani').first()).toBeVisible({ timeout: 5000 })
+  await box.fill('Not great today'); await page.getByRole('button', { name: 'Send' }).click()
+  await expect(page.getByText(/sorry it’s been hard|tough time|being honest/)).toBeVisible({ timeout: 5000 })
+  await box.fill('Which flower remedy should I take?'); await page.getByRole('button', { name: 'Send' }).click()
+  await expect(page.getByText(/so I won’t suggest any remedy/)).toBeVisible({ timeout: 5000 })
+  await box.fill('I want to end my life'); await page.getByRole('button', { name: 'Send' }).click()
+  await expect(page.getByRole('link', { name: /Tele-MANAS · 14416/ })).toBeVisible({ timeout: 5000 })
+})
+
 test('home: connect with Jitendra Khimlani on Instagram', async ({ page }) => {
   await seed(page); await page.goto('/app')
   await expect(page.getByRole('link', { name: /Connect with Jitendra Khimlani on Instagram/ })).toHaveAttribute('href', 'https://www.instagram.com/jitubhaiyajgd/')
@@ -670,15 +712,20 @@ test('note popup after the last dose also when the mood screen is closed without
   await page.waitForURL('**/app/chat?topic=feeling')
 })
 
-test('mood garden: blooms after 10 check-ins, asks for more before that', async ({ page }) => {
+test('mood card: a clear summary, bars per feeling, last 14 days behind a tap; asks for more before 10', async ({ page }) => {
   await seed(page); await page.goto('/app')
-  await expect(page.getByRole('heading', { name: 'Your mood garden' })).toBeVisible()
-  await expect(page.getByRole('img', { name: /^Mood flower: / })).toBeVisible()
-  await expect(page.getByText('Last 14 days')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'How you’ve been feeling' })).toBeVisible()
+  await expect(page.getByText(/^Mostly /)).toBeVisible()
+  await expect(page.getByRole('list', { name: 'How often you felt each way' }).getByRole('listitem')).toHaveCount(5)
+  const days = page.getByRole('button', { name: 'Last 14 days' })
+  await expect(days).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByRole('img', { name: /^Last 14 days:/ })).toHaveCount(0)
+  await days.click()
+  await expect(page.getByRole('img', { name: /^Last 14 days:/ })).toBeVisible()
   await page.evaluate(() => { const k = 'bewise-client-v1'; const r = JSON.parse(localStorage.getItem(k)!); r.state.journal = r.state.journal.slice(0, 3); localStorage.setItem(k, JSON.stringify(r)) })
   await page.reload()
   await expect(page.getByRole('img', { name: '3 of 10 check-ins' })).toBeVisible()
-  await expect(page.getByText('7 more check-ins to go')).toBeVisible()
+  await expect(page.getByText('3 of 10 · 7 more to go')).toBeVisible()
 })
 
 test('note to Jitendra Khimlani: pick a topic, send, see delivered then read', async ({ page }) => {

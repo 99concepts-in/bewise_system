@@ -77,7 +77,8 @@ export type Order = { id: string; code: string; lines: OrderLine[]; totalPaise: 
  * owner 2026-11-24: a personal chat with Jitendra Khimlani. A note can carry how the member feels, a thank-you, or anything else.
  * Server (requested from FOUNDATION + CONSULTANT, 20261124-member-notes): messages.send / messages.list, consultant inbox, readAt when he opens it.
  */
-export type NoteMsg = { id: string; from: 'me' | 'jitendra'; text: string; at: string; topic?: 'feeling' | 'gratitude' | 'other'; mood?: Emotion; valence?: number; deliveredAt?: string; readAt?: string }
+/** owner 2026-12-01: 'ai' = the AI listener that replies until Jitendra Khimlani does (always labelled as AI; never suggests remedies) */
+export type NoteMsg = { id: string; from: 'me' | 'jitendra' | 'ai'; text: string; at: string; topic?: 'feeling' | 'gratitude' | 'other'; mood?: Emotion; valence?: number; deliveredAt?: string; readAt?: string; safety?: boolean; quick?: string[] }
 export type ChatMsg = { id: string; role: 'user' | 'bot'; text: string; products?: string[]; actions?: { id: string; label: string }[]; safety?: boolean; at: string }
 export type Notice = { id: string; title: string; body: string; at: string; read: boolean; href?: string }
 
@@ -109,6 +110,7 @@ type State = {
   notes: NoteMsg[]
   /** owner 2026-11-24: the 'send a note' popup after a mood log shows at most once a day (day key it last showed) */
   noteAskedOn?: string
+  remedyAskOn?: string
   /** owner 2026-11-25: the day the note popup last came after the final dose */
   noteAskedLastDoseOn?: string
   /** owner 2026-11-27: the one-time 'why we ask how you feel' screen before the first feeling was shown */
@@ -128,6 +130,9 @@ type State = {
   sendNote: (n: Pick<NoteMsg, 'text' | 'topic' | 'mood' | 'valence'>) => NoteMsg   // messages.send
   markNote: (id: string, patch: Pick<NoteMsg, 'deliveredAt' | 'readAt'>) => void     // preview only: server sets these
   setNoteAskedOn: (day: string) => void
+  addReply: (m: Pick<NoteMsg, 'from' | 'text' | 'safety' | 'quick'>) => void   // preview: the AI listener's reply; the server will post Jitendra Khimlani's
+  /** owner 2026-12-01: the day the 'Did you take your remedy?' check last showed */
+  setRemedyAskOn: (day: string) => void
   setNoteAskedLastDoseOn: (day: string) => void
   setMoodWhySeen: () => void
   updateMood: (id: string, patch: Partial<Pick<JournalEntry, 'emotion' | 'note'>>) => void
@@ -314,6 +319,8 @@ export const useApp = create<State>()(
         return m
       },
       setNoteAskedOn: (day) => set({ noteAskedOn: day }),
+      setRemedyAskOn: (day) => set({ remedyAskOn: day }),
+      addReply: (m) => set((s) => ({ notes: [...(s.notes ?? []), { id: uid(), at: new Date().toISOString(), ...m }].slice(-200) })),
       setMoodWhySeen: () => set({ moodWhySeen: true }),
       setNoteAskedLastDoseOn: (day) => set({ noteAskedLastDoseOn: day }),
       markNote: (id, patch) => set((s) => ({ notes: (s.notes ?? []).map((m) => (m.id === id ? { ...m, ...patch } : m)) })),
