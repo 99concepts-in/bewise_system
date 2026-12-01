@@ -794,10 +794,20 @@ test('mood logger fits a short Safari screen: the Next button is fully visible',
   const b = (await next.boundingBox())!
   expect(b.y + b.height).toBeLessThanOrEqual(600)
   await next.click()
-  await expect(page.getByRole('button', { name: 'Pick a feeling' })).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Log without a feeling' })).toBeInViewport()
   // owner 2026-12-01: the sheet reaches the bottom edge (nothing of the page shows below it)
   const sheet = await page.getByRole('dialog', { name: 'Log how you feel' }).locator('> div').nth(1).boundingBox()
   expect(Math.round(sheet!.y + sheet!.height)).toBeGreaterThanOrEqual(598)
+})
+
+test('mood logger: a feeling is optional; Log without a feeling saves the level only', async ({ page }) => {
+  await seed(page); await page.goto('/app')
+  await page.getByRole('button', { name: /Log how you feel|Log again/ }).first().click()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('button', { name: 'Log without a feeling' }).click()
+  await expect(page.getByRole('button', { name: 'Done' })).toBeVisible()
+  const j = (await state(page)).journal[0]
+  expect(j).toMatchObject({ noFeeling: true, valence: 4 })
 })
 
 test('mood slider: tap anywhere on the track and drag with a finger', async ({ page }) => {

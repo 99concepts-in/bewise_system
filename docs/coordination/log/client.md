@@ -2,6 +2,14 @@
 
 > Only the CLIENT chat writes this file. **Newest entry at the top.** Format: see `docs/04-COORDINATION-PROTOCOL.md` §4.
 
+## 2026-12-01 · Mood logger: a feeling is optional
+
+- Owner: members should be able to log without picking a feeling. On the feelings step the button reads **Log without a feeling** until one is picked (then "Log it").
+- A level-only log is saved with `noFeeling: true` and its valence. The `emotion` is a stand-in from the level (sad…joyful) so day faces and charts still work.
+- The summary and the Home card show the level ("Very pleasant") instead of a feeling name.
+- `moodMix` (the "How you've been feeling" bars) counts only real feelings.
+- Test added. 97/97 pass.
+
 ## 2026-12-01 · Welcome "Feeling unheard?", check-in header line, sheet text boxes not clipped
 
 - **Welcome step 4** (was "Ask BeWise"): "Feeling *unheard?* Now you have someone to talk to, anytime. Chat with Jitendra Khimlani. He reads every chat, and our AI listens in between." The preview conversation is a gentle exchange with his photo.

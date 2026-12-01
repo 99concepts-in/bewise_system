@@ -1,7 +1,7 @@
-:HL["/bewise_system/preview/client/_next/static/chunks/1fjfdzy0wanqu.css","style"]
+:HL["/bewise_system/preview/client/_next/static/chunks/1k5pa4tdl0nsd.css","style"]
 :HC["/",""]
 4:[["children",{"s":"__PAGE__","h":160}]]
 3:[["children",{"s":{"n":"slug","t":"d","k":"bach-remedy-dropper","s":[]},"h":65632,"c":"$Q4"}]]
 2:[["children",{"s":"shop","h":131168,"c":"$Q3"}]]
 1:[["children",{"s":"app","h":131172,"c":"$Q2"}]]
-0:{"b":"BsEOKMxaNC1F8-Jouw2Ww","t":{"t":{"s":"","h":131160,"c":"$Q1"}}}
+0:{"b":"61lA2vfZpReSkobasuvtk","t":{"t":{"s":"","h":131160,"c":"$Q1"}}}

@@ -127,7 +127,7 @@ function MoodPrompt({ onLog }: { onLog: (k: 'moment' | 'day') => void }) {
             {recent.valence ? <span className="grid size-14 shrink-0 place-items-center rounded-[18px] bg-[#1f2128]"><MoodShape v={recent.valence - 1} size={48} spin={false} /></span> : <MoodImg mood={recent.emotion} size={48} />}
             <div className="min-w-0 flex-1">
               <p className="text-[12px] font-semibold text-muted">You felt{recent.valence ? ` · ${MOOD_LEVELS[recent.valence - 1].toLowerCase()}` : ''} · {fmtTime(recent.at)}</p>
-              <p className="font-display text-[19px] font-semibold leading-6 text-ink">{[recent.emotion, ...(recent.also ?? [])].map((e) => moodOf(e).label).join(', ')}</p>
+              <p className="font-display text-[19px] font-semibold leading-6 text-ink">{recent.noFeeling && recent.valence ? MOOD_LEVELS[recent.valence - 1] : [recent.emotion, ...(recent.also ?? [])].map((e) => moodOf(e).label).join(', ')}</p>
             </div>
           </div>
           {recent.note && <button onClick={() => openEntry(recent.id)} className="mt-3 block w-full rounded-[16px] bg-peri-50/70 px-3.5 py-2.5 text-left text-[14px] italic leading-5 text-ink-2">“{recent.note}”</button>}
