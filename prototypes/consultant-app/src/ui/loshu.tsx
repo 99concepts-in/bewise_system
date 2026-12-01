@@ -11,6 +11,7 @@ import { softSpring } from './kit'
 import { waLink } from '../lib/labels'
 import { fmtLong } from '../lib/time'
 import { useStore } from '../state/store'
+import { useLive } from '../state/live'
 import type { Person } from '../data/types'
 
 export function LoShuGrid({ ls, small = false }: { ls: LoShu; small?: boolean }) {
@@ -53,6 +54,7 @@ export function LoShuPanel({ p, now, after }: { p: Person; now: number; after?: 
         </div>
         <LoShuGrid ls={ls} />
         <p className="tagline">Digits of {digits}{ls.added.length === 2 ? `, plus driver ${ls.driver} and conductor ${ls.conductor}` : `, plus conductor ${ls.conductor}`} (in italics). Zeros are not placed.</p>
+        <DobEdit key={p.dob} p={p} />
       </section>
 
       {after}
@@ -90,20 +92,52 @@ export function LoShuPanel({ p, now, after }: { p: Person; now: number; after?: 
   )
 }
 
-function NoDob({ p }: { p: Person }) {
+/** Save a member's date of birth: to the live database when signed in on the live site, else the demo data. */
+function useSaveDob() {
   const { dispatch } = useStore()
+  const live = useLive()
+  return async (personId: string, dob: string): Promise<string | null> => {
+    if (live.status === 'ready') return live.saveDob(personId, dob)
+    dispatch({ type: 'setDob', personId, dob }); return null
+  }
+}
+
+/** Change the date of birth; the grid redraws as soon as it is saved. */
+function DobEdit({ p }: { p: Person }) {
+  const save = useSaveDob()
+  const [open, setOpen] = useState(false)
+  const [dob, setDob] = useState(p.dob ?? '')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const today = new Date().toISOString().slice(0, 10)
+  const ok = !!parseDob(dob) && dob <= today && dob >= '1900-01-01'
+  if (!open) return <p className="ls-dob-note muted small">Date of birth from {p.first}'s profile. <button type="button" className="link" onClick={() => { setDob(p.dob ?? ''); setOpen(true) }}>Change</button></p>
+  return (
+    <form className="ls-add" onSubmit={async (e) => { e.preventDefault(); if (!ok) return; setBusy(true); const r = await save(p.id, dob); setBusy(false); if (r) setErr(r); else { setErr(''); setOpen(false) } }}>
+      <label className="sr-only" htmlFor="ls-dob-edit">Date of birth</label>
+      <input id="ls-dob-edit" type="date" value={dob} max={today} min="1900-01-01" onChange={(e) => setDob(e.target.value)} />
+      <button className="btn btn-primary" disabled={!ok || busy}>{busy ? 'Saving…' : 'Save'}</button>
+      {err && <p className="err small" role="alert">{err}</p>}
+    </form>
+  )
+}
+
+function NoDob({ p }: { p: Person }) {
+  const save = useSaveDob()
   const [dob, setDob] = useState('')
+  const [err, setErr] = useState('')
   const today = new Date().toISOString().slice(0, 10)
   const ok = !!parseDob(dob) && dob <= today && dob >= '1900-01-01'
   return (
     <section className="card pf-card ls-empty">
       <h2>No date of birth yet</h2>
       <p className="muted small">{p.first} adds it in the app under About you. You can ask, or add it here if {p.first} tells you.</p>
-      <form className="ls-add" onSubmit={(e) => { e.preventDefault(); if (ok) dispatch({ type: 'setDob', personId: p.id, dob }) }}>
+      <form className="ls-add" onSubmit={async (e) => { e.preventDefault(); if (!ok) return; const r = await save(p.id, dob); setErr(r ?? '') }}>
         <label className="sr-only" htmlFor="ls-dob">Date of birth</label>
         <input id="ls-dob" type="date" value={dob} max={today} min="1900-01-01" onChange={(e) => setDob(e.target.value)} />
         <button className="btn btn-primary" disabled={!ok}>Show grid</button>
       </form>
+      {err && <p className="err small" role="alert">{err}</p>}
       <a className="btn btn-quiet btn-block" href={waLink(p.phone, `Namaste ${p.first}, could you add your date of birth in the BeWise app (Me, About you)? It helps me prepare for your session. 🙏`)} target="_blank" rel="noreferrer"><MessageCircle size={16} /> Ask on WhatsApp</a>
     </section>
   )

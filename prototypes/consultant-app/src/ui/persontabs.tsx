@@ -149,7 +149,7 @@ export function MoodsTab({ v, now }: { v: PersonView; now: number }) {
 }
 
 // ---------------------------------------------------------------- notes: everything he wrote, add more
-export function NotesTab({ v }: { v: PersonView }) {
+export function NotesTab({ v, readOnly }: { v: PersonView; readOnly?: boolean }) {
   const { dispatch } = useStore()
   const toast = useToast()
   const [text, setText] = useState('')
@@ -167,7 +167,7 @@ export function NotesTab({ v }: { v: PersonView }) {
     <section className="card pf-card">
       <div className="notes-head">
         <h2><NotebookPen size={16} /> Your notes</h2>
-        {!open && <button type="button" className="cal-btn" onClick={() => setOpen(true)}><Plus size={15} /> Add a note</button>}
+        {!open && !readOnly && <button type="button" className="cal-btn" onClick={() => setOpen(true)}><Plus size={15} /> Add a note</button>}
       </div>
       {open && (
         <form className="note-add" onSubmit={(e) => { e.preventDefault(); save() }}>
@@ -194,12 +194,12 @@ export function NotesTab({ v }: { v: PersonView }) {
 const STAGES: RemedyStage[] = ['given', 'preparing', 'dispatched', 'delivered']
 const STAGE_LABEL: Record<RemedyStage, string> = { given: 'Given', preparing: 'Preparing', dispatched: 'Dispatched', delivered: 'Delivered' }
 
-export function RemedyTab({ v, now, onCreate, createLabel }: { v: PersonView; now: number; onCreate: () => void; createLabel: string }) {
+export function RemedyTab({ v, now, onCreate, createLabel }: { v: PersonView; now: number; onCreate?: () => void; createLabel: string }) {
   const steps = blendJourney(v).reverse()
   const cur = v.blend?.remedy
   return (
     <>
-      <button type="button" className="btn btn-primary btn-block rm-create" onClick={onCreate}><Droplet size={16} /> {createLabel}</button>
+      {onCreate && <button type="button" className="btn btn-primary btn-block rm-create" onClick={onCreate}><Droplet size={16} /> {createLabel}</button>}
       {cur && (
         <section className="card pf-card rm-current">
           <div className="block-head"><h2>Current blend</h2><span className="tag tag-sage">{v.daysLeft !== undefined && v.daysLeft >= 0 ? `${v.daysLeft} days left` : 'Finished'}</span></div>
@@ -238,7 +238,7 @@ export function RemedyTab({ v, now, onCreate, createLabel }: { v: PersonView; no
 }
 
 // ---------------------------------------------------------------- sessions list
-export function SessionsList({ v, now, onOpen }: { v: PersonView; now: number; onOpen: (id: string) => void }) {
+export function SessionsList({ v, now, onOpen }: { v: PersonView; now: number; onOpen?: (id: string) => void }) {
   const timeline = [...v.sessions].reverse()
   return (
     <section className="block">
@@ -246,7 +246,7 @@ export function SessionsList({ v, now, onOpen }: { v: PersonView; now: number; o
       <ul className="rows">
         {timeline.map((a) => (
           <li key={a.id}>
-            <button className="row" onClick={() => onOpen(a.id)}>
+            <button className="row" onClick={onOpen ? () => onOpen(a.id) : undefined}>
               <span className="row-time">{fmtShort(a.start)}<small>{fmtTime(a.start)}</small></span>
               <span className="row-main"><b>{typeLabel(a)}</b><small>{a.start > now ? relative(a.start, now) : STATUS_LABEL[a.status]}{a.remedy ? `, ${a.remedy.flowers.length} flowers` : ''}</small></span>
               <span className="row-end">

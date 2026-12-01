@@ -89,7 +89,7 @@ export function LoShuCard({ v, open }: { v: PersonView; open: () => void }) {
 }
 
 /** Every completed session in order, with the gap since the one before, what troubled them, how they felt after, the blend. */
-export function JourneyTimeline({ v, onOpen, max = 6, showAll }: { v: PersonView; onOpen: (id: string) => void; max?: number; showAll?: () => void }) {
+export function JourneyTimeline({ v, onOpen, max = 6, showAll }: { v: PersonView; onOpen?: (id: string) => void; max?: number; showAll?: () => void }) {
   const steps = journeySteps(v)
   const shown = steps.slice(-max).reverse()
   return (
@@ -100,7 +100,7 @@ export function JourneyTimeline({ v, onOpen, max = 6, showAll }: { v: PersonView
           {shown.map((st, i) => (
             <m.li key={st.appt.id} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.04 * i }}>
               <span className={`jt-dot ${st.appt.service}`} aria-hidden />
-              <button type="button" className="jt-body" onClick={() => onOpen(st.appt.id)}>
+              <button type="button" className="jt-body" onClick={onOpen ? () => onOpen(st.appt.id) : undefined}>
                 <span className="jt-top"><b>{fmtShort(st.appt.start)}</b><span>{typeLabel(st.appt)}</span>{st.appt.rating ? <span className="mini-rating"><Star size={11} />{st.appt.rating}</span> : null}</span>
                 {st.troubling.length > 0 && <small>Brought: {st.troubling.join(', ')}</small>}
                 {st.felt.length > 0 && <small className="jt-felt">Felt after: {st.felt.join(', ').toLowerCase()}</small>}
