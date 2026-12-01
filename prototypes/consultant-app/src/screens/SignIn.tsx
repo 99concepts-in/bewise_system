@@ -37,6 +37,8 @@ export function SignIn() {
         {(err || live.error) && <p className="err" role="alert">{err || live.error}</p>}
         <button className="btn btn-primary btn-block" disabled={busy}><Lock size={16} aria-hidden /> {busy ? 'Signing in…' : 'Sign in'}</button>
         <p className="muted small">Forgot the password? The owner can reset it in the owner tools.</p>
+        {/* TEMPORARY (owner 2026-12-01): remove before launch */}
+        <button type="button" className="btn btn-quiet btn-block" onClick={live.showSample}>See sample data (no sign-in)</button>
       </m.form>
     </main>
   )

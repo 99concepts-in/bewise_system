@@ -114,6 +114,7 @@ function Shell() {
         {/* Enter-only transition: the new screen never waits for the old one to leave (instant, and nothing can stall it). */}
         {/* live site, phase 1 (2026-12-01): People and member pages are live; the other screens still show sample data */}
         {live.status === 'ready' && top !== 'people' && <p className="sample-banner" role="note">Sample data on this screen. Your real members are in <a href="#/people">People</a>.</p>}
+        {live.sample && <p className="sample-banner" role="note">You're looking at sample data, not real members. <button type="button" className="link" onClick={live.leaveSample}>Sign in</button></p>}
         <m.div key={key} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
           <Suspense fallback={<ScreenSkeleton />}>{screen}</Suspense>
         </m.div>

@@ -1442,3 +1442,4 @@ input, textarea, select { font-size: 16px !important; }
 .ls-main .ls-add { margin-top: 10px; }
 .ls-add .err, .ls-empty .err { color: var(--danger); font-weight: 600; flex-basis: 100%; }
 .ls-add { flex-wrap: wrap; }
+.sample-banner .link { font-weight: 700; text-decoration: underline; padding: 0; font-size: inherit; color: var(--navy); }
