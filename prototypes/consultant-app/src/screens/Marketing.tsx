@@ -1,15 +1,16 @@
 /**
  * @screens CN-30 Marketing (owner 2026-11-25): everything that helps Jitendra Khimlani bring more people in and get bookings.
  *   - Do this today: smart nudges (not using the app, drifting, follow-up due, happy members for reviews, missed drops)
- *   - Share: a BeWise story, a review as a ready image, ready-made posts, broadcast to all, his booking link
+ *   - Share: a Learn story as a link (owner 2026-12-01: links, not story-sized images), a review as a ready image, posts, broadcast, booking link
  *   - Ready to post: images drawn in the browser, shared straight to WhatsApp / Instagram via the phone's share sheet
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { m } from 'motion/react'
 import { BookOpen, Check, ChevronRight, Copy, Download, Image as ImageIcon, Link2, Megaphone, MessageCircle, Quote, Send, Share2, Smartphone, Sparkles, Star, UserRoundX, Users, Droplets, CalendarClock, Heart } from 'lucide-react'
 import { useIndex, useStore, type NudgeKind } from '../state/store'
-import { AppHeader, Avatar, Chip, Segmented, Sheet, softSpring, useToast } from '../ui/kit'
+import { AppHeader, Avatar, Chip, Sheet, softSpring, useToast } from '../ui/kit'
 import { useSheets } from './Sheets'
+import { LEARN, learnCover, learnMessage, learnUrl, type LearnStory } from '../data/learn'
 import { BROADCAST_TEMPLATES, NUDGE_TEXT, audiences, broadcastAudiences, fill, readyPosts, type Format, type Post } from '../lib/marketing'
 import { SIZE, download, loadAssets, paint, renderBlob, sharePost } from '../lib/canvasArt'
 import { waLink } from '../lib/labels'
@@ -19,7 +20,7 @@ import { DAY } from '../data/seed'
 
 const NUDGE_ICON: Record<NudgeKind, typeof Smartphone> = { app: Smartphone, drifting: UserRoundX, due: CalendarClock, review: Star, drops: Droplets, ending: Droplets }
 const NUDGE_CTA: Record<NudgeKind, string> = { app: 'Invite to the app', drifting: 'Invite back', due: 'Remind to book', review: 'Ask for a review', drops: 'Send a reminder', ending: 'Remind to reorder' }
-const KIND_LABEL: Record<Post['kind'], string> = { review: 'Review', story: 'Story', flower: 'Flower of the week', tip: 'Wellness tip', book: 'Book a session', impact: 'Milestone' }
+const KIND_LABEL: Record<Post['kind'], string> = { review: 'Review', story: "Member's words", flower: 'Flower of the week', tip: 'Wellness tip', book: 'Book a session', impact: 'Milestone' }
 
 export default function Marketing() {
   const { s, now } = useStore()
@@ -31,6 +32,7 @@ export default function Marketing() {
   const [nudge, setNudge] = useState<NudgeKind | null>(null)
   const [post, setPost] = useState<{ id: string; format: Format } | null>(null)
   const [broadcast, setBroadcast] = useState(false)
+  const [learn, setLearn] = useState<LearnStory | null>(null)
 
   const week = now - 7 * DAY
   const sent = s.mkt.nudges.filter((n) => n.at > week).length
@@ -42,7 +44,6 @@ export default function Marketing() {
   const order: NudgeKind[] = ['app', 'due', 'drifting', 'ending', 'review', 'drops']
   const todo = order.map((k) => aud[k]).filter((a) => a.people.length > 0)
   const review = posts.find((p) => p.kind === 'review')
-  const story = posts.find((p) => p.kind === 'story')!
 
   return (
     <div className="screen marketing">
@@ -56,7 +57,7 @@ export default function Marketing() {
         <div><b>{shared}</b><span>posts shared</span></div>
         <div><b>{sent + reachedByCast}</b><span>people messaged</span></div>
         <div><b>{booked}</b><span>asked or booked</span></div>
-        <p className="mk-week-tip"><Sparkles size={14} aria-hidden /> {shared === 0 ? 'Share one post today. Stories with a real member\'s words bring the most requests.' : sent === 0 ? 'Now send a nudge. People who hear from you are 3 times more likely to book.' : 'Lovely week. Keep one post a day going.'}</p>
+        <p className="mk-week-tip"><Sparkles size={14} aria-hidden /> {shared === 0 ? 'Share one Learn story today. A short read with a link brings the most questions.' : sent === 0 ? 'Now send a nudge. People who hear from you are 3 times more likely to book.' : 'Lovely week. Keep one post a day going.'}</p>
       </section>
 
       <section className="block" aria-labelledby="mk-today">
@@ -78,10 +79,28 @@ export default function Marketing() {
         </ul>
       </section>
 
+      <section className="block" aria-labelledby="mk-learn">
+        <div className="block-head"><h2 id="mk-learn">Share a Learn story</h2><span className="muted small">Link with a preview</span></div>
+        <ul className="mk-learn no-swipe">
+          {LEARN.map((st, i) => {
+            const n = s.mkt.shares.filter((x) => x.kind === `learn:${st.id}`).length
+            return (
+              <m.li key={st.id} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ ...softSpring, delay: Math.min(i, 5) * 0.04 }}>
+                <button type="button" className="mk-story" style={{ background: st.tint }} onClick={() => setLearn(st)} aria-label={`${st.title}. Share the link`}>
+                  <img src={learnCover(st.id)} alt="" loading="lazy" decoding="async" />
+                  <span className="mk-story-tag">{st.tag}</span>
+                  <b>{st.title.replace(/^Bach flowers (and|in|for) /, '').replace(/^./, (c) => c.toUpperCase())}</b>
+                  {n > 0 && <span className="mk-story-n"><Check size={12} strokeWidth={3} aria-hidden /> Shared {n}</span>}
+                </button>
+              </m.li>
+            )
+          })}
+        </ul>
+      </section>
+
       <section className="block" aria-labelledby="mk-share">
         <div className="block-head"><h2 id="mk-share">Share and post</h2></div>
         <div className="mk-tiles">
-          <button type="button" className="mk-tile t-story" onClick={() => setPost({ id: story.id, format: 'story' })}><BookOpen size={22} aria-hidden /><b>Share a BeWise story</b><small>A member's words as a story image</small></button>
           {review && <button type="button" className="mk-tile t-review" onClick={() => setPost({ id: review.id, format: 'post' })}><Quote size={22} aria-hidden /><b>Share a review</b><small>5-star words, ready as an image</small></button>}
           <button type="button" className="mk-tile t-cast" onClick={() => setBroadcast(true)}><Megaphone size={22} aria-hidden /><b>Broadcast to all</b><small>One message to everyone, in the app and WhatsApp</small></button>
           <button type="button" className="mk-tile t-link" onClick={() => sheets.share()}><Link2 size={22} aria-hidden /><b>My booking link</b><small>Link and QR to share anywhere</small></button>
@@ -105,8 +124,9 @@ export default function Marketing() {
       <Recent />
 
       <NudgeSheet kind={nudge} onClose={() => setNudge(null)} onKind={setNudge} aud={aud} />
-      <PostSheet open={post} posts={posts} onClose={() => setPost(null)} onPick={(id) => setPost((x) => (x ? { ...x, id } : x))} onFormat={(f) => setPost((x) => (x ? { ...x, format: f } : x))} />
+      <PostSheet open={post} posts={posts} onClose={() => setPost(null)} onPick={(id) => setPost((x) => (x ? { ...x, id } : x))} />
       <BroadcastSheet open={broadcast} onClose={() => setBroadcast(false)} />
+      <LearnSheet story={learn} onClose={() => setLearn(null)} />
     </div>
   )
 }
@@ -133,7 +153,7 @@ function PostCanvas({ post, format, width, showName }: { post: Post; format: For
 }
 
 // ---------------------------------------------------------------- post: preview, caption, share / download
-function PostSheet({ open, posts, onClose, onPick, onFormat }: { open: { id: string; format: Format } | null; posts: Post[]; onClose: () => void; onPick: (id: string) => void; onFormat: (f: Format) => void }) {
+function PostSheet({ open, posts, onClose, onPick }: { open: { id: string; format: Format } | null; posts: Post[]; onClose: () => void; onPick: (id: string) => void }) {
   const { dispatch } = useStore()
   const toast = useToast()
   const post = posts.find((p) => p.id === open?.id)
@@ -143,8 +163,8 @@ function PostSheet({ open, posts, onClose, onPick, onFormat }: { open: { id: str
   const [vw, setVw] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 390))
   useEffect(() => { setCaption(post?.caption ?? ''); setShowName(false) }, [post?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const f = () => setVw(window.innerWidth); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
-  const format = open?.format ?? 'post'
-  const width = format === 'story' ? Math.min(240, vw - 120) : Math.min(340, vw - 72)
+  const format: Format = 'post'
+  const width = Math.min(340, vw - 72)
   const share = async () => {
     if (!post) return
     setBusy(true)
@@ -163,7 +183,6 @@ function PostSheet({ open, posts, onClose, onPick, onFormat }: { open: { id: str
           <ul className="ps-pick no-swipe" aria-label="Other posts">
             {posts.map((p) => <li key={p.id}><Chip active={p.id === post.id} onClick={() => onPick(p.id)}>{KIND_LABEL[p.kind]}{p.kind === 'review' ? ` ${posts.filter((x) => x.kind === 'review').indexOf(p) + 1}` : ''}</Chip></li>)}
           </ul>
-          <Segmented id="fmt" value={format} onChange={onFormat} options={[{ value: 'post', label: 'Post (square)' }, { value: 'story', label: 'Story (tall)' }]} />
           <div className="ps-preview"><PostCanvas post={post} format={format} width={width} showName={showName} /></div>
           {post.kind === 'review' && (
             <label className="ps-toggle"><input type="checkbox" checked={showName} onChange={(e) => setShowName(e.target.checked)} /><span>Show the member's first name <small>Only after they say yes</small></span></label>
@@ -177,6 +196,42 @@ function PostSheet({ open, posts, onClose, onPick, onFormat }: { open: { id: str
             <button className="btn btn-quiet" onClick={copy}><Copy size={16} /> Copy caption</button>
           </div>
           <p className="muted small">Share opens WhatsApp, Instagram and the rest on your phone. On a computer the image is saved and the caption copied.</p>
+        </div>
+      )}
+    </Sheet>
+  )
+}
+
+// ---------------------------------------------------------------- a Learn story: share its link (WhatsApp shows the preview)
+function LearnSheet({ story, onClose }: { story: LearnStory | null; onClose: () => void }) {
+  const { dispatch } = useStore()
+  const toast = useToast()
+  const [text, setText] = useState('')
+  useEffect(() => { if (story) setText(learnMessage(story)) }, [story])
+  const done = (how: string) => { if (story) dispatch({ type: 'shared', kind: `learn:${story.id}`, now: Date.now() }); toast(how) }
+  const copy = async () => { if (!story) return; try { await navigator.clipboard.writeText(learnUrl(story.id)); done('Link copied') } catch { toast('Select the link and copy it') } }
+  const native = async () => {
+    if (!story) return
+    const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> }
+    if (!nav.share) { copy(); return }
+    try { await nav.share({ title: story.title, text, url: learnUrl(story.id) }); done('Shared. Lovely.') } catch { /* cancelled */ }
+  }
+  return (
+    <Sheet open={!!story} onClose={onClose} label="Share a Learn story">
+      {story && (
+        <div className="learn-sheet">
+          <div className="ls-card" style={{ background: story.tint }}>
+            <img src={learnCover(story.id)} alt="" />
+            <span><small>{story.tag} · {story.minutes} min read</small><b>{story.title}</b><em>{story.sub}</em></span>
+          </div>
+          <div className="ls-link"><Link2 size={16} aria-hidden /><span>{learnUrl(story.id).replace(/^https:\/\//, '')}</span><button type="button" className="link" onClick={copy}>Copy</button></div>
+          <label className="field"><span>Message</span><textarea className="notes" rows={4} value={text} onChange={(e) => setText(e.target.value)} /></label>
+          <a className="btn btn-primary btn-block btn-wa" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" onClick={() => done('Opening WhatsApp')}><MessageCircle size={16} aria-hidden /> Share on WhatsApp</a>
+          <div className="btn-row">
+            <button type="button" className="btn btn-quiet" onClick={native}><Share2 size={16} aria-hidden /> More apps</button>
+            <a className="btn btn-quiet" href={learnUrl(story.id)} target="_blank" rel="noreferrer"><BookOpen size={16} aria-hidden /> Read it</a>
+          </div>
+          <p className="muted small">The link opens the story for anyone. WhatsApp shows its picture and title. Members land on it inside the BeWise app.</p>
         </div>
       )}
     </Sheet>

@@ -322,10 +322,17 @@ test.describe('@flows', () => {
     await page.getByRole('button', { name: /Share a review/ }).click()
     const post = page.getByRole('dialog', { name: 'Share a post' })
     await expect(post.locator('canvas')).toBeVisible()
-    await post.getByRole('tab', { name: 'Story (tall)' }).click()
+    await expect(post.getByRole('tab', { name: 'Story (tall)' })).toHaveCount(0) // owner 2026-12-01: no story-sized images
     const dl = page.waitForEvent('download')
     await post.getByRole('button', { name: 'Save image' }).click()
-    expect((await dl).suggestedFilename()).toBe('bewise-review-story.png')
+    expect((await dl).suggestedFilename()).toBe('bewise-review-post.png')
+    await page.keyboard.press('Escape')
+
+    // Learn stories are shared as links to the members' app
+    await page.getByRole('button', { name: /Bach flowers and sleep\. Share the link/ }).click()
+    const learn = page.getByRole('dialog', { name: 'Share a Learn story' })
+    await expect(learn.getByRole('link', { name: 'Share on WhatsApp' })).toHaveAttribute('href', /wa\.me\/\?text=.*app\.bewiseglobal\.in%2Fclient%2Fs%2Fsleep%2F/)
+    await expect(learn.getByRole('link', { name: 'Read it' })).toHaveAttribute('href', 'https://app.bewiseglobal.in/client/s/sleep/')
   })
 
   test('any appointment can be started at any moment (owner 2026-11-25)', async ({ page }) => {
