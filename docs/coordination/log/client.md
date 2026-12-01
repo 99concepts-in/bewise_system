@@ -9,12 +9,6 @@
 - **Sheets:** the scroll area clipped the sides of focused text boxes (feedback comment ring cut at left and right). It now has 8 px side room (`-mx-2 px-2`) in every sheet.
 - 96/96 pass.
 
-## 2026-12-01 · Check-in: session line moved into the header
-
-- Owner screenshot: on `/app/checkin`, "For your session (time to be confirmed) · everything optional" sat half under the sticky header (it had `-mt-2`), so it looked cut off.
-- It is now one short line inside the header under the progress bar: "For your session on Saturday, 28/11/2026 · 4:30 PM", or "For your upcoming session" when the time isn't set. "Everything is optional" stays in step 1's intro.
-- 96/96 pass.
-
 ## 2026-12-01 · Mood logger sheet reaches the bottom edge
 
 - Owner screenshot (iPhone Safari, toolbar collapsed): the mood sheet ended above the bottom and the Home tab bar showed under it.
