@@ -23,12 +23,12 @@ test.describe('@flows', () => {
   test('Today in the asked order: appointments, requests, missed remedy, remedy ending', async ({ page }) => {
     await fresh(page)
     const order = await page.evaluate(() => [...document.querySelectorAll('.today section[aria-label]')].map((x) => x.getAttribute('aria-label')))
-    expect(order).toEqual(['Today at a glance', "Today's appointments", 'Asking for an appointment', 'Missed their remedy', 'Remedy about to end'])
+    expect(order).toEqual(["Today's progress", "Today's appointments", 'Leads', 'Missed their remedy', 'Remedy about to end'])
     await expect(page.locator('.fab')).toHaveCount(0) // owner 2026-11-25: no floating pill on Today
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Jitendra Khimlani')
-    await expect(page.locator('.tdl-row')).toHaveCount(5)
-    await expect(page.locator('.tdl-row .type-scanning').first()).toBeVisible()
-    await expect(page.locator('.tdl-row .type-bach').first()).toBeVisible()
+    await expect(page.locator('.td-card')).toHaveCount(5)
+    await expect(page.locator('.td-card .type-scanning').first()).toBeVisible()
+    await expect(page.locator('.td-card .type-bach').first()).toBeVisible()
   })
 
   test('assign a time to a request: call, pick, greet; request disappears', async ({ page }) => {
@@ -40,7 +40,7 @@ test.describe('@flows', () => {
     await expect(sheet.getByRole('link', { name: 'Call' })).toHaveAttribute('href', /^tel:/)
     await sheet.locator('.slot:not([disabled])').nth(3).click()
     await sheet.getByRole('button', { name: /Continue with/ }).click()
-    await sheet.getByRole('button', { name: /Confirm and greet/ }).click()
+    await sheet.getByRole('button', { name: /Confirm and send on WhatsApp/ }).click()
     await expect(sheet.getByText('Payment link sent automatically')).toBeVisible({ timeout: 4000 })
     await sheet.getByRole('button', { name: 'Done' }).click()
     const after = await state(page)
@@ -53,14 +53,14 @@ test.describe('@flows', () => {
     await page.getByRole('button', { name: 'New appointment' }).click()
     const sheet = page.getByRole('dialog', { name: 'New appointment' })
     await sheet.getByRole('button', { name: /Scanning/ }).click()
-    await sheet.getByLabel('Search people').fill('a')
+    await sheet.getByLabel('Search clients').fill('a')
     await sheet.locator('.pick-list .row').first().click()
     await sheet.getByRole('tab', { name: 'Online' }).click()
     await sheet.getByLabel(/Video link/).fill('https://meet.google.com/abc-defg-hij')
     await sheet.locator('.tp-quick .chip').first().click()
     await sheet.getByRole('button', { name: /Continue with/ }).click()
     await expect(sheet.locator('.wa-bubble')).toHaveValue(/Scanning session[\s\S]*meet\.google\.com\/abc-defg-hij/)
-    await sheet.getByRole('button', { name: /Confirm and greet/ }).click()
+    await sheet.getByRole('button', { name: /Confirm and send on WhatsApp/ }).click()
     await expect(sheet.getByText('Video link shared with the time')).toBeVisible()
     await sheet.getByRole('button', { name: 'Done' }).click({ timeout: 4000 })
     const s = await state(page)
@@ -76,6 +76,7 @@ test.describe('@flows', () => {
     await page.locator('.rows .row-hit', { hasText: s.people.find((p: { id: string }) => p.id === a.personId).name }).first().click()
     await expect(page).toHaveURL(new RegExp('#/appt/' + a.id))
     const card = page.getByRole('region', { name: 'Appointment' })
+    await card.getByRole('button', { name: 'Add the video link' }).click()
     await card.getByRole('button', { name: 'Use my room' }).click()
     await expect(card.getByRole('link', { name: 'Share link on WhatsApp' })).toHaveAttribute('href', /wa\.me\/\d+\?text=.*meet\.google\.com/)
     expect((await state(page)).appts.find((x: { id: string }) => x.id === a.id).meetingUrl).toContain('meet.google.com')
@@ -136,14 +137,15 @@ test.describe('@flows', () => {
     expect((await state(page)).people.find((p: { name: string }) => p.name === name).archived).toBe(false)
   })
 
-  test('remedy ending: within a week / 1–2 weeks, archive from the list', async ({ page }) => {
+  test('remedy ending: within a week / 1–2 weeks, WhatsApp reminder (owner 2026-12-01)', async ({ page }) => {
     await fresh(page)
     const sec = page.getByRole('region', { name: 'Remedy about to end' })
-    const n = await sec.locator('.ending li').count()
-    await sec.locator('.ending li').first().getByRole('button', { name: /^Archive / }).click()
-    await expect(sec.locator('.ending li')).toHaveCount(n - 1)
+    const first = sec.locator('.end-card').first()
+    await first.getByRole('button', { name: 'WhatsApp reminder' }).click()
+    await expect(first.locator('.end-sent')).toHaveText('Reminded')
+    expect((await state(page)).mkt.nudges[0].kind).toBe('ending')
     await sec.getByRole('tab', { name: /In 1–2 weeks/ }).click()
-    await expect(sec.locator('.ending li').first()).toBeVisible()
+    await expect(sec.locator('.end-card').first()).toBeVisible()
   })
 
   test('messages: unread badge, open, reply, badge goes down', async ({ page }) => {
@@ -206,8 +208,8 @@ test.describe('@flows', () => {
 
   test('new person: validation, then book', async ({ page }) => {
     await fresh(page, '/people')
-    await page.getByRole('button', { name: 'New person' }).click()
-    const form = page.getByRole('dialog', { name: 'Add a person' })
+    await page.getByRole('button', { name: 'New client' }).click()
+    const form = page.getByRole('dialog', { name: 'Add a client' })
     await form.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(form.getByText('Enter their name.')).toBeVisible()
     await form.getByLabel('Full name').fill('Someone New')
@@ -235,7 +237,7 @@ test.describe('@flows', () => {
     const s = await state(page)
     const withDob = s.people.find((p: { dob?: string; archived?: boolean }) => p.dob && !p.archived)
     await page.goto('./#/people/' + withDob.id)
-    await page.locator('.gl-tile', { hasText: 'Lo Shu' }).click()
+    await page.locator('.ov-tile', { hasText: 'Lo Shu' }).click()
     await expect(page.getByRole('heading', { name: 'General reading' })).toBeVisible()
     await expect(page.locator('.tab-sum')).toContainText(/Driver \d, conductor \d\. \d{4} is a personal year \d/)
     await expect(page.getByRole('tab', { name: 'Lo Shu' })).toHaveAttribute('aria-selected', 'true')
@@ -256,10 +258,11 @@ test.describe('@flows', () => {
 
   test('appointment opens with sliding tabs: summary on every tab, add a note, create a remedy', async ({ page, isMobile }) => {
     await fresh(page)
-    await page.locator('.tl-hit').first().click()
-    await expect(page).toHaveURL(/#\/appt\//)
+    const first = (await state(page)).appts.find((a: { status: string; start: number }) => a.status === 'completed' && a.start < Date.now())
+    await page.goto('./#/appt/' + first.id)
     await expect(page.getByRole('region', { name: 'Appointment' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Wellness summary' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Focus for this session' })).toBeVisible()
+    await expect(page.locator('.ov-tile')).toHaveCount(4) // feelings, remedy, journey, Lo Shu (owner 2026-12-01: easy to read)
     for (const t of ['Lo Shu', 'Moods', 'Notes', 'Remedy', 'Sessions', 'About']) {
       await page.getByRole('tab', { name: new RegExp('^' + t) }).click()
       await expect(page.getByRole('tab', { name: new RegExp('^' + t) })).toHaveAttribute('aria-selected', 'true')
@@ -335,7 +338,7 @@ test.describe('@flows', () => {
     expect((await state(page)).appts.find((a: { id: string }) => a.id === later.id).status).toBe('in_session')
     // every upcoming session on Today has a Start button too
     await page.goto('./#/')
-    const upcoming = page.locator('.tdl-row:not(.is-fin)')
+    const upcoming = page.locator('.td-card:not(.is-fin)')
     const n = await upcoming.count()
     for (let i = 0; i < n; i++) await expect(upcoming.nth(i).getByRole('button', { name: /Start|Open/ })).toBeVisible()
   })

@@ -50,7 +50,7 @@ test.describe('@flows live members', () => {
     await page.getByRole('button', { name: 'Sign in' }).click()
 
     // People = the two real members, no demo people
-    await expect(page.locator('.live-note')).toContainText('Live members, signed in as Jitendra Khimlani')
+    await expect(page.locator('.live-note')).toContainText('Live clients, signed in as Jitendra Khimlani')
     await expect(page.locator('.title-count')).toHaveText('2 registered')
     await expect(page.getByText('Asha Mehta')).toBeVisible()
     await expect(page.getByText('Ravi Patel')).toBeVisible()
@@ -95,7 +95,7 @@ test.describe('@flows live members', () => {
     await page.goto('./#/')
     await page.getByRole('button', { name: 'See sample data (no sign-in)' }).click()
     await expect(page.locator('.sample-banner')).toContainText("You're looking at sample data")
-    await expect(page.locator('.tdl-row').first()).toBeVisible()
+    await expect(page.locator('.td-card').first()).toBeVisible()
     await page.goto('./#/people')
     await expect(page.locator('.board-card').first()).toBeVisible()
     await page.locator('.sample-banner').getByRole('button', { name: 'Sign in' }).click()

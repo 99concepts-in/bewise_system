@@ -3,7 +3,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
-import { Copy, Share2, ChevronLeft, Check, ArrowLeft, Zap, UserPlus, Search, ChevronRight, MapPin, MessageCircle, MessageSquare, Phone, Star, Video, BellRing, PackageCheck, CalendarPlus, ClipboardCheck, IndianRupee, Repeat, Inbox, Brain, Flower2, Droplet, X } from 'lucide-react'
+import { Copy, Share2, ChevronLeft, Check, ArrowLeft, Zap, UserPlus, Search, ChevronRight, MapPin, MessageCircle, MessageSquare, Phone, Star, Video, BellRing, PackageCheck, CalendarPlus, ClipboardCheck, IndianRupee, Repeat, Inbox, Brain, Flower2, Droplet, X, Plus, ShoppingBag } from 'lucide-react'
 import { durationOf, useIndex, useStore } from '../state/store'
 import { parseDob } from '../lib/loshu'
 import { Avatar, Chip, Segmented, go, softSpring, spring, useToast } from '../ui/kit'
@@ -14,9 +14,10 @@ import { suggestFlowers } from '../lib/derive'
 import { FlowerTile, Suggestions } from '../ui/care'
 import { FeelingChips, FlowerArt } from '../ui/art'
 import { TypeBadge } from '../ui/bits'
+import { ProductPicker, cartList, cartTotal, type Cart } from '../ui/products'
 import { type Appt, type Kind, type Mode, type Person, type Service } from '../data/types'
 
-import { DEFAULT_MEET, FEE, MAX_FLOWERS, STATUS_LABEL, feeOf, typeLabel, BOOKING_LINK } from '../lib/labels'
+import { DEFAULT_MEET, FEE, MAX_FLOWERS, STATUS_LABEL, feeOf, typeLabel, BOOKING_LINK, waLink } from '../lib/labels'
 import type { Api, Open } from './Sheets'
 
 // ---------------------------------------------------------------- time picker (his timings are never fixed: any time 7 AM–10 PM, clashes blocked)
@@ -98,6 +99,8 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
   const lastFlowers = [...all.filter((x) => x.remedy && x.id !== a?.id).map((x) => x.remedy!), ...(p.remedies ?? [])].sort((x, y) => x.givenAt - y.givenAt).at(-1)?.flowers
   const [picked, setPicked] = useState<string[]>((lastFlowers ?? []).slice(0, MAX_FLOWERS))
   const [q, setQ] = useState('')
+  const [cart, setCart] = useState<Cart>({})
+  const [showShop, setShowShop] = useState(false)
   const history = all.filter((x) => x.id !== a?.id && x.start < (a?.start ?? now))
   const suggestions = useMemo(() => suggestFlowers(p, history, a?.troubling ?? []), [p, history.length, a?.troubling]) // eslint-disable-line react-hooks/exhaustive-deps
   const suggested = new Set(suggestions.map((x) => x.flower))
@@ -111,7 +114,7 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
     setPicked((x) => [...x, f])
   }
   const give = () => {
-    if (a) dispatch({ type: 'giveRemedy', apptId: a.id, flowers: picked, now: Date.now() })
+    if (a) dispatch({ type: 'giveRemedy', apptId: a.id, flowers: picked, now: Date.now(), products: cartList(cart) })
     else dispatch({ type: 'giveRemedyBetween', personId: p.id, id: `rm${Date.now()}`, flowers: picked, now: Date.now() })
     toast(`${a ? 'Remedy given' : 'Remedy created'}. The office is preparing ${p.first}'s bottle.`)
     close()
@@ -120,7 +123,7 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
   return (
     <div className="remedy">
       <h3 className="sheet-title">{a ? `Give ${p.first}'s remedy` : `New remedy for ${p.first}`}</h3>
-      <p className="muted small">{a ? `Session ${dayLabel(a.start, now).toLowerCase()} at ${fmtTime(a.start)}. Included in the ${inr(FEE[a.kind])} fee.` : 'Between sessions: a refill or a changed blend. The office prepares and sends it.'}{lastFlowers ? ' Started from the last blend.' : ''}</p>
+      <p className="muted small">{a ? `Session ${dayLabel(a.start, now).toLowerCase()}. Included in the ${inr(FEE[a.kind])} fee.` : 'Between sessions: a refill or a changed blend. The office prepares and sends it.'}{lastFlowers ? ' Started from the last blend.' : ''}</p>
       {feel && <div className="remedy-feel"><FeelingChips items={feel} max={6} size="sm" /></div>}
 
       <section className="blend-box" aria-label={`${p.first}'s blend`}>
@@ -137,6 +140,10 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
         </div>
         <p className="dosage"><b>4 drops, 4 times a day</b> for 3 weeks, 30 ml bottle</p>
       </section>
+
+      {a && (showShop || cartList(cart).length
+        ? <ProductPicker cart={cart} onChange={setCart} title="Add products with the remedy" />
+        : <button type="button" className="prod-open" onClick={() => setShowShop(true)}><ShoppingBag size={18} aria-hidden /><span><b>Add products</b><small>Oils, sprays, salts. They go with the bottle.</small></span><Plus size={18} aria-hidden /></button>)}
 
       {!ql && <Suggestions first={p.first} items={suggestions} picked={picked} onToggle={toggle} full={full} limit={7}
         onAddAll={() => setPicked((x) => [...new Set([...x, ...suggestions.map((sg) => sg.flower)])].slice(0, MAX_FLOWERS))} />}
@@ -156,7 +163,7 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
 
       <div className="sheet-fab">
         <m.button type="button" className="fab" disabled={!picked.length} onClick={give} whileTap={{ scale: 0.97 }}>
-          <Droplet size={20} aria-hidden /> {a ? 'Give remedy' : 'Create remedy'} · {picked.length}/{MAX_FLOWERS} flowers
+          <Droplet size={20} aria-hidden /> {a ? 'Give remedy' : 'Create remedy'} · {picked.length}/{MAX_FLOWERS} flowers{cartList(cart).length ? ` + ${inr(cartTotal(cart))}` : ''}
         </m.button>
       </div>
     </div>
@@ -221,7 +228,7 @@ function AddPersonBody({ then, close, api }: { then: 'profile' | 'express'; clos
 
   return (
     <form className="form" onSubmit={(e) => { e.preventDefault(); save(then) }} noValidate>
-      <h3 className="sheet-title">Add a person</h3>
+      <h3 className="sheet-title">Add a client</h3>
       <p className="muted small">They'll get a WhatsApp invite to fill their intake before the first session.</p>
       <label className="field"><span>Full name</span>
         <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onBlur={() => setTouched(true)} placeholder="e.g. Priya Shah" autoComplete="name" aria-invalid={touched && !!nameErr} />
@@ -269,13 +276,18 @@ function ConfirmBooking({ d, onBack, close }: { d: Draft; onBack: () => void; cl
   const { p, start, service, kind, mode, url, requestId } = d
   const [msg, setMsg] = useState(() => greetingFor(p, start, service, kind, mode, url, now))
   const [stage, setStage] = useState<'review' | 'sending' | 'done'>('review')
+  // owner 2026-12-01: assigning a time sends the WhatsApp message (from the BeWise number in the live app; here it also opens
+  // WhatsApp with the greeting ready, so it goes out from this phone straight away). Same for every role.
+  const wa = waLink(p.phone, msg)
   const send = () => {
     dispatch({ type: 'book', personId: p.id, start, service, kind, mode, meetingUrl: url, id: `b${Date.now()}`, now: Date.now(), greeting: msg, by: 'Jitendra Khimlani', requestId })
+    try { window.open(wa, '_blank', 'noopener') } catch { /* popup blocked: the link on the next screen still works */ }
     setStage('sending')
     setTimeout(() => setStage('done'), 1500)
   }
   const steps = [
-    { label: `${p.first} got the time on WhatsApp and in the app`, on: stage !== 'review' },
+    { label: `WhatsApp message with the time sent to ${p.first}`, on: stage !== 'review' },
+    { label: `${p.first} sees it in the BeWise app`, on: stage !== 'review' },
     ...(mode === 'online' ? [{ label: url ? 'Video link shared with the time' : 'Video link to add before the session', on: stage !== 'review' && !!url }] : []),
     { label: stage === 'done' ? 'Payment link sent automatically' : 'Sending the payment link automatically', on: stage === 'done' },
   ]
@@ -290,7 +302,8 @@ function ConfirmBooking({ d, onBack, close }: { d: Draft; onBack: () => void; cl
           </m.li>
         ))}
       </ol>
-      <p className="muted small">Nothing else to send. BeWise sends the payment link and the reminders.</p>
+      <a className="btn btn-quiet btn-block wa-btn" href={wa} target="_blank" rel="noreferrer"><MessageCircle size={16} aria-hidden /> Open the WhatsApp message again</a>
+      <p className="muted small">BeWise sends the payment link and the reminders.</p>
       <button className="btn btn-primary btn-block" onClick={close}>Done</button>
     </div>
   )
@@ -307,7 +320,7 @@ function ConfirmBooking({ d, onBack, close }: { d: Draft; onBack: () => void; cl
         <textarea className="wa-bubble" value={msg} onChange={(e) => setMsg(e.target.value)} rows={7} />
       </label>
       <p className="auto-note"><IndianRupee size={14} /> After you confirm, {p.first} sees the time in the BeWise app too, and BeWise sends the payment link automatically.</p>
-      <button className="btn btn-primary btn-block" disabled={msg.trim().length < 5} onClick={send}><MessageCircle size={16} /> Confirm and greet {p.first}</button>
+      <button className="btn btn-primary btn-block" disabled={msg.trim().length < 5} onClick={send}><MessageCircle size={16} /> Confirm and send on WhatsApp</button>
     </div>
   )
 }
@@ -356,7 +369,7 @@ function NewApptBody({ o, close, api }: { o: Extract<Open, { k: 'new' }>; close:
       <div className="na">
         <button className="link back-link" onClick={() => setService(undefined)}><ArrowLeft size={15} /> <TypeBadge service={service} /></button>
         <h3 className="sheet-title">Who is it for?</h3>
-        <div className="search-wrap"><Search size={18} aria-hidden /><input className="search" autoFocus placeholder="Search name or phone" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search people" /></div>
+        <div className="search-wrap"><Search size={18} aria-hidden /><input className="search" autoFocus placeholder="Search name or phone" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search clients" /></div>
         <ul className="pick-list">
           {matches.map((x) => (
             <li key={x.id}><button className="row" onClick={() => setPid(x.id)}><Avatar name={x.name} size={38} /><span className="row-main"><b>{x.name}</b><small>{x.city}, {x.phone}</small></span><ChevronRight size={16} /></button></li>
@@ -487,7 +500,6 @@ function CalendarBody({ api }: { api: Api }) {
             const p = person.get(a.personId)!
             return (
               <li key={a.id}><button className="row" onClick={() => api.session(a.id)}>
-                <span className="row-time">{fmtTime(a.start)}<small>{a.durationMin} min</small></span>
                 <span className="row-main"><b>{p.name}</b><small>{typeLabel(a)}{a.status !== 'confirmed' ? `, ${STATUS_LABEL[a.status].toLowerCase()}` : ''}</small></span>
                 <span className="mode-ic">{a.mode === 'online' ? <Video size={15} /> : <MapPin size={15} />}</span>
               </button></li>

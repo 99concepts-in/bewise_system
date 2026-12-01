@@ -372,6 +372,17 @@ export function makeSeed(now: number): Seed {
     p.app = x < 0.22 ? { installed: false } : { installed: true, lastOpen: now - (x < 0.38 ? 15 + Math.floor(rapp() * 60) : Math.floor(rapp() * 6)) * DAY - Math.floor(rapp() * 20) * HOUR }
   })
 
+  // reference: how they heard about BeWise, or who referred them (client app sign-up)
+  const rref = mulberry32(8080)
+  people.forEach((p, i) => {
+    const x = rref()
+    if (x < 0.36 && i > 4) p.ref = people[Math.floor(rref() * Math.min(i, 40))].name // referred by an earlier client
+    else if (x < 0.56) p.ref = 'Instagram'
+    else if (x < 0.68) p.ref = 'Google'
+    else if (x < 0.78) p.ref = 'Jitendra Khimlani'
+    else if (x < 0.86) p.ref = 'A workshop'
+  })
+
   // date of birth: entered by the member in the client app (CL-05); a few haven't added it yet
   const rdob = mulberry32(1955)
   const thisYear = new Date(now).getFullYear()

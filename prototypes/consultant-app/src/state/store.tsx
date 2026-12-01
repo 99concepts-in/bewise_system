@@ -24,11 +24,12 @@ export interface Mkt {
   broadcasts: { id: string; at: number; audience: string; text: string; count: number; channels: ('app' | 'whatsapp')[] }[]
   shares: { id: string; at: number; kind: string }[]
 }
-export type NudgeKind = 'app' | 'drifting' | 'due' | 'review' | 'drops'
+export type NudgeKind = 'app' | 'drifting' | 'due' | 'review' | 'drops' | 'ending'
 const MKT0: Mkt = { nudges: [], broadcasts: [], shares: [] }
 
 export type Action =
-  | { type: 'giveRemedy'; apptId: string; flowers: string[]; now: number }
+  | { type: 'giveRemedy'; apptId: string; flowers: string[]; now: number; products?: { key: string; qty: number }[] }
+  | { type: 'addProducts'; apptId: string; products: { key: string; qty: number }[]; now: number }
   | { type: 'reschedule'; apptId: string; start: number }
   | { type: 'book'; personId: string; start: number; service: Service; kind: Kind; mode: Mode; id: string; now: number; greeting: string; meetingUrl?: string; by: Staff; requestId?: string }
   | { type: 'setLink'; apptId: string; url: string }
@@ -70,10 +71,18 @@ function load(now: number): State {
   return fresh(now)
 }
 
+/** Products sold with a session (owner 2026-12-01: "with remedy he should be able to add products also after appointment"). */
+function addTo(list: Appt['products'], add: { key: string; qty: number }[] | undefined, at: number): Appt['products'] {
+  const more = (add ?? []).filter((x) => x.qty > 0).map((x) => ({ ...x, at }))
+  return more.length ? [...(list ?? []), ...more] : list
+}
+
 export function reducer(s: State, a: Action): State {
   switch (a.type) {
     case 'giveRemedy':
-      return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, remedy: { flowers: a.flowers, stage: 'preparing', givenAt: a.now } } : x) }
+      return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, remedy: { flowers: a.flowers, stage: 'preparing', givenAt: a.now }, products: addTo(x.products, a.products, a.now) } : x) }
+    case 'addProducts':
+      return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, products: addTo(x.products, a.products, a.now) } : x) }
     case 'reschedule': {
       const p = s.appts.find((x) => x.id === a.apptId)
       const appts = s.appts.map((x) => x.id === a.apptId ? { ...x, start: a.start } : x).sort((x, y) => x.start - y.start)

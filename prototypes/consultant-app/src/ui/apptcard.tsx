@@ -1,18 +1,22 @@
 /**
  * @module   prototype/consultant-app/ui/apptcard
  * @owner    CONSULTANT
- * Purpose:  The appointment at the top of the appointment view (owner 2026-11-25): when, type, status, fee, video link,
+ * Purpose:  The appointment at the top of the appointment view (owner 2026-11-25; 2026-12-01 no clock times, less text):
+ *           status band, who, three facts (day, mode, fee), the client's note, video link,
  *           the client's note, and one clear next step (Check in → Start → Open → Give remedy → Book the next one).
  */
 import { useEffect, useRef, useState } from 'react'
 import { m } from 'motion/react'
-import { CalendarClock, CalendarPlus, ChevronRight, IndianRupee, Droplet, MapPin, MessageCircle, MessageSquare, Phone, Play, UserCheck, Video } from 'lucide-react'
+import { CalendarClock, CalendarDays, CalendarPlus, ChevronRight, IndianRupee, Droplet, MapPin, MessageCircle, MessageSquare, Phone, Play, ShoppingBag, UserCheck, Video } from 'lucide-react'
 import { useStore } from '../state/store'
-import { Avatar, go, softSpring, useToast } from './kit'
+import { Avatar, Sheet, go, softSpring, useToast } from './kit'
+import { ProductsBody } from './products'
+import { PRODUCTS } from '../data/finance'
 import { TypeBadge } from './bits'
 import { JourneyTag } from './console'
+import { RefChip } from './ref'
 import { DEFAULT_MEET, STATUS_LABEL, feeOf, linkMessage, waLink } from '../lib/labels'
-import { dayLabel, fmtTime, inr, relative } from '../lib/time'
+import { dayLabel, inr } from '../lib/time'
 import { MIN } from '../data/seed'
 import type { PersonView } from '../lib/derive'
 import type { Appt } from '../data/types'
@@ -23,6 +27,7 @@ export function ApptCard({ a, v, api, onRemedy }: { a: Appt; v: PersonView; api:
   const toast = useToast()
   const p = v.p
   const [link, setLink] = useState(a.meetingUrl ?? '')
+  const [shop, setShop] = useState(false)
   const latest = useRef({ link, saved: a.meetingUrl ?? '' })
   latest.current.link = link
   useEffect(() => () => { const { link: l, saved } = latest.current; if (l.trim() !== saved) dispatch({ type: 'setLink', apptId: a.id, url: l }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -30,7 +35,7 @@ export function ApptCard({ a, v, api, onRemedy }: { a: Appt; v: PersonView; api:
 
   const upcoming = a.status === 'confirmed' || a.status === 'awaiting_payment' || a.status === 'checked_in'
   const soon = a.start - now < 30 * MIN
-  const when = `${dayLabel(a.start, now).toLowerCase()} at ${fmtTime(a.start)}`
+  const when = dayLabel(a.start, now).toLowerCase()
 
   // owner 2026-11-25: any appointment can be started at any moment; check-in stays optional
   let primary: JSX.Element | null = null
@@ -40,29 +45,41 @@ export function ApptCard({ a, v, api, onRemedy }: { a: Appt; v: PersonView; api:
   </>
   else if (a.status === 'in_session') primary = <button className="btn btn-primary" onClick={() => go(`/session/${a.id}`)}><Play size={16} /> Open the live session</button>
   else if (a.status === 'completed' && a.service === 'bach' && !a.remedy) primary = <button className="btn btn-primary" onClick={onRemedy}><Droplet size={16} /> Give remedy</button>
-  else if (a.status === 'completed' || a.status === 'no_show') primary = <button className="btn btn-primary" onClick={() => api.newAppt({ personId: p.id, service: a.service })}><CalendarPlus size={16} /> Book the next one</button>
+  else if (a.status === 'completed' || a.status === 'no_show') primary = <>
+    <button className="btn btn-primary" onClick={() => api.newAppt({ personId: p.id, service: a.service })}><CalendarPlus size={16} /> Book the next one</button>
+    {a.status === 'completed' && <button className="btn btn-quiet" onClick={() => setShop(true)}><ShoppingBag size={16} /> Add products</button>}
+  </>
+
+  const fee = feeOf(a.service, a.kind)
+  const [showLink, setShowLink] = useState(!!a.meetingUrl || (a.mode === 'online' && soon))
+  const quick: { k: string; label: string; icon: JSX.Element; on?: () => void; href?: string; ext?: boolean }[] = [
+    ...(upcoming ? [{ k: 'move', label: 'Move', icon: <CalendarClock size={18} />, on: () => api.reschedule(a.id) }] : []),
+    { k: 'msg', label: 'Message', icon: <MessageSquare size={18} />, on: () => go(`/messages/${p.id}`) },
+    { k: 'call', label: 'Call', icon: <Phone size={18} />, href: `tel:${p.phone.replace(/\s/g, '')}` },
+    { k: 'wa', label: 'WhatsApp', icon: <MessageCircle size={18} />, href: waLink(p.phone, `Namaste ${p.first}, this is Jitendra Khimlani from BeWise. `), ext: true },
+  ]
 
   return (
-    <m.section className="appt-card" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={softSpring} aria-label="Appointment">
+    <m.section className="appt-card ac6" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={softSpring} aria-label="Appointment">
+      <div className={`ac6-band s-${a.status}`}>
+        <span className="ac6-status"><i aria-hidden />{STATUS_LABEL[a.status]}</span>
+        <TypeBadge service={a.service} kind={a.kind} />
+      </div>
       <button type="button" className="ac-who" onClick={() => go(`/people/${p.id}`)}>
-        <Avatar name={p.name} size={52} mood={v.latestMood} layoutId={`av-${p.id}`} />
+        <Avatar name={p.name} size={56} mood={v.latestMood} layoutId={`av-${p.id}`} />
         <span className="ac-name"><b>{p.name}</b><small>{p.city}</small></span>
         <span className="ac-profile">Profile <ChevronRight size={15} /></span>
       </button>
-      <div className="ac-badges"><TypeBadge service={a.service} kind={a.kind} /><JourneyTag v={v} now={now} /></div>
-      <div className="ac-when">
-        <div><small>{dayLabel(a.start, now)}</small><b>{fmtTime(a.start)}</b></div>
-        <div><small>Length</small><b>{a.durationMin} min</b></div>
-        <div><small>{a.mode === 'online' ? 'Online' : 'In person'}</small><b>{a.mode === 'online' ? <Video size={18} aria-label="Online" /> : <MapPin size={18} aria-label="In person" />}</b></div>
-      </div>
-      <div className={`status status-${a.status}`}>
-        <span>{STATUS_LABEL[a.status]}{upcoming ? `, starts ${relative(a.start, now)}` : ''}</span>
-        {a.status !== 'no_show' && <span className="fee"><IndianRupee size={12} />{inr(feeOf(a.service, a.kind)).slice(1)}{a.service === 'bach' ? ' incl. remedy' : ''}</span>}
-      </div>
-      {a.assignedBy && upcoming && <p className="muted small ac-assigned">Time fixed by {a.assignedBy}</p>}
-      {a.note && <blockquote className="quote-note">“{a.note}”<cite>{p.first}'s note when asking</cite></blockquote>}
+      <div className="ac-badges"><JourneyTag v={v} now={now} /><RefChip p={p} /></div>
+      <ul className="ac6-facts">
+        <li><CalendarDays size={18} aria-hidden /><b>{dayLabel(a.start, now)}</b></li>
+        <li>{a.mode === 'online' ? <Video size={18} aria-hidden /> : <MapPin size={18} aria-hidden />}<b>{a.mode === 'online' ? 'Online' : 'In person'}</b></li>
+        {a.status !== 'no_show' && <li><IndianRupee size={18} aria-hidden /><b>{inr(fee).slice(1)}</b>{a.service === 'bach' && <small>with remedy</small>}</li>}
+      </ul>
+      {a.note && <p className="ac6-note"><span>{a.note}</span><cite>{p.first}'s note</cite></p>}
+      {a.assignedBy && upcoming && <p className="muted small ac-assigned">Booked by {a.assignedBy}</p>}
 
-      {a.mode === 'online' && upcoming && (
+      {a.mode === 'online' && upcoming && (showLink ? (
         <div className="ac-link">
           <div className="link-edit">
             <Video size={16} aria-hidden />
@@ -71,15 +88,16 @@ export function ApptCard({ a, v, api, onRemedy }: { a: Appt; v: PersonView; api:
           </div>
           {link && <a className="btn btn-quiet btn-sm" href={waLink(p.phone, linkMessage(p.first, when, link))} target="_blank" rel="noreferrer" onClick={() => saveLink()}><MessageCircle size={15} /> Share link on WhatsApp</a>}
         </div>
-      )}
+      ) : <button type="button" className="link ac6-addlink" onClick={() => setShowLink(true)}><Video size={15} aria-hidden /> Add the video link</button>)}
 
+      {a.products?.length ? <p className="ac6-sold"><ShoppingBag size={14} aria-hidden /> {a.products.map((x) => `${PRODUCTS.find((pr) => pr.key === x.key)?.name ?? x.key} × ${x.qty}`).join(', ')}</p> : null}
       {primary && <div className="ac-primary">{primary}</div>}
-      <div className="ac-actions">
-        {upcoming && <button className="btn btn-quiet btn-sm" onClick={() => api.reschedule(a.id)}><CalendarClock size={15} /> Move</button>}
-        <button className="btn btn-quiet btn-sm" onClick={() => go(`/messages/${p.id}`)}><MessageSquare size={15} /> Message</button>
-        <a className="btn btn-quiet btn-sm" href={`tel:${p.phone.replace(/\s/g, '')}`}><Phone size={15} /> Call</a>
-        <a className="btn btn-quiet btn-sm" href={waLink(p.phone, `Namaste ${p.first}, this is Jitendra Khimlani from BeWise. `)} target="_blank" rel="noreferrer"><MessageCircle size={15} /> WhatsApp</a>
+      <div className="ac6-quick">
+        {quick.map((q) => q.href
+          ? <a key={q.k} className="ac6-q" href={q.href} {...(q.ext ? { target: '_blank', rel: 'noreferrer' } : {})}><span className={`ac6-qi q-${q.k}`}>{q.icon}</span><small>{q.label}</small></a>
+          : <button key={q.k} type="button" className="ac6-q" onClick={q.on}><span className={`ac6-qi q-${q.k}`}>{q.icon}</span><small>{q.label}</small></button>)}
       </div>
+      <Sheet open={shop} onClose={() => setShop(false)} label="Add products">{shop && <ProductsBody apptId={a.id} close={() => setShop(false)} />}</Sheet>
     </m.section>
   )
 }

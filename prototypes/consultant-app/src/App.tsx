@@ -33,7 +33,7 @@ function prefetchAll() {
 // Owner 2026-11-20: Today · People (mood board) · Messages · Dashboard · Finance · (2026-11-25) Marketing
 const TABS = [
   { path: '/', key: '', label: 'Today', Icon: Home },
-  { path: '/people', key: 'people', label: 'People', Icon: Users },
+  { path: '/people', key: 'people', label: 'Clients', Icon: Users },
   { path: '/messages', key: 'messages', label: 'Messages', Icon: MessageSquare },
   { path: '/dashboard', key: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { path: '/finance', key: 'finance', label: 'Finance', Icon: IndianRupee },
@@ -50,7 +50,7 @@ function useUnread() {
 function Gate() {
   const live = useLive()
   if (live.status === 'checking') return <LiveWait text="Connecting…" />
-  if (live.status === 'loading') return <LiveWait text="Loading your members…" />
+  if (live.status === 'loading') return <LiveWait text="Loading your clients…" />
   if (live.status === 'signin') return <SignIn />
   if (live.status === 'error') return <LiveError />
   return <Shell />
@@ -113,8 +113,8 @@ function Shell() {
       <main id="main" className={'main' + (top === '' || top === 'messages' ? ' main-wide' : '')}>
         {/* Enter-only transition: the new screen never waits for the old one to leave (instant, and nothing can stall it). */}
         {/* live site, phase 1 (2026-12-01): People and member pages are live; the other screens still show sample data */}
-        {live.status === 'ready' && top !== 'people' && <p className="sample-banner" role="note">Sample data on this screen. Your real members are in <a href="#/people">People</a>.</p>}
-        {live.sample && <p className="sample-banner" role="note">You're looking at sample data, not real members. <button type="button" className="link" onClick={live.leaveSample}>Sign in</button></p>}
+        {live.status === 'ready' && top !== 'people' && <p className="sample-banner" role="note">Sample data on this screen. Your real clients are in <a href="#/people">Clients</a>.</p>}
+        {live.sample && <p className="sample-banner" role="note">You're looking at sample data, not real clients. <button type="button" className="link" onClick={live.leaveSample}>Sign in</button></p>}
         <m.div key={key} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
           <Suspense fallback={<ScreenSkeleton />}>{screen}</Suspense>
         </m.div>

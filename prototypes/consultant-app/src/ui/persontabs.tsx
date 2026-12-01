@@ -17,7 +17,7 @@ import { generalReading, loShu } from '../lib/loshu'
 import { flowerImg } from '../lib/canvasArt'
 import type { PersonView } from '../lib/derive'
 import { STATUS_LABEL, typeLabel } from '../lib/labels'
-import { fmtLong, fmtShort, fmtTime, fmtWeekday, relative } from '../lib/time'
+import { fmtLong, fmtShort, fmtWeekday, relative } from '../lib/time'
 import { DAY } from '../data/seed'
 import type { RemedyStage } from '../data/types'
 
@@ -247,7 +247,7 @@ export function SessionsList({ v, now, onOpen }: { v: PersonView; now: number; o
         {timeline.map((a) => (
           <li key={a.id}>
             <button className="row" onClick={onOpen ? () => onOpen(a.id) : undefined}>
-              <span className="row-time">{fmtShort(a.start)}<small>{fmtTime(a.start)}</small></span>
+              <span className="row-time">{fmtShort(a.start)}<small>{fmtWeekday(a.start).slice(0, 3)}</small></span>
               <span className="row-main"><b>{typeLabel(a)}</b><small>{a.start > now ? relative(a.start, now) : STATUS_LABEL[a.status]}{a.remedy ? `, ${a.remedy.flowers.length} flowers` : ''}</small></span>
               <span className="row-end">
                 {a.rating ? <span className="mini-rating"><Star size={12} />{a.rating}</span> : null}

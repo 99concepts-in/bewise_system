@@ -4,11 +4,11 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
-import { ArrowLeft, CalendarPlus, Phone, Search, Send, UserRound } from 'lucide-react'
+import { ArrowLeft, CalendarPlus, MessageCircle, Phone, Search, Send, UserRound } from 'lucide-react'
 import { useIndex, useStore } from '../state/store'
 import { AppHeader, Avatar, Empty, go, spring, useMedia } from '../ui/kit'
 import { TypeBadge } from '../ui/bits'
-import { useSheets } from './Sheets'
+import { useSheets, waLink } from './Sheets'
 import { personView } from '../lib/derive'
 import { fmtTime, relative, dayLabel } from '../lib/time'
 import { startOfDay } from '../data/seed'
@@ -44,7 +44,7 @@ function Inbox({ active }: { active?: string }) {
   return (
     <section className="inbox" aria-label="Conversations">
       <h1 className="page-title">Messages{unread > 0 && <span className="title-count">{unread} unread</span>}</h1>
-      <div className="search-wrap"><Search size={18} aria-hidden /><input className="search" placeholder="Search people" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search conversations" /></div>
+      <div className="search-wrap"><Search size={18} aria-hidden /><input className="search" placeholder="Search clients" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search conversations" /></div>
       {list.length === 0 && <Empty img="owl-read" title="No conversations yet" body="When people write to you in the app, their messages show here." />}
       <ul className="rows inbox-list">
         {list.map((t) => {
@@ -97,6 +97,8 @@ function Conversation({ pid }: { pid: string }) {
           <Avatar name={p.name} size={40} mood={v.latestMood} />
           <span><b>{p.name}</b><small><TypeBadge service={v.service} /></small></span>
         </button>
+        {/* owner 2026-12-01: contact on WhatsApp straight from the chat */}
+        <a className="icon-btn sm wa" href={waLink(p.phone, `Namaste ${p.first} 🙏 `)} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${p.first}`}><MessageCircle size={16} /></a>
         <a className="icon-btn sm" href={`tel:${p.phone.replace(/\s/g, '')}`} aria-label={`Call ${p.first}`}><Phone size={16} /></a>
         <button className="icon-btn sm" onClick={() => sheets.newAppt({ personId: p.id, service: v.service })} aria-label={`Book ${p.first}`}><CalendarPlus size={16} /></button>
         <button className="icon-btn sm" onClick={() => go(`/people/${p.id}`)} aria-label="Profile"><UserRound size={16} /></button>

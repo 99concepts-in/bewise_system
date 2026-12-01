@@ -17,8 +17,8 @@ import { impact, LIFETIME_REACH } from '../lib/derive'
 import { relative } from '../lib/time'
 import { DAY } from '../data/seed'
 
-const NUDGE_ICON: Record<NudgeKind, typeof Smartphone> = { app: Smartphone, drifting: UserRoundX, due: CalendarClock, review: Star, drops: Droplets }
-const NUDGE_CTA: Record<NudgeKind, string> = { app: 'Invite to the app', drifting: 'Invite back', due: 'Remind to book', review: 'Ask for a review', drops: 'Send a reminder' }
+const NUDGE_ICON: Record<NudgeKind, typeof Smartphone> = { app: Smartphone, drifting: UserRoundX, due: CalendarClock, review: Star, drops: Droplets, ending: Droplets }
+const NUDGE_CTA: Record<NudgeKind, string> = { app: 'Invite to the app', drifting: 'Invite back', due: 'Remind to book', review: 'Ask for a review', drops: 'Send a reminder', ending: 'Remind to reorder' }
 const KIND_LABEL: Record<Post['kind'], string> = { review: 'Review', story: 'Story', flower: 'Flower of the week', tip: 'Wellness tip', book: 'Book a session', impact: 'Milestone' }
 
 export default function Marketing() {
@@ -39,7 +39,7 @@ export default function Marketing() {
   const reachedByCast = casts.reduce((n, b) => n + b.count, 0)
   const booked = s.appts.filter((a) => a.assignedBy && a.start > week).length + s.requests.length
 
-  const order: NudgeKind[] = ['app', 'due', 'drifting', 'review', 'drops']
+  const order: NudgeKind[] = ['app', 'due', 'drifting', 'ending', 'review', 'drops']
   const todo = order.map((k) => aud[k]).filter((a) => a.people.length > 0)
   const review = posts.find((p) => p.kind === 'review')
   const story = posts.find((p) => p.kind === 'story')!

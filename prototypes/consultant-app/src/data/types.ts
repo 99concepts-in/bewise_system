@@ -22,6 +22,8 @@ export interface Person {
   phone: string
   joinedAt: number
   dob?: string // 'YYYY-MM-DD', entered by the member in the client app (CL-05) → Lo Shu grid
+  /** how they found BeWise (client app sign-up 'How did you hear about us'): a source like 'Instagram', or the name of who referred them */
+  ref?: string
   moods: { day: number; mood: Mood }[] // journal entries (shared with him), newest last
   checkin?: { at: number; better: string[]; same: string[]; harder: string[] }
   drops?: { day: number; taken: boolean }[] // client ticks "took my drops" in their app (CL-26); missing day = not logged
@@ -60,6 +62,8 @@ export interface Appt {
   sharedSummary?: string // optional summary shared with the client (D-26)
   greeting?: string // the WhatsApp greeting he sent when booking
   remedyOnly?: boolean // synthetic: a remedy given between sessions (never stored in appts)
+  /** owner 2026-12-01: products added with the remedy after the session (shop items, billed with it) */
+  products?: { key: string; qty: number; at: number }[]
   // v5 (HUB 2026-11-20): from the client's intake quiz (client app "Book" flow, API shape unchanged)
   feelings?: string[] // feelings the client chose when booking, up to 3 (shown as coloured chips on Today)
   safety?: boolean // the intake safety question needs his attention before the session (shown as a small dot)

@@ -79,3 +79,35 @@ export function financeBoard(appts: Appt[], now: number) {
     todayTop: [...todayRows].sort((a, b) => b.units * BY_KEY.get(b.key)!.price - a.units * BY_KEY.get(a.key)!.price).slice(0, 3).map((r) => ({ name: BY_KEY.get(r.key)!.name, units: r.units, revenue: r.units * BY_KEY.get(r.key)!.price })),
   }
 }
+
+/** Today's revenue line by line (owner 2026-12-01: "tap revenue → which products and clients bring it").
+ *  Sessions done today + products added with a remedy (appt.products) carry the real client; demo shop and reorder sales
+ *  are given to clients seen recently (deterministic). Live: finance.getSalesSummary {from: today} with lines. */
+export interface SaleLine { id: string; key: string; name: string; source: Source; personId?: string; units: number; amount: number }
+export function todaySales(appts: Appt[], people: { id: string }[], now: number) {
+  const today = startOfDay(now)
+  const lines: SaleLine[] = []
+  for (const a of appts.filter((x) => x.status === 'completed' && startOfDay(x.start) === today)) {
+    const key = a.service === 'scanning' ? 'scanning' : a.kind === 'first' ? 'bach_first' : 'bach_followup'
+    const p = BY_KEY.get(key)!
+    lines.push({ id: `s-${a.id}`, key, name: p.name, source: p.source, personId: a.personId, units: 1, amount: p.price })
+  }
+  for (const a of appts) for (const [i, pr] of (a.products ?? []).entries()) {
+    if (startOfDay(pr.at) !== today) continue
+    const p = BY_KEY.get(pr.key); if (!p) continue
+    lines.push({ id: `p-${a.id}-${i}`, key: pr.key, name: p.name, source: p.source, personId: a.personId, units: pr.qty, amount: pr.qty * p.price })
+  }
+  const recent = [...new Set(appts.filter((a) => a.status === 'completed' && today - a.start < 60 * DAY).map((a) => a.personId))].filter((id) => people.some((p) => p.id === id))
+  const r = rng(today % 100000)
+  for (const row of salesLedger(appts, now).filter((x) => x.day === today && !['bach_first', 'bach_followup', 'scanning'].includes(x.key))) {
+    const p = BY_KEY.get(row.key)!
+    for (let u = 0; u < row.units; u++) lines.push({ id: `d-${row.key}-${u}`, key: row.key, name: p.name, source: p.source, personId: recent.length ? recent[Math.floor(r() * recent.length)] : undefined, units: 1, amount: p.price })
+  }
+  const total = lines.reduce((s, l) => s + l.amount, 0)
+  const group = <K extends string>(key: (l: SaleLine) => K) => {
+    const m = new Map<K, { key: K; amount: number; units: number; lines: SaleLine[] }>()
+    for (const l of lines) { const k = key(l); const g = m.get(k) ?? { key: k, amount: 0, units: 0, lines: [] }; g.amount += l.amount; g.units += l.units; g.lines.push(l); m.set(k, g) }
+    return [...m.values()].sort((a, b) => b.amount - a.amount)
+  }
+  return { total, lines, byProduct: group((l) => l.key), byClient: group((l) => l.personId ?? 'walk-in') }
+}

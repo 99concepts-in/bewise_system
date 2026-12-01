@@ -27,7 +27,7 @@ export function SignIn() {
       <m.form className="signin-card" onSubmit={submit} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
         <Logo height={30} />
         <h1>Namaste, Jitendra Khimlani</h1>
-        <p className="muted">Sign in to see your members.</p>
+        <p className="muted">Sign in to see your clients.</p>
         <label className="field"><span>Email or username</span>
           <input value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="username" autoCapitalize="off" inputMode="email" autoFocus />
         </label>
@@ -53,7 +53,7 @@ export function LiveError() {
   return (
     <main className="signin"><div className="signin-card" role="alert">
       <Logo height={30} />
-      <h1>Couldn't load your members</h1>
+      <h1>Couldn't load your clients</h1>
       <p className="muted">{live.error || 'Something went wrong.'}</p>
       <button className="btn btn-primary btn-block" onClick={live.reload}>Try again</button>
     </div></main>

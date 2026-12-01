@@ -27,6 +27,7 @@ export function audiences(people: Person[], byPerson: Map<string, Appt[]>, mkt: 
   const due = views.filter((v) => v.buckets.includes('due') && !v.next && journeyTag(v, now)?.tag !== 'Drifting')
   const happy = views.filter((v) => v.past.some((a) => a.rating === 5 && now - a.start < 90 * DAY))
   const drops = views.filter((v) => v.buckets.includes('missing'))
+  const ending = views.filter((v) => v.buckets.includes('ending7') || v.buckets.includes('ending14'))
   const mk = (key: NudgeKind, label: string, why: string, list: PersonView[]): Audience => ({ key, label, why, people: list.filter(fresh) })
   return {
     app: mk('app', 'Not using the app', 'Never installed it, or not opened in 2 weeks', notUsing),
@@ -34,6 +35,7 @@ export function audiences(people: Person[], byPerson: Map<string, Appt[]>, mkt: 
     due: mk('due', 'Follow-up due', 'Their follow-up date has passed, nothing booked', due),
     review: mk('review', 'Happy members', 'Rated a session 5 stars in the last 3 months', happy),
     drops: mk('drops', 'Missing their drops', 'Missed 3 or more of the last 7 days', drops),
+    ending: mk('ending', 'Remedy ending soon', 'Their blend runs out in the next 2 weeks', ending),
   }
 }
 
@@ -44,8 +46,15 @@ export const NUDGE_TEXT: Record<NudgeKind, string> = {
   due: 'Namaste {name} 🙏 It is time for your follow-up. Ask for a time that suits you and Haresh bhai or Shivani di will call to fix it: ' + BOOKING_LINK,
   review: 'Namaste {name} 🙏 Thank you for your kind words after our session. If it helped, would you share a few lines on Google, or tell a friend who might need it? This is my booking link: ' + BOOKING_LINK,
   drops: 'Namaste {name} 🙏 A gentle reminder to take your drops today: 4 drops, 4 times a day. Small steps, every day.',
+  ending: 'Namaste {name} 🙏 Your Bach flower remedy ends soon. To keep going without a gap, ask for your follow-up or reorder your blend in the BeWise app: ' + APP_LINK,
 }
 export const fill = (text: string, first: string) => text.replace(/\{name\}/g, first)
+
+/** owner 2026-12-01: the automatic WhatsApp when a remedy is about to end ("Remedy ending in 10 days"). */
+export function endingText(first: string, daysLeft: number) {
+  const when = daysLeft <= 0 ? 'today' : daysLeft === 1 ? 'tomorrow' : `in ${daysLeft} days`
+  return `Namaste ${first} 🙏 Your Bach flower remedy ends ${when}. To keep going without a gap, ask for your follow-up or reorder your blend in the BeWise app: ${APP_LINK}`
+}
 
 // ---------------------------------------------------------------- broadcast
 export interface BroadcastAudience { key: string; label: string; people: PersonView[] }

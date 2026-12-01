@@ -11,18 +11,20 @@ import { Archive, ArchiveRestore, ArrowLeft, CalendarPlus, MessageCircle, Messag
 import { useStore } from '../state/store'
 import { usePeople } from '../state/people'
 import { useLive } from '../state/live'
-import { Avatar, MoodFace, Empty, go, softSpring, spring, useToast } from '../ui/kit'
+import { Avatar, Empty, go, softSpring, spring, useToast } from '../ui/kit'
 import { TypeBadge } from '../ui/bits'
 import { LoShuPanel } from '../ui/loshu'
-import { ConcernsCard, JourneyTag, JourneyTimeline, LastSeen, WellnessSummaryCard } from '../ui/console'
+import { OverviewV6 } from '../ui/overview'
+import { ConcernsCard, JourneyTag, LastSeen } from '../ui/console'
 import { ApptCard } from '../ui/apptcard'
-import { AtAGlance, LoShuReading, MoodsTab, NotesTab, RemedyTab, SessionsList, TabSummary } from '../ui/persontabs'
+import { RefChip } from '../ui/ref'
+import { LoShuReading, MoodsTab, NotesTab, RemedyTab, SessionsList, TabSummary } from '../ui/persontabs'
 import { useSheets, waLink } from './Sheets'
 import { personView, type PersonView } from '../lib/derive'
 import { ageOn, parseDob } from '../lib/loshu'
 import type { PersonTab } from '../lib/summaries'
-import { dayLabel, fmtLong, fmtShort, fmtWeekday, relative } from '../lib/time'
-import { DAY, MIN, startOfDay } from '../data/seed'
+import { dayLabel, fmtLong, relative } from '../lib/time'
+import { DAY, MIN } from '../data/seed'
 import type { Person } from '../data/types'
 
 const TABS: PersonTab[] = ['overview', 'loshu', 'moods', 'notes', 'remedy', 'sessions', 'about']
@@ -49,7 +51,7 @@ export default function Profile({ id, apptId, tab: initialTab }: { id?: string; 
   useEffect(() => { tabRefs.current[tab]?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }) }, [tab])
   // live: blends, drops and the shared journal load the first time a member is opened
   useEffect(() => { if (src.live && pid) live.loadMember(pid) }, [src.live, pid]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!p || !v) return <div className="screen"><Empty img="owl-read" title={apptId ? 'Appointment not found' : 'Person not found'} body="It may have been removed from this device's demo data." action={<a className="btn btn-quiet" href="#/people">Back to people</a>} /></div>
+  if (!p || !v) return <div className="screen"><Empty img="owl-read" title={apptId ? 'Appointment not found' : 'Client not found'} body="It may have been removed from this device's demo data." action={<a className="btn btn-quiet" href="#/people">Back to clients</a>} /></div>
 
   const base = apptId ? `#/appt/${apptId}` : `#/people/${p.id}`
   const setTab = (t: PersonTab) => {
@@ -114,9 +116,9 @@ export default function Profile({ id, apptId, tab: initialTab }: { id?: string; 
       <m.div key={tab} role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="pf-panel"
         drag="x" dragControls={drag} dragListener={false} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.22} dragDirectionLock dragSnapToOrigin onDragEnd={onDragEnd} onPointerDown={onPointerDown}
         initial={{ opacity: 0, x: dir * 36 }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 38 }}>
-        {tab === 'overview' && <Overview v={v} now={now} open={setTab} onOpen={src.live ? undefined : (aid) => go(`/appt/${aid}`)} />}
+        {tab === 'overview' && <OverviewV6 v={v} now={now} open={setTab} onOpen={src.live ? undefined : (aid) => go(`/appt/${aid}`)} />}
         {tab === 'loshu' && <><TabSummary tab="loshu" v={v} now={now} /><LoShuPanel p={p} now={now} after={<LoShuReading v={v} now={now} />} /></>}
-        {tab === 'moods' && <><TabSummary tab="moods" v={v} now={now} /><MoodsTab v={v} now={now} /></>}
+        {tab === 'moods' && <><TabSummary tab="moods" v={v} now={now} /><MoodsTab v={v} now={now} /><ConcernsCard v={v} /></>}
         {tab === 'notes' && <><TabSummary tab="notes" v={v} now={now} title="Summary of all notes" /><NotesTab v={v} readOnly={src.live} /></>}
         {tab === 'remedy' && <><TabSummary tab="remedy" v={v} now={now} /><RemedyTab v={v} now={now} onCreate={src.live ? undefined : createRemedy} createLabel={target.label} /></>}
         {tab === 'sessions' && <><TabSummary tab="sessions" v={v} now={now} /><SessionsList v={v} now={now} onOpen={src.live ? undefined : (aid) => go(`/appt/${aid}`)} /></>}
@@ -137,7 +139,7 @@ function PersonHead({ p, v, now, live }: { p: Person; v: PersonView; now: number
         <m.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ ...softSpring, delay: 0.08 }}>
           <h1>{p.name}</h1>
           <p className="muted">{p.city}{age != null ? `, ${age}` : ''}, with you since {fmtLong(p.joinedAt)}</p>
-          <span className="pf-badges"><TypeBadge service={v.service} /><JourneyTag v={v} now={now} />{p.archived && <span className="tag">Archived</span>}</span>
+          <span className="pf-badges"><TypeBadge service={v.service} /><JourneyTag v={v} now={now} /><RefChip p={p} />{p.archived && <span className="tag">Archived</span>}</span>
           <LastSeen v={v} now={now} />
         </m.div>
       </div>
@@ -152,37 +154,6 @@ function PersonHead({ p, v, now, live }: { p: Person; v: PersonView; now: number
           <span className="live-dot" /><span><b>{v.next.status === 'in_session' ? 'Session in progress' : v.next.status === 'checked_in' ? `${p.first} has ${v.next.mode === 'online' ? 'joined' : 'arrived'}` : `Session ${relative(v.next.start, now)}`}</b><small>Open the appointment</small></span>
           <span className="lb-cta">Open</span>
         </m.button>
-      )}
-    </>
-  )
-}
-
-/** Overview: the summary, everything at a glance (each tile opens its tab), the journey and concerns. */
-function Overview({ v, now, open, onOpen }: { v: PersonView; now: number; open: (t: PersonTab) => void; onOpen?: (id: string) => void }) {
-  const p = v.p
-  const today = startOfDay(now)
-  const doneCount = v.past.filter((a) => a.status === 'completed').length
-  return (
-    <>
-      <WellnessSummaryCard v={v} now={now} />
-      <div className="pf-stats">
-        <div><b>{doneCount}</b><span>{doneCount === 1 ? 'session' : 'sessions'}</span></div>
-        <div>{v.avgRating ? <b>{v.avgRating.toFixed(1)}</b> : <b className="dim">None yet</b>}<span>avg rating</span></div>
-        <div>{v.next ? <b>{dayLabel(v.next.start, now)}</b> : v.dueOn ? <b>{v.dueOn < now ? 'Due now' : fmtShort(v.dueOn)}</b> : <b className="dim">Not set</b>}<span>{v.next ? 'next session' : 'follow-up'}</span></div>
-      </div>
-      <AtAGlance v={v} now={now} open={open} />
-      <JourneyTimeline v={v} onOpen={onOpen} showAll={() => open('sessions')} />
-      <ConcernsCard v={v} />
-      {p.moods.length > 0 && (
-        <section className="card pf-card">
-          <h2>{p.first}'s week</h2>
-          <div className="mood-week">
-            {Array.from({ length: 7 }, (_, i) => today - (6 - i) * DAY).map((d) => {
-              const mood = p.moods.find((x) => x.day === d)?.mood
-              return <div key={d} className="mw-day">{mood ? <MoodFace mood={mood} size={38} /> : <span className="mw-empty" role="img" aria-label="No entry" />}<small>{fmtWeekday(d).slice(0, 2)}</small></div>
-            })}
-          </div>
-        </section>
       )}
     </>
   )
@@ -208,7 +179,7 @@ function AboutTab({ p, now, live }: { p: Person; now: number; live?: boolean }) 
         <dl className="about-list">{rows.map(([k, val]) => <div key={k}><dt>{k}</dt><dd>{val}</dd></div>)}</dl>
       </section>
       {!live && <div className="pf-archive">
-        <button className="btn btn-quiet btn-block" onClick={() => { dispatch({ type: 'archive', personId: p.id, on: !p.archived }); toast(p.archived ? `${p.first} is back on the mood board` : `${p.first} archived. Find them under People, Archived.`) }}>
+        <button className="btn btn-quiet btn-block" onClick={() => { dispatch({ type: 'archive', personId: p.id, on: !p.archived }); toast(p.archived ? `${p.first} is back on the mood board` : `${p.first} archived. Find them under Clients, Archived.`) }}>
           {p.archived ? <><ArchiveRestore size={16} /> Bring back to the mood board</> : <><Archive size={16} /> Archive {p.first}</>}
         </button>
         <p className="muted small">Archiving hides {p.first} from the mood board and remedy lists. Nothing is deleted.</p>

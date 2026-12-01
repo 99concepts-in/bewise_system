@@ -11,6 +11,7 @@ import { useLive } from '../state/live'
 import { AppHeader, Avatar, Chip, Empty, MoodFace, go } from '../ui/kit'
 import { TypeBadge } from '../ui/bits'
 import { JourneyTag, LastSeen } from '../ui/console'
+import { RefChip } from '../ui/ref'
 import { useSheets } from './Sheets'
 import { adherence, personView, type Bucket, type PersonView } from '../lib/derive'
 import { dayLabel } from '../lib/time'
@@ -68,23 +69,23 @@ export default function People({ initialBucket }: { initialBucket?: Bucket }) {
     <div className="screen">
       <AppHeader />
       <div className="title-row">
-        <h1 className="page-title">People<span className="title-count">{people.filter((p) => !p.archived).length} registered</span></h1>
+        <h1 className="page-title">Clients<span className="title-count">{people.filter((p) => !p.archived).length} registered</span></h1>
         <div className="view-toggle" role="group" aria-label="View">
           <button aria-pressed={view === 'board'} onClick={() => setView('board')} aria-label="Mood board"><LayoutGrid size={17} /></button>
           <button aria-pressed={view === 'list'} onClick={() => setView('list')} aria-label="List"><List size={17} /></button>
         </div>
       </div>
       {src.live ? (
-        <p className="live-note"><span className="live-dot" aria-hidden />Live members{live.me?.name ? `, signed in as ${live.me.name}` : ''}. <button className="link" onClick={() => void live.signOut()}>Sign out</button></p>
+        <p className="live-note"><span className="live-dot" aria-hidden />Live clients{live.me?.name ? `, signed in as ${live.me.name}` : ''}. <button className="link" onClick={() => void live.signOut()}>Sign out</button></p>
       ) : (
         <div className="quick-actions">
-          <button className="btn btn-primary" onClick={() => sheets.addPerson('profile')}><UserPlus size={18} aria-hidden /> New person</button>
+          <button className="btn btn-primary" onClick={() => sheets.addPerson('profile')}><UserPlus size={18} aria-hidden /> New client</button>
           <button className="btn btn-quiet" onClick={() => sheets.newAppt()}><CalendarPlus size={18} aria-hidden /> New appointment</button>
         </div>
       )}
       <div className="search-wrap">
         <Search size={18} aria-hidden />
-        <input className="search" placeholder="Search name, city or phone" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search people" />
+        <input className="search" placeholder="Search name, city or phone" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search clients" />
         {q && <button className="icon-btn sm" onClick={() => setQ('')} aria-label="Clear search"><X size={16} /></button>}
       </div>
       <div className="chips-scroll">
@@ -101,13 +102,16 @@ export default function People({ initialBucket }: { initialBucket?: Bucket }) {
             const st = statusLine(v, now)
             return (
               <m.li key={v.p.id} layout="position" initial={i < 12 ? { opacity: 0, scale: 0.94 } : false} animate={{ opacity: 1, scale: 1 }} transition={{ delay: Math.min(i, 12) * 0.025, duration: 0.22 }}>
-                <button className={'board-card' + (st.tone ? ` tone-${st.tone}` : '')} onClick={() => go(`/people/${v.p.id}${tabFor(bucket)}`)}>
-                  <span className="bc-face">{v.latestMood ? <MoodFace mood={v.latestMood} size={64} /> : <Avatar name={v.p.name} size={56} layoutId={`av-${v.p.id}`} />}</span>
-                  <b>{v.p.name}</b>
-                  <TypeBadge service={v.service} />
-                  <small className={`bc-status ${st.tone}`}>{st.text}</small>
-                  <span className="bc-foot"><LastSeen v={v} now={now} short /><JourneyTag v={v} now={now} /></span>
-                </button>
+                <div className={'board-card' + (st.tone ? ` tone-${st.tone}` : '')}>
+                  <button className="bc-hit" onClick={() => go(`/people/${v.p.id}${tabFor(bucket)}`)}>
+                    <span className="bc-face">{v.latestMood ? <MoodFace mood={v.latestMood} size={64} /> : <Avatar name={v.p.name} size={56} layoutId={`av-${v.p.id}`} />}</span>
+                    <b>{v.p.name}</b>
+                    <TypeBadge service={v.service} />
+                    <small className={`bc-status ${st.tone}`}>{st.text}</small>
+                    <span className="bc-foot"><LastSeen v={v} now={now} short /><JourneyTag v={v} now={now} /></span>
+                  </button>
+                  <RefChip p={v.p} small />
+                </div>
               </m.li>
             )
           })}
@@ -118,11 +122,14 @@ export default function People({ initialBucket }: { initialBucket?: Bucket }) {
             const st = statusLine(v, now)
             return (
               <li key={v.p.id}>
-                <button className="row" onClick={() => go(`/people/${v.p.id}${tabFor(bucket)}`)}>
-                  <Avatar name={v.p.name} size={44} mood={v.latestMood} layoutId={`av-${v.p.id}`} />
-                  <span className="row-main"><b>{v.p.name}</b><small className={st.tone === 'warn' ? 'warn' : ''}>{v.p.city}, {st.text.toLowerCase()}</small><LastSeen v={v} now={now} short /></span>
-                  <span className="row-end people-end"><TypeBadge service={v.service} /><JourneyTag v={v} now={now} /></span>
-                </button>
+                <div className="row row-split">
+                  <button className="row-hit" onClick={() => go(`/people/${v.p.id}${tabFor(bucket)}`)}>
+                    <Avatar name={v.p.name} size={44} mood={v.latestMood} layoutId={`av-${v.p.id}`} />
+                    <span className="row-main"><b>{v.p.name}</b><small className={st.tone === 'warn' ? 'warn' : ''}>{v.p.city}, {st.text.toLowerCase()}</small><LastSeen v={v} now={now} short /></span>
+                    <span className="row-end people-end"><TypeBadge service={v.service} /><JourneyTag v={v} now={now} /></span>
+                  </button>
+                  <RefChip p={v.p} small />
+                </div>
               </li>
             )
           })}

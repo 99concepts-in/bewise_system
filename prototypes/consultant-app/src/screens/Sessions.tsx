@@ -13,7 +13,7 @@ import { useSheets, reminderText, waLink } from './Sheets'
 import { TypeBadge } from '../ui/bits'
 import { personView } from '../lib/derive'
 import { nextFree } from '../lib/slots'
-import { dayLabel, fmtMonth, fmtTime, relative } from '../lib/time'
+import { dayLabel, fmtMonth } from '../lib/time'
 import { DAY, MIN, startOfDay } from '../data/seed'
 import type { Appt } from '../data/types'
 
@@ -185,7 +185,6 @@ function Row({ a, act, n, past }: { a: Appt; act: Act | null; n: number; past: b
     <li>
       <div className={'row row-split' + (soon ? ' is-soon' : '')}>
         <button className="row-hit" onClick={() => sheets.session(a.id)}>
-          <span className="row-time">{fmtTime(a.start)}<small>{soon ? relative(a.start, now) : `${a.durationMin} min`}</small></span>
           <Avatar name={p.name} size={40} />
           <span className="row-main"><b>{p.name}</b><small className={'with-badge ' + (past && a.benefits?.length ? 'felt' : a.status === 'no_show' ? 'warn' : '')}><TypeBadge service={a.service} />{sub}</small></span>
           {past && a.rating ? <span className="mini-rating"><Star size={13} aria-hidden />{a.rating}</span> : null}
