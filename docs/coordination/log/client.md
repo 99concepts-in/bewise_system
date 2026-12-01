@@ -2,6 +2,16 @@
 
 > Only the CLIENT chat writes this file. **Newest entry at the top.** Format: see `docs/04-COORDINATION-PROTOCOL.md` §4.
 
+## 2026-12-01 · Everything live: preview rebuilt from the latest main
+
+- Owner: "Make everything live". Main had member-app source changes from other sessions after the last preview build:
+  - Review card has just Share + Review on Google.
+  - Note popup only after the day's last dose.
+  - "Skip for now" on the mood screen after a dose.
+  - "Why we ask how you feel".
+  - My care no longer has "How Bach flowers can help", and says the blends are imported from the Bach Centre, UK.
+- Merged main (fast-forward), ran typecheck and the full suite (92/92 pass), rebuilt `preview/client` for GitHub Pages, and pushed to main (Hostinger deploys from main).
+
 ## 2026-11-25 · Spotlight story: licensed photos with credits
 
 - Owner chose to use licensed photos and accept the endorsement / personality-rights risk.
