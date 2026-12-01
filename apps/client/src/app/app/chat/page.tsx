@@ -7,9 +7,11 @@
  * one grey (sent), two grey (delivered), two blue + "Read" (he opened it). Opened from the Home card,
  * from the note popup after a mood log (?topic=feeling&mood=calm), or from Me.
  * Server: messages.send / messages.list / readAt (request 20261124-member-notes). Preview receipts: lib/notes.ts.
+ * owner 2026-12-01 "Feel heard, anytime": until Jitendra Khimlani replies, an AI listener answers (lib/listener.ts). Every AI
+ * reply is labelled as AI; it never suggests remedies; helplines show when someone may be in danger. He sees the whole chat.
  */
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowUp, Check, CheckCheck } from 'lucide-react'
+import { ArrowUp, Check, CheckCheck, Phone, Sparkles } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { AppHeader } from '@/components/shell'
@@ -17,10 +19,11 @@ import { MoodImg } from '@/components/brand'
 import { Verified } from '@/components/verified'
 import { buzz, cx, spring } from '@/components/ui'
 import { BP } from '@/lib/asset'
-import { MOODS, PRIMARY_MOODS, moodOf, type Emotion } from '@/lib/data'
+import { HELPLINES, MOODS, PRIMARY_MOODS, moodOf, type Emotion } from '@/lib/data'
 import { useApp, type NoteMsg } from '@/lib/store'
-import { fmtDay, fmtTime, dayKey } from '@/lib/format'
+import { dayKey, firstName, fmtDay, fmtTime } from '@/lib/format'
 import { GRATITUDE_START, TOPICS, feelingLine, receiptOf, usePreviewReceipts, type Topic } from '@/lib/notes'
+import { listen } from '@/lib/listener'
 
 export default function Page() { return <Suspense><Chat /></Suspense> }
 
@@ -28,6 +31,18 @@ function Chat() {
   const params = useSearchParams()
   const notes = useApp((s) => s.notes) ?? []
   const sendNote = useApp((s) => s.sendNote)
+  const addReply = useApp((s) => s.addReply)
+  const name = firstName(useApp((s) => s.profile?.name))
+  const [typing, setTyping] = useState(false)
+  // the AI listener answers a moment later, like someone reading first (preview: on device; production: the server model)
+  const reply = (said: string) => {
+    setTyping(true)
+    window.setTimeout(() => {
+      const st = useApp.getState()
+      addReply({ from: 'ai', ...listen(said, firstName(st.profile?.name), st.notes ?? []) })
+      setTyping(false)
+    }, 1100 + Math.min(1400, said.length * 12))
+  }
   const [topic, setTopic] = useState<Topic | null>(null)
   const [mood, setMood] = useState<Emotion | null>(null)
   const [valence, setValence] = useState<number | undefined>()
@@ -43,7 +58,8 @@ function Chat() {
     const v = Number(params.get('v')) || undefined
     if (t && TOPICS.some((x) => x.id === t)) pickTopic(t, m && MOODS.some((x) => x.key === m) ? m : null, v)
   }, [params]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [notes.length])
+  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [notes.length, typing])
+  const sendQuick = (q: string) => { buzz(8); sendNote({ text: q, topic: 'other' }); reply(q) }
 
   function pickTopic(t: Topic, m: Emotion | null = null, v?: number) {
     buzz(6); setTopic(t); setMood(m); setValence(v)
@@ -58,13 +74,14 @@ function Chat() {
     const t = text.trim(); if (!t) return
     sendNote({ text: t, topic: topic ?? 'other', ...(topic === 'feeling' && mood ? { mood, valence } : {}) })
     buzz(12); setText(''); setTopic(null); setMood(null); setValence(undefined)
+    reply(t)
   }
 
   const lastRead = [...notes].reverse().find((m) => m.from === 'me' && m.readAt)
 
   return (
     <main className="flex min-h-dvh flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+190px)]">
-      <AppHeader back title="Jitendra Khimlani" />
+      <AppHeader back title="Feel heard" />
 
       <section className="mt-1 flex flex-col items-center text-center">
         <span className="relative">
@@ -73,7 +90,7 @@ function Chat() {
         <h1 className="mt-2 flex items-center gap-1 font-display text-[20px] font-semibold text-ink">Jitendra Khimlani <Verified size={18} /></h1>
         <p className="text-[13px] text-ink-2">Certified Bach Flower Remedy Therapist</p>
         <p className="mt-3 max-w-[320px] rounded-[18px] bg-white/80 px-4 py-2.5 text-[13px] leading-5 text-ink-2 shadow-[var(--shadow-card)]">
-          Your personal space with Jitendra Khimlani. Share how you feel, a thank-you, or anything on your mind. He reads every note and usually replies within a day.
+          Share how you feel, anytime. Jitendra Khimlani reads this chat and replies when he can. Until then, our AI listens with you. It never suggests remedies.
         </p>
       </section>
 
@@ -85,9 +102,21 @@ function Chat() {
             <li key={m.id} className="flex flex-col">
               {newDay && <p className="my-2 self-center rounded-full bg-white/70 px-3 py-1 text-[11px] font-semibold text-muted">{dayKey(m.at) === dayKey(new Date()) ? 'Today' : fmtDay(m.at)}</p>}
               <Bubble m={m} showRead={m.id === lastRead?.id} />
+              {m.quick && i === notes.length - 1 && !typing && (
+                <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Quick replies">
+                  {m.quick.map((q) => <button key={q} onClick={() => sendQuick(q)} className="rounded-full bg-white px-3 py-1.5 text-[13px] font-semibold text-navy ring-1 ring-[#e3e6ef]">{q}</button>)}
+                </div>
+              )}
             </li>
           )
         })}
+        {typing && (
+          <li className="self-start">
+            <span className="flex gap-1.5 rounded-[22px] rounded-bl-md bg-white px-5 py-4 shadow-[var(--shadow-card)]" role="status" aria-label="AI is typing">
+              {[0, 1, 2].map((k) => <motion.span key={k} className="size-2 rounded-full bg-peri" animate={{ y: [0, -5, 0], opacity: [0.5, 1, 0.5] }} transition={{ duration: 0.9, repeat: Infinity, delay: k * 0.15 }} />)}
+            </span>
+          </li>
+        )}
       </ol>
       <div ref={end} />
 
@@ -113,7 +142,7 @@ function Chat() {
         </div>
         <form onSubmit={(e) => { e.preventDefault(); send() }} className="flex items-end gap-2 rounded-[28px] bg-white py-2 pl-4 pr-2 shadow-[var(--shadow-float)]">
           <textarea ref={input} value={text} onChange={(e) => setText(e.target.value.slice(0, 1000))} rows={1} aria-label="Message Jitendra Khimlani"
-            placeholder={TOPICS.find((t) => t.id === topic)?.hint ?? 'Write a note…'} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); send() } }}
+            placeholder={TOPICS.find((t) => t.id === topic)?.hint ?? `How are you feeling, ${name}?`} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); send() } }}
             className="max-h-32 min-h-12 flex-1 resize-none bg-transparent py-3 text-[16px] leading-6 outline-none [field-sizing:content] placeholder:text-soft" />
           <motion.button type="submit" aria-label="Send" whileTap={{ scale: 0.85 }} disabled={!text.trim()} animate={{ scale: text.trim() ? 1 : 0.85, opacity: text.trim() ? 1 : 0.5 }}
             className="grid size-12 shrink-0 place-items-center rounded-full bg-navy text-white">
@@ -131,7 +160,14 @@ function Bubble({ m, showRead }: { m: NoteMsg; showRead: boolean }) {
   const t = TOPICS.find((x) => x.id === m.topic)
   return (
     <motion.div initial={{ opacity: 0, y: 10, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring} className={cx('flex max-w-[84%] flex-col', mine ? 'items-end self-end' : 'items-start self-start')}>
-      <div className={cx('rounded-[22px] px-4 py-2.5 text-[15px] leading-[22px]', mine ? 'rounded-br-md bg-navy text-white' : 'rounded-bl-md bg-white text-ink shadow-[var(--shadow-card)]')}>
+      {!mine && (
+        <span className="mb-1 flex items-center gap-1.5 px-1 text-[11px] font-semibold text-muted">
+          {m.from === 'ai'
+            ? <><Sparkles className="size-3.5 text-peri" /> AI listener · for Jitendra Khimlani</>
+            : <><img src={`${BP}/img/jitu-portrait.webp`} alt="" className="size-4 rounded-full object-cover" /> Jitendra Khimlani <Verified size={12} /></>}
+        </span>
+      )}
+      <div className={cx('rounded-[22px] px-4 py-2.5 text-[15px] leading-[22px]', mine ? 'rounded-br-md bg-navy text-white' : m.from === 'ai' ? 'rounded-bl-md bg-white/85 text-ink ring-1 ring-[#e3e6ef]' : 'rounded-bl-md bg-white text-ink shadow-[var(--shadow-card)]')}>
         {m.mood ? (
           <span className={cx('mb-1.5 flex w-max items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-2.5 text-[12px] font-bold', mine ? 'bg-white/15' : 'bg-peri-50 text-navy')}>
             <MoodImg mood={m.mood} size={22} /> Feeling {moodOf(m.mood).label.toLowerCase()}
@@ -140,6 +176,16 @@ function Bubble({ m, showRead }: { m: NoteMsg; showRead: boolean }) {
           <span className={cx('mb-1.5 block w-max rounded-full px-2.5 py-0.5 text-[12px] font-bold', mine ? 'bg-white/15' : 'bg-peri-50 text-navy')}>{t.emoji} {t.id === 'gratitude' ? 'Thank-you note' : t.label}</span>
         ) : null}
         <p className="whitespace-pre-wrap break-words">{m.text}</p>
+        {m.safety && (
+          <div className="mt-2.5 space-y-1.5">
+            {HELPLINES.map((h) => (
+              <a key={h.number} href={`tel:${h.number}`} className="flex items-center justify-between gap-2 rounded-[14px] bg-sky-50 px-3 py-2">
+                <span className="text-[13px] font-bold text-navy">{h.name} · {h.number}<span className="block text-[11px] font-medium text-muted">{h.note}</span></span>
+                <span className="inline-flex h-8 items-center gap-1 rounded-full bg-navy px-3 text-[12px] font-semibold text-white"><Phone className="size-3.5" /> Call</span>
+              </a>
+            ))}
+          </div>
+        )}
       </div>
       <p className="mt-1 flex items-center gap-1 px-1 text-[11px] font-semibold text-muted">
         {fmtTime(m.at)}
