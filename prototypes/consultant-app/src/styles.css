@@ -1778,3 +1778,61 @@ input, textarea, select { font-size: 16px !important; }
 .ls-link { display: flex; align-items: center; gap: 8px; padding: 0 14px; height: 46px; border-radius: 14px; background: var(--sky-50); color: var(--navy); }
 .ls-link span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--ink); }
 .btn-wa { background: #1FA855; color: #fff; }
+.end-card { flex-wrap: nowrap; }
+.end-who .row-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.end-wa { padding: 0 14px; flex: none; }
+.end-acts { flex: none; }
+.pf-quick { margin: 18px 0 14px; padding-top: 0; border-top: 0; }
+.ac6-qi.q-book { background: var(--navy); color: #fff; }
+.mk-learn, .mk-gallery { scroll-padding-inline: 16px; }
+.mood-strip { scroll-padding-inline: 16px; }
+.end-cards { grid-template-columns: minmax(0, 1fr); } .end-who .row-main { min-width: 0; } .end-who .row-main small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 420px) { .end-wa { width: 40px; height: 40px; padding: 0; border-radius: 50%; justify-content: center; } .end-wa .end-wa-t { display: none; } }
+
+/* ================================================================ TABLET (owner 2026-12-01: "made separately, very simple and easy")
+   700–1279 px, portrait and landscape: a calm left rail with big touch targets (icon over label), content centred,
+   sheets as centred cards, the appointment and client pages in two panes once there is room. */
+.nav-wide-only { display: none; }
+.pf-split, .pf-side, .pf-content { min-width: 0; }
+@media (min-width: 700px) {
+  .nav-wide-only { display: flex; }
+}
+@media (min-width: 700px) and (max-width: 1279px) {
+  :root { --nav-h: 0px; --rail: 96px; }
+  .nav { top: 0; bottom: 0; right: auto; width: var(--rail); height: auto; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 6px; padding: calc(16px + env(safe-area-inset-top)) 10px 16px; box-shadow: 1px 0 0 var(--line); }
+  .nav-logo { display: none; }
+  .nav-btn { flex: none; max-width: none; height: 74px; flex-direction: column; justify-content: center; gap: 5px; padding: 0; border-radius: 20px; }
+  .nav-btn.is-on { background: var(--sky-100); color: var(--navy); }
+  .nav-label { font-size: 12.5px; }
+  .nav-dot { display: none; }
+  .nav-btn .nav-badge { position: absolute; top: 8px; left: calc(50% + 6px); margin: 0; height: 20px; min-width: 20px; padding: 0 5px; font-size: 11px; border: 2px solid #fff; }
+  .main, .main.main-wide { max-width: none; margin: 0 0 0 var(--rail); padding: 8px 32px 64px; }
+  .main > div { max-width: 760px; margin: 0 auto; }
+  .main.main-wide > div { max-width: 1060px; }
+  .app.is-focus .main { margin-left: 0; }
+  .today > .fab { left: var(--rail); bottom: 24px; }
+  .toast-zone { left: var(--rail); bottom: 28px; }
+  .composer { bottom: 20px; }
+  .convo { min-height: calc(100dvh - 60px); }
+  .sheet-root { align-items: center; padding: 24px; }
+  .sheet { max-width: 620px; border-radius: var(--r-hero); max-height: 88dvh; }
+  .screen.today::before { left: calc(-1 * var(--rail) - 32px); width: calc(100vw); }
+  /* bigger, simpler touch targets */
+  .btn { min-height: 48px; }
+  .icon-btn { width: 48px; height: 48px; }
+  .td-card, .ac6, .kb-book, .end-card { border-radius: 24px; }
+  .page-title { font-size: 32px; line-height: 38px; }
+}
+/* two panes when there is room: tablet landscape and computers */
+@media (min-width: 1000px) {
+  .pf-split { display: grid; grid-template-columns: minmax(340px, 400px) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .pf-side { position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow-y: auto; scrollbar-width: none; padding-bottom: 8px; }
+  .pf-side::-webkit-scrollbar { display: none; }
+  .pf-side .pf-head { flex-direction: column; align-items: flex-start; text-align: left; }
+  .pf-content .pf-tabs { margin-top: 0; }
+  .pf-content .ov-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .swipe-hint { display: none; }
+}
+@media (min-width: 1280px) { .nav-wide-only { display: flex; } }
+@media (min-width: 960px) { .today-cols { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 24px; align-items: start; } }
+@media (min-width: 700px) { .td-kb-btn { display: none !important; } } @media (min-width: 700px) and (max-width: 1279px) { .topbar-logo { display: block; } }

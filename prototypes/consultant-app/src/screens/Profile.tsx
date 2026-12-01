@@ -98,7 +98,10 @@ export default function Profile({ id, apptId, tab: initialTab }: { id?: string; 
         {apptId && <span className="topbar-title">Appointment</span>}
       </header>
 
-      {appt ? <ApptCard a={appt} v={v} api={sheets} onRemedy={createRemedy} /> : <PersonHead p={p} v={v} now={now} live={src.live} />}
+      {/* tablet landscape and wider (owner 2026-12-01): the appointment or the person on the left, the tabs on the right */}
+      <div className="pf-split">
+      <div className="pf-side">{appt ? <ApptCard a={appt} v={v} api={sheets} onRemedy={createRemedy} /> : <PersonHead p={p} v={v} now={now} live={src.live} />}</div>
+      <div className="pf-content">
 
       <div className="pf-tabs" ref={barRef}>
         <div className="pf-tablist" role="tablist" aria-label={`${p.first}'s details`} onKeyDown={onKey}>
@@ -125,6 +128,8 @@ export default function Profile({ id, apptId, tab: initialTab }: { id?: string; 
         {tab === 'about' && <><TabSummary tab="about" v={v} now={now} /><AboutTab p={p} now={now} live={src.live} /></>}
       </m.div>
       <p className="swipe-hint" aria-hidden>Swipe left or right for more</p>
+      </div>
+      </div>
     </div>
   )
 }
@@ -143,11 +148,11 @@ function PersonHead({ p, v, now, live }: { p: Person; v: PersonView; now: number
           <LastSeen v={v} now={now} />
         </m.div>
       </div>
-      <div className="pf-actions">
-        {!live && <button className="btn btn-quiet" onClick={() => go(`/messages/${p.id}`)}><MessageSquare size={16} /> Message</button>}
-        <a className="btn btn-quiet" href={`tel:${p.phone.replace(/\s/g, '')}`} aria-label={`Call ${p.first}`}><Phone size={16} /><span className="hide-xs">Call</span></a>
-        <a className="btn btn-quiet" href={waLink(p.phone, `Namaste ${p.first}, this is Jitendra Khimlani from BeWise. `)} target="_blank" rel="noreferrer" aria-label="WhatsApp"><MessageCircle size={16} /><span className="hide-sm">WhatsApp</span></a>
-        {!live && <button className="btn btn-primary" onClick={() => sheets.newAppt({ personId: p.id, service: v.service })}><CalendarPlus size={16} /> Book</button>}
+      <div className="ac6-quick pf-quick">
+        {!live && <button type="button" className="ac6-q" onClick={() => go(`/messages/${p.id}`)}><span className="ac6-qi q-msg"><MessageSquare size={18} /></span><small>Message</small></button>}
+        <a className="ac6-q" href={`tel:${p.phone.replace(/\s/g, '')}`} aria-label={`Call ${p.first}`}><span className="ac6-qi q-call"><Phone size={18} /></span><small>Call</small></a>
+        <a className="ac6-q" href={waLink(p.phone, `Namaste ${p.first}, this is Jitendra Khimlani from BeWise. `)} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${p.first}`}><span className="ac6-qi q-wa"><MessageCircle size={18} /></span><small>WhatsApp</small></a>
+        {!live && <button type="button" className="ac6-q" onClick={() => sheets.newAppt({ personId: p.id, service: v.service })} aria-label={`Book ${p.first}`}><span className="ac6-qi q-book"><CalendarPlus size={18} /></span><small>Book</small></button>}
       </div>
       {v.next && v.next.start - now < 60 * MIN && (
         <m.button className="live-banner" onClick={() => go(`/appt/${v.next!.id}`)} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>

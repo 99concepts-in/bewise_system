@@ -21,7 +21,7 @@ export function LastSeen({ v, now, short = false }: { v: PersonView; now: number
   if (!r) return <span className="last-seen none">No session yet</span>
   return (
     <span className={`last-seen ${r.tone}`} title={`Last session ${fmtShort(v.last!.start)}, ${r.label}`}>
-      <i aria-hidden />{short ? r.label : <>Last session {fmtShort(v.last!.start)}<span className="ls-sep">·</span>{r.label}</>}
+      <i aria-hidden />{short ? r.label : r.days < 7 ? <>Last session {r.label}</> : <>Last session {fmtShort(v.last!.start)}<span className="ls-sep">·</span>{r.label}</>}
     </span>
   )
 }

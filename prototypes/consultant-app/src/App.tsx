@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useRef } from 'react'
 import { LazyMotion, MotionConfig, m } from 'motion/react'
-import { Home, IndianRupee, LayoutDashboard, Megaphone, MessageSquare, Users } from 'lucide-react'
+import { Home, IndianRupee, LayoutDashboard, Megaphone, MessageSquare, Users, Library } from 'lucide-react'
 import { StoreProvider, useStore } from './state/store'
 import { ToastProvider, go, spring, useRoute } from './ui/kit'
 import { SheetsProvider } from './screens/Sheets'
@@ -40,8 +40,10 @@ const TABS = [
   { path: '/dashboard', key: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { path: '/finance', key: 'finance', label: 'Finance', Icon: IndianRupee },
   { path: '/marketing', key: 'marketing', label: 'Marketing', Icon: Megaphone },
+  // owner 2026-12-01: on tablets and computers the knowledge base has its own place in the menu (phones: the icon on Today)
+  { path: '/knowledge', key: 'knowledge', label: 'Knowledge', Icon: Library, wideOnly: true },
 ]
-const TAB_OF: Record<string, string> = { sessions: '', session: '', appt: '', growth: 'dashboard', knowledge: 'dashboard' }
+const TAB_OF: Record<string, string> = { sessions: '', session: '', appt: '', growth: 'dashboard' }
 
 function useUnread() {
   const { s } = useStore()
@@ -100,11 +102,11 @@ function Shell() {
       {/* v5 (HUB 2026-11-20): white tab bar, active = navy icon + label + 4 px dot above; side rail with the official logo on wide screens */}
       <nav className="nav" aria-label="Main">
         <Logo className="nav-logo" />
-        {TABS.map(({ path, key: k, label, Icon }) => {
+        {TABS.map(({ path, key: k, label, Icon, wideOnly }) => {
           const on = activeTab === k
           const n = k === 'messages' ? unread : 0
           return (
-            <button key={path} className={'nav-btn' + (on ? ' is-on' : '')} onClick={() => go(path)} aria-current={on ? 'page' : undefined} aria-label={n ? `${label}, ${n} unread` : undefined}>
+            <button key={path} className={'nav-btn' + (on ? ' is-on' : '') + (wideOnly ? ' nav-wide-only' : '')} onClick={() => go(path)} aria-current={on ? 'page' : undefined} aria-label={n ? `${label}, ${n} unread` : undefined}>
               {on && <m.span layoutId="nav-dot" className="nav-dot" transition={spring} />}
               <Icon size={22} strokeWidth={on ? 2.2 : 1.75} aria-hidden />
               <span className="nav-label">{label}</span>
@@ -113,7 +115,7 @@ function Shell() {
           )
         })}
       </nav>
-      <main id="main" className={'main' + (top === '' || top === 'messages' ? ' main-wide' : '')}>
+      <main id="main" className={'main' + (top === '' || top === 'messages' || top === 'appt' || top === 'knowledge' || (top === 'people' && parts[1]) ? ' main-wide' : '')}>
         {/* Enter-only transition: the new screen never waits for the old one to leave (instant, and nothing can stall it). */}
         {/* live site, phase 1 (2026-12-01): People and member pages are live; the other screens still show sample data */}
         {live.status === 'ready' && top !== 'people' && <p className="sample-banner" role="note">Sample data on this screen. Your real clients are in <a href="#/people">Clients</a>.</p>}

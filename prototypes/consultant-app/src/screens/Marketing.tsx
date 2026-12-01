@@ -87,8 +87,8 @@ export default function Marketing() {
             return (
               <m.li key={st.id} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ ...softSpring, delay: Math.min(i, 5) * 0.04 }}>
                 <button type="button" className="mk-story" style={{ background: st.tint }} onClick={() => setLearn(st)} aria-label={`${st.title}. Share the link`}>
-                  <img src={learnCover(st.id)} alt="" loading="lazy" decoding="async" />
-                  <span className="mk-story-tag">{st.tag}</span>
+                  <img src={learnCover(st.id)} alt="" decoding="async" />
+                  <span className="mk-story-tag">{st.minutes} min read</span>
                   <b>{st.title.replace(/^Bach flowers (and|in|for) /, '').replace(/^./, (c) => c.toUpperCase())}</b>
                   {n > 0 && <span className="mk-story-n"><Check size={12} strokeWidth={3} aria-hidden /> Shared {n}</span>}
                 </button>

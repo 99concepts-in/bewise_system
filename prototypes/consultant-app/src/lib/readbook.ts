@@ -7,8 +7,9 @@ export async function readBook(file: File, onPage?: (done: number, total: number
   const name = file.name.toLowerCase()
   if (name.endsWith('.pdf') || file.type === 'application/pdf') {
     const pdfjs = await import('pdfjs-dist')
-    const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
-    pdfjs.GlobalWorkerOptions.workerSrc = worker
+    // bundled as a plain .js worker (some hosts serve .mjs with the wrong type)
+    const PdfWorker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?worker')).default
+    if (!pdfjs.GlobalWorkerOptions.workerPort) pdfjs.GlobalWorkerOptions.workerPort = new PdfWorker()
     const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise
     const pages: string[] = []
     for (let i = 1; i <= doc.numPages; i++) {

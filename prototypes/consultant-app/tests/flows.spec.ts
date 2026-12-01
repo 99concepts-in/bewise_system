@@ -160,13 +160,15 @@ test.describe('@flows', () => {
     await expect(page.locator('.bubble.b-me').last()).toContainText('see you on Friday')
   })
 
-  test('dashboard: who is taking the remedy, message one personally', async ({ page }) => {
+  test('dashboard: who is taking the remedy, each group opens its clients', async ({ page }) => {
     await fresh(page, '/dashboard')
     await expect(page.locator('.rh-big')).toContainText('people are on a remedy right now')
     const legend = await page.locator('.stack-legend b').allTextContents()
     await expect(page.locator('.rh-big b')).toHaveText(String(legend.map(Number).reduce((a, b) => a + b, 0))) // count-up settles
-    await page.getByRole('region', { name: 'Message people personally' }).getByRole('button', { name: 'Message', exact: true }).first().click()
-    await expect(page.locator('.convo')).toBeVisible()
+    // owner 2026-12-01: no repeated lists here; each group opens its client list
+    await expect(page.getByRole('region', { name: 'Message people personally' })).toHaveCount(0)
+    await page.locator('.rh-links').getByRole('button', { name: /Missing days/ }).click()
+    await expect(page).toHaveURL(/#\/people\?missing/)
   })
 
   test('finance: today, month, products, daily bars', async ({ page }) => {
@@ -288,11 +290,11 @@ test.describe('@flows', () => {
     // swipe between tabs on touch screens
     if (isMobile) {
       await page.getByRole('tab', { name: 'Overview' }).click()
-      const box = (await page.locator('.pf-panel').boundingBox())!
       await page.evaluate(() => document.querySelector('.pf-panel')!.scrollIntoView({ block: 'start' }))
+      const box = (await page.locator('.pf-panel').boundingBox())! // measured after scrolling: on tall screens the panel can't reach the top
       const cdp = await page.context().newCDPSession(page)
-      const y = 160, tp = (type: string, x: number) => cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
-      await tp('touchStart', box.width - 30); for (let x = box.width - 50; x > 60; x -= 30) await tp('touchMove', x); await tp('touchEnd', 60)
+      const y = Math.round(Math.max(160, box.y + 60)), x0 = box.x, tp = (type: string, x: number) => cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+      await tp('touchStart', x0 + box.width - 30); for (let x = x0 + box.width - 50; x > x0 + 60; x -= 30) await tp('touchMove', x); await tp('touchEnd', x0 + 60)
       await expect(page.getByRole('tab', { name: 'Lo Shu' })).toHaveAttribute('aria-selected', 'true')
     }
   })
@@ -369,6 +371,14 @@ test.describe('@flows', () => {
     await page.getByRole('button', { name: 'Delete My case notes' }).click()
     await page.getByRole('button', { name: /^Delete$/ }).click()
     await expect(page.locator('.kb-book', { hasText: 'My case notes' })).toHaveCount(0)
+    // a PDF book: read page by page in the browser
+    const maker = await page.context().newPage()
+    await maker.setContent('<p>For grief after a sudden loss, Star of Bethlehem eases the shock.</p><div style="page-break-before:always"></div><p>Honeysuckle helps when the mind keeps going back to the past.</p>')
+    const pdf = await maker.pdf(); await maker.close()
+    await page.getByRole('button', { name: 'Add a book' }).click()
+    await page.getByTestId('kb-file').setInputFiles({ name: 'grief-notes.pdf', mimeType: 'application/pdf', buffer: pdf })
+    await page.getByRole('dialog', { name: 'Add a book' }).getByRole('button', { name: 'Add to the knowledge base' }).click()
+    await expect(page.locator('.kb-book', { hasText: 'Grief notes' })).toContainText('2 passages')
     // a remedy carries the references of its flowers
     const s = await state(page)
     const a = s.appts.filter((x: { status: string; service: string; remedy?: unknown }) => x.status === 'completed' && x.service === 'bach' && !x.remedy).at(-1)

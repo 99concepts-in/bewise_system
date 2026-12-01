@@ -23,7 +23,7 @@ const QUICK = [
 export const unreadOf = (t: Thread) => t.messages.filter((x) => x.from === 'client' && x.at > t.readAt).length
 
 export default function Messages({ pid }: { pid?: string }) {
-  const wide = useMedia('(min-width: 1100px)')
+  const wide = useMedia('(min-width: 900px)')
   if (wide) return (
     <div className="screen msg-split">
       <Inbox active={pid} />

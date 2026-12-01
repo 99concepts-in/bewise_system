@@ -38,7 +38,7 @@ export default function Today() {
   const board = useMemo(() => remedyBoard(views, now), [views, now])
   const sales = useMemo(() => todaySales(s.appts, s.people, now), [s.appts, s.people, now])
   const leads = s.requests.length
-  const wide = useMedia('(min-width: 1180px)')
+  const wide = useMedia('(min-width: 960px)')
   const [revenue, setRevenue] = useState(false)
 
   const sub = todays.length === 0 ? 'No appointments today. A good day for follow-ups.'
@@ -53,7 +53,7 @@ export default function Today() {
   return (
     <div className="screen today">
       <AppHeader>
-        <m.button className="icon-btn" onClick={() => go('/knowledge')} whileTap={{ scale: 0.94 }} aria-label="Knowledge base"><Library size={20} /></m.button>
+        <m.button className="icon-btn td-kb-btn" onClick={() => go('/knowledge')} whileTap={{ scale: 0.94 }} aria-label="Knowledge base"><Library size={20} /></m.button>
         <m.button className="icon-btn" onClick={sheets.share} whileTap={{ scale: 0.94 }} aria-label="Share my link"><Link2 size={20} /></m.button>
         <button className="icon-btn" aria-label={`Updates${unread ? `, ${unread} new` : ''}`} onClick={sheets.notices}>
           <Bell size={20} />
@@ -148,7 +148,7 @@ function TodayList({ todays, next }: { todays: Appt[]; next?: Appt }) {
   return (
     <section className="block today-list" id="today-list" aria-label="Today's appointments">
       <div className="block-head">
-        <h2>Today's appointments</h2>
+        <h2>Appointments</h2>
         <span className="tl-head-acts">
           <button className="link link-ic" onClick={sheets.calendar} aria-label="Calendar"><CalendarDays size={16} aria-hidden /> <span className="hide-xs">Calendar</span></button>
           <button className="btn btn-primary btn-sm new-btn" onClick={() => sheets.newAppt()} aria-label="New appointment"><Plus size={16} aria-hidden /> New</button>
@@ -294,7 +294,7 @@ function EndingSoon({ week, next }: { week: PersonView[]; next: PersonView[] }) 
                 <div className="end-acts">
                   {done
                     ? <span className="end-sent"><Check size={14} strokeWidth={3} aria-hidden /> Reminded</span>
-                    : <m.button className="btn btn-sm end-wa" whileTap={{ scale: 0.95 }} onClick={() => remind([v])}><MessageCircle size={15} aria-hidden /> WhatsApp reminder</m.button>}
+                    : <m.button className="btn btn-sm end-wa" whileTap={{ scale: 0.95 }} onClick={() => remind([v])} aria-label={`WhatsApp reminder to ${v.p.first}`}><MessageCircle size={16} aria-hidden /><span className="end-wa-t">Remind</span></m.button>}
                   {!v.next && <button className="icon-btn sm" aria-label={`Book ${v.p.first}`} onClick={() => sheets.newAppt({ personId: v.p.id, service: 'bach' })}><CalendarPlus size={15} /></button>}
                 </div>
               </m.li>
@@ -303,7 +303,7 @@ function EndingSoon({ week, next }: { week: PersonView[]; next: PersonView[] }) 
         </AnimatePresence>
       </ul>
       {list.length === 0 && <p className="muted small">No one in this group.</p>}
-      <p className="muted small end-foot">The reminder goes from the BeWise WhatsApp number: “Your Bach flower remedy ends in {list[0]?.daysLeft ?? 10} days…”, with a link to reorder or ask for a follow-up.</p>
+      <p className="muted small end-foot">The reminder goes from the BeWise WhatsApp number: “Your Bach flower remedy ends in {list[0]?.daysLeft === 1 ? '1 day' : `${list[0]?.daysLeft ?? 10} days`}…”, with a link to reorder or ask for a follow-up.</p>
     </section>
   )
 }
