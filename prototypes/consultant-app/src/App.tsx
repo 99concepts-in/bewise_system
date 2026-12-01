@@ -4,6 +4,8 @@ import { Home, IndianRupee, LayoutDashboard, Megaphone, MessageSquare, Users } f
 import { StoreProvider, useStore } from './state/store'
 import { ToastProvider, go, spring, useRoute } from './ui/kit'
 import { SheetsProvider } from './screens/Sheets'
+import { LiveProvider, useLive } from './state/live'
+import { LiveError, LiveWait, SignIn } from './screens/SignIn'
 import Today from './screens/Today'
 import { SheetBody } from './screens/Sheets'
 import { lazyWithPreload } from './ui/lazy'
@@ -44,8 +46,19 @@ function useUnread() {
   return s.threads.reduce((n, t) => n + t.messages.filter((x) => x.from === 'client' && x.at > t.readAt).length, 0)
 }
 
+/** Live site: sign in first, then members load from the database. Previews go straight to the app (demo data). */
+function Gate() {
+  const live = useLive()
+  if (live.status === 'checking') return <LiveWait text="Connecting…" />
+  if (live.status === 'loading') return <LiveWait text="Loading your members…" />
+  if (live.status === 'signin') return <SignIn />
+  if (live.status === 'error') return <LiveError />
+  return <Shell />
+}
+
 function Shell() {
   const { parts, q } = useRoute()
+  const live = useLive()
   const top = parts[0] ?? ''
   const key = parts.join('/') || 'today'
   const scrolls = useRef(new Map<string, number>())
@@ -99,6 +112,8 @@ function Shell() {
       </nav>
       <main id="main" className={'main' + (top === '' || top === 'messages' ? ' main-wide' : '')}>
         {/* Enter-only transition: the new screen never waits for the old one to leave (instant, and nothing can stall it). */}
+        {/* live site, phase 1 (2026-12-01): People and member pages are live; the other screens still show sample data */}
+        {live.status === 'ready' && top !== 'people' && <p className="sample-banner" role="note">Sample data on this screen. Your real members are in <a href="#/people">People</a>.</p>}
         <m.div key={key} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
           <Suspense fallback={<ScreenSkeleton />}>{screen}</Suspense>
         </m.div>
@@ -121,9 +136,11 @@ export default function App() {
       <MotionConfig reducedMotion="user">
         <StoreProvider>
           <ToastProvider>
-            <SheetsProvider>
-              <Shell />
-            </SheetsProvider>
+            <LiveProvider>
+              <SheetsProvider>
+                <Gate />
+              </SheetsProvider>
+            </LiveProvider>
           </ToastProvider>
         </StoreProvider>
       </MotionConfig>

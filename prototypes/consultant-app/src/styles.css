@@ -1424,3 +1424,21 @@ input, textarea, select { font-size: 16px !important; }
 @media (max-width: 360px) { .sessions .row-hit > .avatar { display: none; } .sessions .row-time { min-width: 0; } }
 .act-start { background: var(--sky-100); color: var(--navy); }
 .ac-primary { display: grid; gap: 8px; }
+
+/* --- live site (2026-12-01): sign-in, live members note, sample-data banner */
+.signin { min-height: 100dvh; display: grid; place-items: center; padding: 24px var(--gutter); background: linear-gradient(180deg, var(--sky-100) 0, var(--sky-50) 320px); }
+.signin-card { width: 100%; max-width: 400px; display: grid; gap: 14px; padding: 28px 22px; border-radius: var(--r-hero); background: #fff; box-shadow: var(--shadow); }
+.signin-card h1 { font-size: 26px; line-height: 32px; }
+.signin-card .field input { height: 50px; border: 0; border-radius: var(--r-btn); background: var(--sky-50); padding: 0 16px; font-size: 16px; width: 100%; outline: none; box-shadow: inset 0 0 0 1px var(--line); }
+.signin-card .field input:focus { box-shadow: 0 0 0 2px var(--blue); }
+.signin-card .err { color: var(--danger); font-weight: 600; font-size: 14px; }
+.live-spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--sky-200); border-top-color: var(--navy); animation: spin .8s linear infinite; justify-self: center; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.live-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 4px; padding: 10px 14px; border-radius: var(--r-btn); background: var(--teal-100); font-size: 14px; color: var(--ink); }
+.live-note .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); flex: none; }
+.sample-banner { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--marigold-100); font-size: 13px; color: var(--ink); }
+.sample-banner a { font-weight: 700; text-decoration: underline; }
+.ls-dob-note { margin-top: 10px; text-align: center; }
+.ls-main .ls-add { margin-top: 10px; }
+.ls-add .err, .ls-empty .err { color: var(--danger); font-weight: 600; flex-basis: 100%; }
+.ls-add { flex-wrap: wrap; }

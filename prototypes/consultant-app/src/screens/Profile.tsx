@@ -8,7 +8,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { m, useDragControls, type PanInfo } from 'motion/react'
 import { Archive, ArchiveRestore, ArrowLeft, CalendarPlus, MessageCircle, MessageSquare, Phone } from 'lucide-react'
-import { useIndex, useStore } from '../state/store'
+import { useStore } from '../state/store'
+import { usePeople } from '../state/people'
+import { useLive } from '../state/live'
 import { Avatar, MoodFace, Empty, go, softSpring, spring, useToast } from '../ui/kit'
 import { TypeBadge } from '../ui/bits'
 import { LoShuPanel } from '../ui/loshu'
@@ -30,9 +32,11 @@ const ALIAS: Record<string, PersonTab> = { care: 'remedy' }
 
 export default function Profile({ id, apptId, tab: initialTab }: { id?: string; apptId?: string; tab?: string }) {
   const { s, now } = useStore()
-  const { person, byPerson } = useIndex()
+  const src = usePeople()
+  const live = useLive()
+  const { person, byPerson } = src
   const sheets = useSheets()
-  const appt = apptId ? s.appts.find((a) => a.id === apptId) : undefined
+  const appt = apptId && !src.live ? s.appts.find((a) => a.id === apptId) : undefined
   const pid = id ?? appt?.personId
   const p = pid ? person.get(pid) : undefined
   const v = useMemo(() => p && personView(p, byPerson.get(p.id), now), [p, byPerson, now])
@@ -43,6 +47,8 @@ export default function Profile({ id, apptId, tab: initialTab }: { id?: string; 
   const tabRefs = useRef<Partial<Record<PersonTab, HTMLButtonElement | null>>>({})
   const drag = useDragControls()
   useEffect(() => { tabRefs.current[tab]?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }) }, [tab])
+  // live: blends, drops and the shared journal load the first time a member is opened
+  useEffect(() => { if (src.live && pid) live.loadMember(pid) }, [src.live, pid]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!p || !v) return <div className="screen"><Empty img="owl-read" title={apptId ? 'Appointment not found' : 'Person not found'} body="It may have been removed from this device's demo data." action={<a className="btn btn-quiet" href="#/people">Back to people</a>} /></div>
 
   const base = apptId ? `#/appt/${apptId}` : `#/people/${p.id}`
@@ -90,7 +96,7 @@ export default function Profile({ id, apptId, tab: initialTab }: { id?: string; 
         {apptId && <span className="topbar-title">Appointment</span>}
       </header>
 
-      {appt ? <ApptCard a={appt} v={v} api={sheets} onRemedy={createRemedy} /> : <PersonHead p={p} v={v} now={now} />}
+      {appt ? <ApptCard a={appt} v={v} api={sheets} onRemedy={createRemedy} /> : <PersonHead p={p} v={v} now={now} live={src.live} />}
 
       <div className="pf-tabs" ref={barRef}>
         <div className="pf-tablist" role="tablist" aria-label={`${p.first}'s details`} onKeyDown={onKey}>
@@ -108,20 +114,20 @@ export default function Profile({ id, apptId, tab: initialTab }: { id?: string; 
       <m.div key={tab} role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="pf-panel"
         drag="x" dragControls={drag} dragListener={false} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.22} dragDirectionLock dragSnapToOrigin onDragEnd={onDragEnd} onPointerDown={onPointerDown}
         initial={{ opacity: 0, x: dir * 36 }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 38 }}>
-        {tab === 'overview' && <Overview v={v} now={now} open={setTab} onOpen={(aid) => go(`/appt/${aid}`)} />}
+        {tab === 'overview' && <Overview v={v} now={now} open={setTab} onOpen={src.live ? undefined : (aid) => go(`/appt/${aid}`)} />}
         {tab === 'loshu' && <><TabSummary tab="loshu" v={v} now={now} /><LoShuPanel p={p} now={now} after={<LoShuReading v={v} now={now} />} /></>}
         {tab === 'moods' && <><TabSummary tab="moods" v={v} now={now} /><MoodsTab v={v} now={now} /></>}
-        {tab === 'notes' && <><TabSummary tab="notes" v={v} now={now} title="Summary of all notes" /><NotesTab v={v} /></>}
-        {tab === 'remedy' && <><TabSummary tab="remedy" v={v} now={now} /><RemedyTab v={v} now={now} onCreate={createRemedy} createLabel={target.label} /></>}
-        {tab === 'sessions' && <><TabSummary tab="sessions" v={v} now={now} /><SessionsList v={v} now={now} onOpen={(aid) => go(`/appt/${aid}`)} /></>}
-        {tab === 'about' && <><TabSummary tab="about" v={v} now={now} /><AboutTab p={p} now={now} /></>}
+        {tab === 'notes' && <><TabSummary tab="notes" v={v} now={now} title="Summary of all notes" /><NotesTab v={v} readOnly={src.live} /></>}
+        {tab === 'remedy' && <><TabSummary tab="remedy" v={v} now={now} /><RemedyTab v={v} now={now} onCreate={src.live ? undefined : createRemedy} createLabel={target.label} /></>}
+        {tab === 'sessions' && <><TabSummary tab="sessions" v={v} now={now} /><SessionsList v={v} now={now} onOpen={src.live ? undefined : (aid) => go(`/appt/${aid}`)} /></>}
+        {tab === 'about' && <><TabSummary tab="about" v={v} now={now} /><AboutTab p={p} now={now} live={src.live} /></>}
       </m.div>
       <p className="swipe-hint" aria-hidden>Swipe left or right for more</p>
     </div>
   )
 }
 
-function PersonHead({ p, v, now }: { p: Person; v: PersonView; now: number }) {
+function PersonHead({ p, v, now, live }: { p: Person; v: PersonView; now: number; live?: boolean }) {
   const sheets = useSheets()
   const age = ageOn(p.dob, now)
   return (
@@ -136,10 +142,10 @@ function PersonHead({ p, v, now }: { p: Person; v: PersonView; now: number }) {
         </m.div>
       </div>
       <div className="pf-actions">
-        <button className="btn btn-quiet" onClick={() => go(`/messages/${p.id}`)}><MessageSquare size={16} /> Message</button>
+        {!live && <button className="btn btn-quiet" onClick={() => go(`/messages/${p.id}`)}><MessageSquare size={16} /> Message</button>}
         <a className="btn btn-quiet" href={`tel:${p.phone.replace(/\s/g, '')}`} aria-label={`Call ${p.first}`}><Phone size={16} /><span className="hide-xs">Call</span></a>
         <a className="btn btn-quiet" href={waLink(p.phone, `Namaste ${p.first}, this is Jitendra Khimlani from BeWise. `)} target="_blank" rel="noreferrer" aria-label="WhatsApp"><MessageCircle size={16} /><span className="hide-sm">WhatsApp</span></a>
-        <button className="btn btn-primary" onClick={() => sheets.newAppt({ personId: p.id, service: v.service })}><CalendarPlus size={16} /> Book</button>
+        {!live && <button className="btn btn-primary" onClick={() => sheets.newAppt({ personId: p.id, service: v.service })}><CalendarPlus size={16} /> Book</button>}
       </div>
       {v.next && v.next.start - now < 60 * MIN && (
         <m.button className="live-banner" onClick={() => go(`/appt/${v.next!.id}`)} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
@@ -152,7 +158,7 @@ function PersonHead({ p, v, now }: { p: Person; v: PersonView; now: number }) {
 }
 
 /** Overview: the summary, everything at a glance (each tile opens its tab), the journey and concerns. */
-function Overview({ v, now, open, onOpen }: { v: PersonView; now: number; open: (t: PersonTab) => void; onOpen: (id: string) => void }) {
+function Overview({ v, now, open, onOpen }: { v: PersonView; now: number; open: (t: PersonTab) => void; onOpen?: (id: string) => void }) {
   const p = v.p
   const today = startOfDay(now)
   const doneCount = v.past.filter((a) => a.status === 'completed').length
@@ -182,7 +188,7 @@ function Overview({ v, now, open, onOpen }: { v: PersonView; now: number; open: 
   )
 }
 
-function AboutTab({ p, now }: { p: Person; now: number }) {
+function AboutTab({ p, now, live }: { p: Person; now: number; live?: boolean }) {
   const { dispatch } = useStore()
   const toast = useToast()
   const d = parseDob(p.dob)
@@ -201,12 +207,12 @@ function AboutTab({ p, now }: { p: Person; now: number }) {
       <section className="card pf-card">
         <dl className="about-list">{rows.map(([k, val]) => <div key={k}><dt>{k}</dt><dd>{val}</dd></div>)}</dl>
       </section>
-      <div className="pf-archive">
+      {!live && <div className="pf-archive">
         <button className="btn btn-quiet btn-block" onClick={() => { dispatch({ type: 'archive', personId: p.id, on: !p.archived }); toast(p.archived ? `${p.first} is back on the mood board` : `${p.first} archived. Find them under People, Archived.`) }}>
           {p.archived ? <><ArchiveRestore size={16} /> Bring back to the mood board</> : <><Archive size={16} /> Archive {p.first}</>}
         </button>
         <p className="muted small">Archiving hides {p.first} from the mood board and remedy lists. Nothing is deleted.</p>
-      </div>
+      </div>}
     </>
   )
 }

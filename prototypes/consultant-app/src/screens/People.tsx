@@ -5,7 +5,9 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { m } from 'motion/react'
 import { CalendarPlus, LayoutGrid, List, Search, UserPlus, X } from 'lucide-react'
-import { useIndex, useStore } from '../state/store'
+import { useStore } from '../state/store'
+import { usePeople } from '../state/people'
+import { useLive } from '../state/live'
 import { AppHeader, Avatar, Chip, Empty, MoodFace, go } from '../ui/kit'
 import { TypeBadge } from '../ui/bits'
 import { JourneyTag, LastSeen } from '../ui/console'
@@ -32,16 +34,19 @@ function statusLine(v: PersonView, now: number): { text: string; tone: 'warn' | 
 const URGENCY = (v: PersonView) => (v.buckets.includes('missing') ? 0 : v.buckets.includes('ending7') ? 1 : v.buckets.includes('ending14') ? 2 : 3)
 
 export default function People({ initialBucket }: { initialBucket?: Bucket }) {
-  const { s, now } = useStore()
-  const { byPerson } = useIndex()
+  const { now } = useStore()
+  const src = usePeople()
+  const live = useLive()
+  const { byPerson, people } = src
   const sheets = useSheets()
-  const [bucket, setBucket] = useState<Bucket>(initialBucket ?? 'missing')
+  // live members start on Everyone (their remedy groups fill in as each member's details load)
+  const [bucket, setBucket] = useState<Bucket>(initialBucket ?? (src.live ? 'all' : 'missing'))
   useEffect(() => { if (initialBucket) setBucket(initialBucket) }, [initialBucket])
   const [view, setView] = useState<'board' | 'list'>('board')
   const [q, setQ] = useState('')
   const dq = useDeferredValue(q.trim().toLowerCase())
 
-  const views = useMemo(() => s.people.map((p) => personView(p, byPerson.get(p.id), now)), [s.people, byPerson, now])
+  const views = useMemo(() => people.map((p) => personView(p, byPerson.get(p.id), now)), [people, byPerson, now])
   const counts = useMemo(() => Object.fromEntries(BUCKETS.map((b) => [b.v, views.filter((v) => v.buckets.includes(b.v)).length])) as Record<Bucket, number>, [views])
   const list = useMemo(() => {
     const l = views.filter((v) => (dq ? !v.p.archived || bucket === 'archived' : v.buckets.includes(bucket)) && (!dq || v.p.name.toLowerCase().includes(dq) || v.p.city.toLowerCase().includes(dq) || v.p.phone.replace(/\s/g, '').includes(dq.replace(/\s/g, ''))))
@@ -63,16 +68,20 @@ export default function People({ initialBucket }: { initialBucket?: Bucket }) {
     <div className="screen">
       <AppHeader />
       <div className="title-row">
-        <h1 className="page-title">People<span className="title-count">{s.people.filter((p) => !p.archived).length} registered</span></h1>
+        <h1 className="page-title">People<span className="title-count">{people.filter((p) => !p.archived).length} registered</span></h1>
         <div className="view-toggle" role="group" aria-label="View">
           <button aria-pressed={view === 'board'} onClick={() => setView('board')} aria-label="Mood board"><LayoutGrid size={17} /></button>
           <button aria-pressed={view === 'list'} onClick={() => setView('list')} aria-label="List"><List size={17} /></button>
         </div>
       </div>
-      <div className="quick-actions">
-        <button className="btn btn-primary" onClick={() => sheets.addPerson('profile')}><UserPlus size={18} aria-hidden /> New person</button>
-        <button className="btn btn-quiet" onClick={() => sheets.newAppt()}><CalendarPlus size={18} aria-hidden /> New appointment</button>
-      </div>
+      {src.live ? (
+        <p className="live-note"><span className="live-dot" aria-hidden />Live members{live.me?.name ? `, signed in as ${live.me.name}` : ''}. <button className="link" onClick={() => void live.signOut()}>Sign out</button></p>
+      ) : (
+        <div className="quick-actions">
+          <button className="btn btn-primary" onClick={() => sheets.addPerson('profile')}><UserPlus size={18} aria-hidden /> New person</button>
+          <button className="btn btn-quiet" onClick={() => sheets.newAppt()}><CalendarPlus size={18} aria-hidden /> New appointment</button>
+        </div>
+      )}
       <div className="search-wrap">
         <Search size={18} aria-hidden />
         <input className="search" placeholder="Search name, city or phone" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search people" />
@@ -84,7 +93,7 @@ export default function People({ initialBucket }: { initialBucket?: Bucket }) {
         ))}
       </div>
 
-      {list.length === 0 && <Empty img="owl-read" title={dq ? `No one matches “${q}”` : 'No one here right now'} body={dq ? 'Try a first name, a city, or the last digits of a phone number. Or add them now.' : 'This group is empty. That is usually good news.'} action={dq ? <button className="btn btn-primary" onClick={() => sheets.addPerson('profile')}><UserPlus size={16} /> Add a new person</button> : undefined} />}
+      {list.length === 0 && <Empty img="owl-read" title={dq ? `No one matches “${q}”` : 'No one here right now'} body={dq ? 'Try a first name, a city, or the last digits of a phone number. Or add them now.' : 'This group is empty. That is usually good news.'} action={dq && !src.live ? <button className="btn btn-primary" onClick={() => sheets.addPerson('profile')}><UserPlus size={16} /> Add a new person</button> : undefined} />}
 
       {view === 'board' ? (
         <ul className="board">

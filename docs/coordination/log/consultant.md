@@ -95,3 +95,8 @@
   - v3/v4 CSS moved onto v5 tokens; Fraunces latin file slimmed 121 → 58 KB (SOFT/WONK pinned, weights 400–800); --muted darkened to pass AA on the sky-50 page.
 - Tests: 68 unit, 121 browser passed (3 skipped). LCP budget 3.3 s (Fraunces greeting), FCP < 1 s.
 - 2026-11-25 (later): **any appointment can be started at any moment** (owner): Start on every upcoming row on Today and Sessions, "Start session" on every appointment screen (check-in stays optional), the live session starts awaiting-payment ones too. Test added.
+
+## 2026-12-01 — Live members, phase 1 (owner: "use the member's real birthdate")
+**Status:** Done on branch
+- On the live site the app asks Jitendra Khimlani to sign in (auth.login), then People and member pages load real members (crm.searchClients, scheduling.listAppointments, remedies.listFormulaHistory/listDrops, journal.listEntries when shared). Lo Shu uses the real `clients.dob`; Change/Add saves via crm.updateClientProfile. Demo-only actions are hidden on live members; other screens show a "Sample data" banner. Previews unchanged.
+- Tests: 68 unit, 129 browser (incl. mocked-API live flow on 4 sizes).
