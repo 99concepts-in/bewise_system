@@ -2,6 +2,17 @@
 
 > Only the CLIENT chat writes this file. **Newest entry at the top.** Format: see `docs/04-COORDINATION-PROTOCOL.md` §4.
 
+## 2026-12-01 · Jitendra Khimlani's round photos: headroom
+
+- Owner: the crop of Jitendra Khimlani's picture cut his head, and there should be room above it. The source cutout (`jitu-portrait.webp`) starts exactly at the top of his hair, so round crops at 30% clipped it.
+- New `public/img/jitu-avatar.webp` (480×480): the transparent cutout scaled 1.15× on the app's light blue, with about 10% headroom above his hair.
+- Used for every round photo:
+  - the Feel heard icon, the chat header and message label, the note card and note popup, and the Instagram card;
+  - the Book page row (`JituPortrait avatar`);
+  - the review card drawn in `lib/share.ts`.
+- Arch and full-figure photos (Meet card, story end, booking link) keep the original.
+- 95/95 pass.
+
 ## 2026-12-01 · Daily remedy check, simpler mood card, "Feel heard" AI chat, Ask BeWise removed from Home
 
 - **"Did you take your remedy?"** (`components/remedy-check.tsx`), on the first Home open of the day.

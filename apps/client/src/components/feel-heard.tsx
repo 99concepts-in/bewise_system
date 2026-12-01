@@ -46,7 +46,7 @@ export function FeelHeard() {
       <Link href="/app/chat" onClick={() => buzz(8)} aria-label="Feel heard: chat with Jitendra Khimlani" className="pointer-events-auto relative shrink-0">
         <motion.span className="block rounded-full p-[3px] shadow-[0_8px_20px_rgba(36,61,145,.3)]" style={{ background: 'linear-gradient(135deg,#F7C873,#E5577A,#7D63D8)' }}
           animate={still ? undefined : { y: [0, -3, 0] }} transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}>
-          <img src={`${BP}/img/jitu-portrait.webp`} alt="" className="size-[52px] rounded-full object-cover object-[50%_30%] ring-2 ring-white" />
+          <img src={`${BP}/img/jitu-avatar.webp`} alt="" className="size-[52px] rounded-full object-cover ring-2 ring-white" />
         </motion.span>
         <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-navy px-2 py-0.5 text-[10px] font-bold text-white">Feel heard</span>
       </Link>

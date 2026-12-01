@@ -28,7 +28,7 @@ export function NoteCard() {
       <motion.span aria-hidden className="pointer-events-none absolute -right-6 -top-6 text-[88px] leading-none opacity-[0.16]" animate={still ? undefined : { rotate: [0, 8, 0] }} transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}>💌</motion.span>
       <div className="relative flex items-center gap-3">
         <span className="relative shrink-0">
-          <img src={`${BP}/img/jitu-portrait.webp`} alt="" className="size-[58px] rounded-full object-cover object-[50%_30%] ring-[3px] ring-white" />
+          <img src={`${BP}/img/jitu-avatar.webp`} alt="" className="size-[58px] rounded-full object-cover ring-[3px] ring-white" />
         </span>
         <div className="min-w-0 flex-1">
           <h2 id="note-h" className="font-display text-[19px] font-semibold leading-6 text-ink">Send a note to Jitendra Khimlani</h2>
@@ -74,7 +74,7 @@ export function NoteAsk({ ask, onClose }: { ask: NoteAskReq | null; onClose: () 
       {ask && (
         <div className="pb-2 text-center">
           <div className="relative mx-auto w-max">
-            <img src={`${BP}/img/jitu-portrait.webp`} alt="" className="size-[76px] rounded-full object-cover object-[50%_30%] ring-4 ring-white shadow-[var(--shadow-card)]" />
+            <img src={`${BP}/img/jitu-avatar.webp`} alt="" className="size-[76px] rounded-full object-cover ring-4 ring-white shadow-[var(--shadow-card)]" />
             <motion.span className="absolute -bottom-1 -right-3 grid size-[38px] place-items-center rounded-full bg-white text-[20px] shadow-[var(--shadow-card)]" initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.2, type: 'spring', stiffness: 300, damping: 14 }}>
               {ask.mood ? <MoodImg mood={ask.mood} size={38} /> : <span aria-hidden>🌸</span>}
             </motion.span>

@@ -301,7 +301,7 @@ function Choose({ plan, planPick, setPlanPick, onMeet, meetOpen, onStories }: { 
         <h1 className="h-duo pt-2">Book a <em>wellness session</em></h1>
         <motion.button onClick={onMeet} aria-haspopup="dialog" aria-label="Meet Jitendra Khimlani" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease }}
           className="mt-4 flex w-full items-center gap-3 rounded-[22px] bg-white p-3 pr-4 text-left shadow-[var(--shadow-card)]">
-          {!meetOpen ? <JituPortrait className="size-14 shrink-0 ring-2 ring-white" radius="999px" /> : <span className="size-14 shrink-0" />}
+          {!meetOpen ? <JituPortrait avatar className="size-14 shrink-0 ring-2 ring-white" radius="999px" /> : <span className="size-14 shrink-0" />}
           <span className="min-w-0 flex-1">
             <span className="block font-display text-[17px] font-semibold leading-6 text-ink">Jitendra Khimlani <Verified size={16} /></span>
             <span className="block text-[12px] text-ink-2">{CONSULTANT.title}</span>

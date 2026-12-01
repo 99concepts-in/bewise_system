@@ -25,10 +25,11 @@ export const JITU_LAYOUT_ID = 'jitu-portrait'
 const HERO_EASE = [0.22, 1, 0.36, 1] as const
 
 /** Portrait used by both the Home card and the story arch, so the shared-element morph reads as one photo. */
-export function JituPortrait({ className, radius, priority }: { className?: string; radius: string; priority?: boolean }) {
+/** `avatar`: the square headroom-safe crop (owner 2026-12-01: round photos must not cut his head) */
+export function JituPortrait({ className, radius, priority, avatar }: { className?: string; radius: string; priority?: boolean; avatar?: boolean }) {
   return (
     <motion.div layoutId={JITU_LAYOUT_ID} transition={{ duration: 0.45, ease: HERO_EASE }} className={cx('overflow-hidden bg-sky-100', className)} style={{ borderRadius: radius }}>
-      <img src={`${BP}/img/jitu-portrait.webp`} alt="Jitendra Khimlani, smiling" className="h-full w-full object-cover object-[50%_30%]"
+      <img src={`${BP}/img/${avatar ? 'jitu-avatar' : 'jitu-portrait'}.webp`} alt="Jitendra Khimlani, smiling" className={cx('h-full w-full object-cover', !avatar && 'object-[50%_30%]')}
         draggable={false} decoding="async" fetchPriority={priority ? 'high' : undefined} />
     </motion.div>
   )

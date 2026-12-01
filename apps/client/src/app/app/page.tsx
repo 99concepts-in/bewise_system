@@ -331,7 +331,7 @@ function InstagramCard() {
       <span className="pointer-events-none absolute -right-10 -top-12 size-36 rounded-full opacity-[0.12]" style={{ background: IG_GRADIENT }} aria-hidden />
       <span className="relative flex items-center gap-3.5">
         <span className="shrink-0 rounded-full p-[3px]" style={{ background: IG_GRADIENT }}>
-          <img src={`${BP}/img/jitu-portrait.webp`} alt="" className="size-[58px] rounded-full object-cover object-[50%_30%] ring-[3px] ring-white" />
+          <img src={`${BP}/img/jitu-avatar.webp`} alt="" className="size-[58px] rounded-full object-cover ring-[3px] ring-white" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-display text-[19px] font-semibold leading-6 text-ink">Connect with me on Instagram</span>

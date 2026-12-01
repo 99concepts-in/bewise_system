@@ -85,7 +85,7 @@ function Chat() {
 
       <section className="mt-1 flex flex-col items-center text-center">
         <span className="relative">
-          <img src={`${BP}/img/jitu-portrait.webp`} alt="" className="size-[84px] rounded-full object-cover object-[50%_30%] ring-4 ring-white shadow-[var(--shadow-card)]" />
+          <img src={`${BP}/img/jitu-avatar.webp`} alt="" className="size-[84px] rounded-full object-cover ring-4 ring-white shadow-[var(--shadow-card)]" />
         </span>
         <h1 className="mt-2 flex items-center gap-1 font-display text-[20px] font-semibold text-ink">Jitendra Khimlani <Verified size={18} /></h1>
         <p className="text-[13px] text-ink-2">Certified Bach Flower Remedy Therapist</p>
@@ -164,7 +164,7 @@ function Bubble({ m, showRead }: { m: NoteMsg; showRead: boolean }) {
         <span className="mb-1 flex items-center gap-1.5 px-1 text-[11px] font-semibold text-muted">
           {m.from === 'ai'
             ? <><Sparkles className="size-3.5 text-peri" /> AI listener · for Jitendra Khimlani</>
-            : <><img src={`${BP}/img/jitu-portrait.webp`} alt="" className="size-4 rounded-full object-cover" /> Jitendra Khimlani <Verified size={12} /></>}
+            : <><img src={`${BP}/img/jitu-avatar.webp`} alt="" className="size-4 rounded-full object-cover" /> Jitendra Khimlani <Verified size={12} /></>}
         </span>
       )}
       <div className={cx('rounded-[22px] px-4 py-2.5 text-[15px] leading-[22px]', mine ? 'rounded-br-md bg-navy text-white' : m.from === 'ai' ? 'rounded-bl-md bg-white/85 text-ink ring-1 ring-[#e3e6ef]' : 'rounded-bl-md bg-white text-ink shadow-[var(--shadow-card)]')}>
