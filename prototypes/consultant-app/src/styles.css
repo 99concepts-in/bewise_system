@@ -1838,3 +1838,14 @@ input, textarea, select { font-size: 16px !important; }
 @media (min-width: 700px) { .td-kb-btn { display: none !important; } } @media (min-width: 700px) and (max-width: 1279px) { .topbar-logo { display: block; } }
 .avatar { overflow: hidden; } .avatar .portrait { display: block; width: 100%; height: 100%; }
 .bc-face { position: relative; display: inline-grid; } .bc-mood { position: absolute; right: -6px; bottom: -4px; border-radius: 50%; box-shadow: 0 0 0 3px #fff; display: grid; }
+/* owner 2026-12-01: the BeWise mood faces in chips, like the members' app */
+.feel.feel-face { padding: 0 12px 0 3px; gap: 7px; height: 32px; box-shadow: inset 0 0 0 1px rgba(36, 61, 145, .08); }
+.feel-face.feel-sm { height: 28px; padding: 0 10px 0 3px; gap: 6px; }
+.feel-fc { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #fff; flex: none; }
+.feel-sm .feel-fc { width: 22px; height: 22px; }
+.mood-c.mood-face { background: none; display: inline-grid; place-items: center; }
+.mood-c.mood-face svg { display: block; width: 100%; height: 100%; }
+.feel.feel-face { height: 36px; padding-left: 4px; }
+.feel-face.feel-sm { height: 32px; }
+.feel-fc { width: 30px; height: 30px; overflow: hidden; }
+.feel-sm .feel-fc { width: 26px; height: 26px; }

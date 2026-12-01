@@ -5,13 +5,12 @@
  *           feeling chips in accent colours, mood circles. Every screen uses these, so the look stays identical.
  */
 import { useState } from 'react'
-import { BatteryLow, CloudRain, Flame, Heart, Leaf, Sun, Sunrise, Wind } from 'lucide-react'
-import { flowers as FLOWER_FILES, feelings as FEELING_FILES } from 'virtual:art-index'
-import { feelingIconId, feelingTone, flowerId, MOOD_TONE } from './tone'
+import { EmoFace, emotionColor } from './emoface'
+import { flowers as FLOWER_FILES } from 'virtual:art-index'
+import { flowerId } from './tone'
 import type { Mood } from '../data/types'
 
 const FLOWER_SET = new Set(FLOWER_FILES)
-const FEELING_SET = new Set(FEELING_FILES)
 
 // ---------------------------------------------------------------- logo: the official kit, never redrawn (spec §1)
 const LOGO_RATIO = { horizontal: 5913 / 2072, stacked: 2492 / 3320, mark: 1 }
@@ -63,13 +62,11 @@ export function FlowerChip({ name }: { name: string }) {
 
 // ---------------------------------------------------------------- feelings in accent colours (the label is always text)
 export function FeelingChip({ name, icon = true, size }: { name: string; icon?: boolean; size?: 'sm' }) {
-  const tone = feelingTone(name)
-  const ic = feelingIconId(name)
+  // owner 2026-12-01: the BeWise mood faces (same as the members' app) instead of line icons
+  const c = emotionColor(name)
   return (
-    <span className={`feel tone-${tone}` + (size ? ' feel-sm' : '')}>
-      {icon && FEELING_SET.has(ic)
-        ? <i className="feel-ic" style={{ maskImage: `url(./img/feelings/${ic}.svg)`, WebkitMaskImage: `url(./img/feelings/${ic}.svg)` }} aria-hidden />
-        : <i className="feel-dot" aria-hidden />}
+    <span className={'feel feel-face' + (size ? ' feel-sm' : '')} style={{ background: `color-mix(in srgb, ${c} 30%, #fff)` }}>
+      {icon ? <span className="feel-fc" aria-hidden><EmoFace word={name} size={size ? 27 : 32} /></span> : <i className="feel-dot" aria-hidden />}
       {name}
     </span>
   )
@@ -86,15 +83,7 @@ export function FeelingChips({ items, max = 3, size }: { items: string[]; max?: 
   )
 }
 
-// ---------------------------------------------------------------- mood circle (journal), accent-500 fill + white line icon
-const MOOD_ICON: Record<Mood, typeof Sun> = {
-  calm: Leaf, joyful: Sun, grateful: Heart, hopeful: Sunrise, tired: BatteryLow, anxious: Wind, sad: CloudRain, irritated: Flame,
-}
+// ---------------------------------------------------------------- mood (journal): the BeWise mood face
 export function MoodCircle({ mood, size = 38 }: { mood: Mood; size?: number }) {
-  const Icon = MOOD_ICON[mood]
-  return (
-    <span className={`mood-c tone-${MOOD_TONE[mood]}`} style={{ width: size, height: size }} role="img" aria-label={mood}>
-      <Icon size={Math.round(size * 0.48)} strokeWidth={1.9} aria-hidden />
-    </span>
-  )
+  return <span className="mood-c mood-face" style={{ width: size, height: size }} role="img" aria-label={mood}><EmoFace word={mood} size={size} /></span>
 }
