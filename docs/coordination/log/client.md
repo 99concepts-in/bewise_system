@@ -2,6 +2,19 @@
 
 > Only the CLIENT chat writes this file. **Newest entry at the top.** Format: see `docs/04-COORDINATION-PROTOCOL.md` §4.
 
+## 2026-12-01 · Welcome "Feeling unheard?", check-in header line, sheet text boxes not clipped
+
+- **Welcome step 4** (was "Ask BeWise"): "Feeling *unheard?* Now you have someone to talk to, anytime. Chat with Jitendra Khimlani. He reads every chat, and our AI listens in between." The preview conversation is a gentle exchange with his photo.
+- **Check-in:** the "For your session…" line sat half under the sticky header. It is now one short line inside the header ("For your session on Sat, 28/11/2026 · 4:30 PM" / "For your upcoming session").
+- **Sheets:** the scroll area clipped the sides of focused text boxes (feedback comment ring cut at left and right). It now has 8 px side room (`-mx-2 px-2`) in every sheet.
+- 96/96 pass.
+
+## 2026-12-01 · Check-in: session line moved into the header
+
+- Owner screenshot: on `/app/checkin`, "For your session (time to be confirmed) · everything optional" sat half under the sticky header (it had `-mt-2`), so it looked cut off.
+- It is now one short line inside the header under the progress bar: "For your session on Saturday, 28/11/2026 · 4:30 PM", or "For your upcoming session" when the time isn't set. "Everything is optional" stays in step 1's intro.
+- 96/96 pass.
+
 ## 2026-12-01 · Mood logger sheet reaches the bottom edge
 
 - Owner screenshot (iPhone Safari, toolbar collapsed): the mood sheet ended above the bottom and the Home tab bar showed under it.

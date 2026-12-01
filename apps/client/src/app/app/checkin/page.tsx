@@ -38,10 +38,11 @@ function CheckinLink() {
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-semibold text-navy">2-minute check-in · {step + 1} of 3</p>
             <ProgressBar value={(step + 1) / 3} className="mt-1.5" />
+            {/* owner 2026-12-01: one short line in the header (it used to sit half under the header) */}
+            {appt && <p className="mt-1.5 truncate text-[12px] text-muted">{tbc(appt) ? 'For your upcoming session' : `For your session on ${fmtLongDay(appt.startsAt)} · ${fmtTime(appt.startsAt)}`}</p>}
           </div>
         </header>
       )}
-      {appt && step < 3 && <p className="-mt-2 mb-3 text-[13px] text-muted">For your session <b className="text-navy">{tbc(appt) ? '(time to be confirmed)' : `on ${fmtLongDay(appt.startsAt)} · ${fmtTime(appt.startsAt)}`}</b> · everything optional</p>}
       <div className="flex-1 pb-36">
         <AnimatePresence mode="wait">
           <motion.div key={step} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.3, ease }}>

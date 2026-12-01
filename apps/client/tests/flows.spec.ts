@@ -575,7 +575,7 @@ test('welcome: Start my journey → 6 screens → Let’s get started → sign i
   await expect(page.getByRole('button', { name: 'Already a member' })).toBeVisible()
   await page.getByRole('button', { name: 'Start my journey' }).click()
   await expect(page.getByRole('heading', { name: /emotional wellbeing/ })).toBeVisible()
-  for (const h of [/Bach flower journey/, /can help you/, /Ask BeWise/, /wellness products/, /Jitendra Khimlani/]) { await page.getByRole('button', { name: 'Next' }).click(); await expect(page.getByRole('heading', { name: h })).toBeVisible() }
+  for (const h of [/Bach flower journey/, /can help you/, /Feeling unheard/, /wellness products/, /Jitendra Khimlani/]) { await page.getByRole('button', { name: 'Next' }).click(); await expect(page.getByRole('heading', { name: h })).toBeVisible() }
   await page.getByRole('button', { name: 'Let’s get started' }).click()
   await page.waitForURL('**/sign-in')
 })

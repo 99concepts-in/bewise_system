@@ -7,7 +7,7 @@
  *   1 Take charge of your emotional wellbeing (mood flower)
  *   2 Keep track of your Bach flower journey (bottle + drops; reminders, moods, sessions)
  *   3 Learn, the easy way (stories preview)
- *   4 Ask BeWise (chat preview)
+ *   4 Feeling unheard? Chat with Jitendra Khimlani (owner 2026-12-01; was Ask BeWise)
  *   5 Sessions and the wellness shop — "Let's get started" → phone sign-in
  * Colourful, flowers everywhere, warm. Copy rule: no cure / medical claims, no dashes.
  */
@@ -33,7 +33,7 @@ const SLIDES: Slide[] = [
   { bg: 'linear-gradient(170deg,#FFF1D6 0%,#FFE9C9 55%,#FDE3EB 100%)', title: 'Keep track of your', em: 'Bach flower journey', sub: 'Your blend, your daily drops and how you are changing, all in one place.',
     bullets: [{ icon: <Bell className="size-4" />, t: 'Regular reminders for your remedy' }, { icon: <Smile className="size-4" />, t: 'Become aware of your moods and emotions' }, { icon: <CalendarCheck2 className="size-4" />, t: 'Book sessions right from the app' }], flowers: ['Gorse', 'Honeysuckle'] },
   { bg: 'linear-gradient(170deg,#DDF4EA 0%,#E3F2FF 60%,#FFF6E0 100%)', title: 'Learn how Bach flowers', em: 'can help you', sub: 'Short, beautiful stories on sleep, anxiety, confidence and more. Three minutes each.', flowers: ['White Chestnut', 'Walnut'] },
-  { bg: 'linear-gradient(170deg,#DFF0FF 0%,#E9E6FF 60%,#FDE3EB 100%)', title: 'Ask', em: 'BeWise', sub: 'Get answers about you and your journey, anytime: your drops, your blend, your next session.', flowers: ['Cerato', 'Vervain'] },
+  { bg: 'linear-gradient(170deg,#DFF0FF 0%,#E9E6FF 60%,#FDE3EB 100%)', title: 'Feeling', em: 'unheard?', sub: 'Now you have someone to talk to, anytime. Chat with Jitendra Khimlani. He reads every chat, and our AI listens in between.', flowers: ['Cerato', 'Vervain'] },
   { bg: 'linear-gradient(170deg,#FDE3EB 0%,#FFE7D6 55%,#FFF6E0 100%)', title: 'All your favourite', em: 'wellness products in one place', sub: 'Aromatherapy roll-ons, mists and bath rituals, made to support your Bach flower journey.', flowers: ['Wild Rose', 'Holly'] },
   // owner 2026-11-24: end on Jitendra Khimlani — book a session, personal guidance
   { bg: 'linear-gradient(170deg,#E3ECFF 0%,#F3E8FF 50%,#FFE7D6 100%)', title: 'Get personal guidance from', em: 'Jitendra Khimlani', sub: 'Certified Bach Flower Therapist. Book a wellness session and get a blend made just for you.', flowers: ['Mimulus', 'Larch'] },
@@ -288,13 +288,13 @@ function ArtLearn() {
   )
 }
 
-/** 4 · Ask BeWise: a short conversation types itself in */
+/** 4 · Feeling unheard? A short, gentle conversation with Jitendra Khimlani types itself in */
 function ArtAsk() {
   const msgs = [
-    { me: true, t: 'When should I take my drops?' },
-    { me: false, t: '4 drops, 4 times a day. Your next one is at 6 PM 🌿' },
-    { me: true, t: 'When is my next session?' },
-    { me: false, t: 'Thursday at 11 AM with Jitendra Khimlani.' },
+    { me: true, t: 'It’s been a heavy week.' },
+    { me: false, t: 'I’m here and listening. What’s been on your mind? 🌼' },
+    { me: true, t: 'Work, and I can’t sleep well.' },
+    { me: false, t: 'Thank you for sharing. That sounds tiring. Tell me more.' },
   ]
   const [n, setN] = useState(1)
   useEffect(() => { const t = setInterval(() => setN((x) => (x >= msgs.length ? 1 : x + 1)), 1400); return () => clearInterval(t) }, [msgs.length])
@@ -304,7 +304,7 @@ function ArtAsk() {
         {msgs.slice(0, n).map((m, k) => (
           <motion.div key={k} layout initial={{ opacity: 0, y: 12, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 22 }}
             className={cx('flex items-end gap-2', m.me ? 'justify-end' : 'justify-start')}>
-            {!m.me && <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white shadow-[var(--shadow-card)]"><LogoMark size={22} /></span>}
+            {!m.me && <img src={`${BP}/img/jitu-avatar.webp`} alt="" className="size-8 shrink-0 rounded-full object-cover ring-2 ring-white shadow-[var(--shadow-card)]" />}
             <span className={cx('max-w-[78%] rounded-[18px] px-3.5 py-2.5 text-[14px] leading-5 shadow-[var(--shadow-card)]', m.me ? 'rounded-br-[6px] bg-navy text-white' : 'rounded-bl-[6px] bg-white text-ink')}>{m.t}</span>
           </motion.div>
         ))}
