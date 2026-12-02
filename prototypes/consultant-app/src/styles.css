@@ -2050,3 +2050,9 @@ input, textarea, select { font-size: 16px !important; }
 .focus-name .fn-av { overflow: visible; } .focus-name.done .fn-av .avatar { opacity: .55; }
 .focus-name .fn-tick { overflow: visible; width: 16px; height: 16px; right: -5px; bottom: -4px; z-index: 1; }
 .cl-list { grid-template-columns: minmax(0, 1fr); } .client-row { min-width: 0; } @media (max-width: 360px) { .client-row .ref-chip { max-width: 34%; } }
+/* owner 2026-12-02: all activity screen + mood faces in the list */
+.act-ic.act-face { background: none; width: 40px; height: 40px; }
+.act-search { margin-bottom: 12px; }
+.act-more { display: inline-flex; align-items: center; gap: 2px; margin-top: 10px; }
+.act-none { text-align: center; padding: 24px 0; }
+.activity-screen .act-list .rows { margin-top: 8px; }

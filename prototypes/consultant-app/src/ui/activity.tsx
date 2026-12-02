@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
-import { ChevronRight, Droplet, MessageCircle, MessageSquare, Smile, UserRound, Sparkles } from 'lucide-react'
+import { ChevronRight, Droplet, MessageCircle, MessageSquare, Smile, UserRound, Sparkles, ArrowLeft, Search, X } from 'lucide-react'
 import { useIndex, useStore } from '../state/store'
 import { Avatar, MoodFace, Sheet, go } from './kit'
 import { AdherenceCard } from './care'
@@ -113,16 +113,24 @@ export function ActivityCloud() {
   )
 }
 
-function ActivityList({ items, onOpen }: { items: Activity[]; onOpen: (a: Activity) => void }) {
+export function ActivityList({ items, onOpen, full }: { items: Activity[]; onOpen: (a: Activity) => void; full?: boolean }) {
   const { now } = useStore()
   const { person } = useIndex()
   const [kind, setKind] = useState<'all' | Activity['kind']>('all')
-  const [more, setMore] = useState(false)
-  const list = items.filter((a) => kind === 'all' || a.kind === kind)
-  const shown = more ? list : list.slice(0, 6)
+  const [q, setQ] = useState('')
+  const ql = q.trim().toLowerCase()
+  const list = items.filter((a) => (kind === 'all' || a.kind === kind) && (!ql || a.line.toLowerCase().includes(ql) || (a.text ?? '').toLowerCase().includes(ql)))
+  const shown = full ? list : list.slice(0, 6)
   const tabs: [typeof kind, string][] = [['all', 'All'], ['chat', 'Chats'], ['mood', 'Feelings'], ['drops', 'Drops']]
   return (
     <div className="act-list">
+      {full && (
+        <div className="search-wrap act-search">
+          <Search size={18} aria-hidden />
+          <input className="search" placeholder="Search a name or a feeling" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search activity" />
+          {q && <button type="button" className="icon-btn sm" onClick={() => setQ('')} aria-label="Clear search"><X size={16} /></button>}
+        </div>
+      )}
       <div className="chips-scroll">{tabs.map(([k, l]) => <button key={k} type="button" className={'chip' + (kind === k ? ' is-on' : '')} aria-pressed={kind === k} onClick={() => setKind(k)}>{l}<span className="chip-count">{k === 'all' ? items.length : items.filter((a) => a.kind === k).length}</span></button>)}</div>
       <ul className="rows">
         <AnimatePresence initial={false}>
@@ -132,7 +140,9 @@ function ActivityList({ items, onOpen }: { items: Activity[]; onOpen: (a: Activi
             return (
               <m.li key={a.id} layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3, ease: EASE }}>
                 <button type="button" className="row" onClick={() => onOpen(a)}>
-                  <span className={`act-ic k-${a.kind}`} aria-hidden><Icon size={16} /></span>
+                  {a.kind === 'mood' && a.mood
+                    ? <span className="act-ic k-mood act-face" aria-hidden><MoodFace mood={a.mood} size={40} /></span>
+                    : <span className={`act-ic k-${a.kind}`} aria-hidden><Icon size={16} /></span>}
                   <span className="row-main"><b>{a.line}</b><small>{relative(a.at, now)}</small></span>
                   <ChevronRight size={16} aria-hidden className="muted" />
                 </button>
@@ -141,7 +151,27 @@ function ActivityList({ items, onOpen }: { items: Activity[]; onOpen: (a: Activi
           })}
         </AnimatePresence>
       </ul>
-      {list.length > 6 && <button type="button" className="link act-more" onClick={() => setMore((x) => !x)}>{more ? 'Show less' : `See all ${list.length}`}</button>}
+      {full && list.length === 0 && <p className="muted small act-none">{ql ? `Nothing matches “${q.trim()}”.` : 'Nothing here yet.'}</p>}
+      {!full && list.length > 6 && <button type="button" className="link act-more" onClick={() => go('/activity')}>See all {list.length} <ChevronRight size={14} aria-hidden /></button>}
+    </div>
+  )
+}
+
+/** owner 2026-12-02: "See all" opens its own screen with search. Everything clients did in the last 7 days. */
+export function ActivityScreen() {
+  const { s, now } = useStore()
+  const items = useMemo(() => recentActivity(s.people, s.threads, now, 7), [s.people, s.threads, now])
+  const [open, setOpen] = useState<Activity | null>(null)
+  return (
+    <div className="screen activity-screen">
+      <header className="topbar">
+        <button className="icon-btn" onClick={() => (history.length > 1 ? history.back() : go('/dashboard'))} aria-label="Back"><ArrowLeft size={20} /></button>
+      </header>
+      <h1 className="page-title">All activity<span className="title-count">last 7 days</span></h1>
+      <ActivityList items={items} onOpen={setOpen} full />
+      <Sheet open={!!open} onClose={() => setOpen(null)} label="Activity">
+        {open && <ActivityBody a={open} close={() => setOpen(null)} />}
+      </Sheet>
     </div>
   )
 }

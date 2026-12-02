@@ -23,6 +23,7 @@ const Dashboard = lazyWithPreload(() => import('./screens/Dashboard'))
 const Finance = lazyWithPreload(() => import('./screens/Finance'))
 const Marketing = lazyWithPreload(() => import('./screens/Marketing'))
 const Knowledge = lazyWithPreload(() => import('./screens/Knowledge'))
+const ActivityAll = lazyWithPreload(() => import('./screens/Activity'))
 const loadFeatures = () => import('./motionFeatures').then((r) => r.default)
 
 function prefetchAll() {
@@ -43,7 +44,7 @@ const TABS = [
   // owner 2026-12-01: on tablets and computers the knowledge base has its own place in the menu (phones: the icon on Today)
   { path: '/knowledge', key: 'knowledge', label: 'Knowledge', Icon: Library, wideOnly: true },
 ]
-const TAB_OF: Record<string, string> = { sessions: '', session: '', appt: '', growth: 'dashboard' }
+const TAB_OF: Record<string, string> = { sessions: '', session: '', appt: '', growth: 'dashboard', activity: 'dashboard' }
 
 function useUnread() {
   const { s } = useStore()
@@ -91,6 +92,7 @@ function Shell() {
   else if (top === 'dashboard') screen = <Dashboard />
   else if (top === 'finance') screen = <Finance />
   else if (top === 'marketing') screen = <Marketing />
+  else if (top === 'activity') screen = <ActivityAll />
   else if (top === 'knowledge') screen = <Knowledge initial={q || undefined} />
   else screen = <Today />
   const activeTab = TAB_OF[top] ?? top
