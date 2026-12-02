@@ -3,6 +3,14 @@
 > **Owner:** MANAGER · Module `fulfilment` · Screens MG-02, MG-04…MG-10 · Contract `docs/03-CONTRACTS.md` §3 (`FulfilmentStage`, `FulfilmentTaskType`), §4 events.
 > Status: **SPEC v1 (2026-11-17)**, written while the foundation is not ready. Decisions: D-02, D-06, D-09, D-16.
 
+## 0. Owner simplification (2026-12-02) — what Haresh sees now
+Haresh's flow is **Start making remedy → (remedy flowers & drops, products, Jitendra Khimlani's instructions + label text) → Done →
+Deliver or Hand over → payment Paid (Cash / UPI / Card / Online) or Not paid yet**, editable later from the order.
+Visible stages: **To make** (`new`) · **Making** (`preparing`) · **Out for delivery** (`dispatched`) · **Done** (`delivered`; "Handed over" when collected).
+Quality check, pick & pack, parcel weight and courier booking screens are **removed from the UI** for now; the stage enum and events stay as below
+(`fulfilment.stage_changed` with `remedyOrderId`, `shipment.dispatched/delivered`), so Shiprocket can return later without a schema change.
+Order payment status is stored on the task (`payment_status`, `payment_method`) and mirrored to finance via `finance.recordPayment` when marked paid.
+
 ## 1. Principles
 1. **One job per paid order.** Haresh sees one row per order on MG-04 with one stage pill. Internally a job = one `fulfilment_tasks` row (+ optional split parcels, §6).
 2. **One big button moves work forward.** Each stage has exactly one primary action; every other action is secondary (menu).

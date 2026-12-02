@@ -14,13 +14,13 @@
 ## 2. Stock items
 | Kind | Examples | Unit | Lots/expiry |
 |---|---|---|---|
-| `raw_material` | Bach stock concentrates (38 + Rescue), brandy/alcohol base, glycerine (alcohol-free base), essential oils, carrier oils, Epsom/Himalayan salt, hydrosols | ml / g | yes (supplier lot + expiry) |
+| `raw_material` | Bach stock concentrates (38 + Rescue), glycerine (alcohol-free base — every blend), essential oils, carrier oils, Epsom/Himalayan salt, hydrosols | ml / g | yes (supplier lot + expiry) |
 | `packaging` | 30 ml dropper bottles, spray bottles, jars, caps, labels, boxes, bubble wrap | pcs | no (optional) |
 | `finished_good` | Sleep Oil 30 ml, Aura Spray 100 ml … (1 stock item per product variant) | pcs | yes (production batch + expiry) |
 
 `stock_items (id, code 'RM-EO-001'|'PK-…'|'FG-…', name, kind, unit, product_variant_id null (FG only, 1:1), bach_remedy_key null (Bach stock concentrates), track_lots bool, shelf_life_days null, archived_at, + audit)`.
 
-Remedy consumption config (`settings`-like rows in our own table `prep_consumption_rules`): drops per ml (default **20 drops = 1 ml**, `@decision`), base stock item for *standard* vs *alcohol-free*, bottle stock item per bottle size (30 ml → `PK-DROP-30`), label stock item.
+Remedy consumption config (`settings`-like rows in our own table `prep_consumption_rules`): drops per ml (default **20 drops = 1 ml**, `@decision`), base stock item (alcohol-free glycerine — every blend), bottle stock item per bottle size (30 ml → `PK-DROP-30`), label stock item.
 
 ## 3. Movement types → effect
 | `StockMovementType` | Sign | Triggered by | Qty source | Value |

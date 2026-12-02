@@ -14,14 +14,14 @@ Data: **only** `consultation.getPrepSheet(remedyOrderId)` (snapshot) + `intake.g
 │ Due: today 1:00 PM                         [QR → /ops/…] │
 ├─────────────────────────────────────────────────────────┤
 │ ███ ALCOHOL-FREE BASE ███  use glycerine/water base,     │   ← only when alcoholFree = true
-│ ███ NOT brandy          ███  (thick border, full width)  │     also printed as "AF" on the label
+│ ███ every blend         ███  (thick border, full width)  │     also printed on every label
 ├─────────────────────────────────────────────────────────┤
 │  ☐  Mimulus ............................ 2 drops         │
 │  ☐  Larch .............................. 2 drops         │
 │  ☐  Elm ................................ 2 drops         │
 │  ☐  Walnut ............................. 2 drops         │
 │     Total flowers: 8 drops (≈0.4 ml)                     │
-│  ☐  Base: Standard (brandy) / Alcohol-free — fill to 30 ml│
+│  ☐  Base: alcohol-free (glycerine) — fill to 30 ml        │
 ├─────────────────────────────────────────────────────────┤
 │ LABEL TEXT (print exactly):                              │
 │ ┌─────────────────────────────────────────────┐          │

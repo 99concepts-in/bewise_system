@@ -2,7 +2,7 @@
  * @screens MG-04 Orders · MG-10 Shipments
  */
 import { AnimatePresence, motion } from 'motion/react'
-import { Search, Leaf, ShoppingBag, Layers, RefreshCw, Store } from 'lucide-react'
+import { Search, Leaf, ShoppingBag, Layers, RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useStore, isOpen } from '../lib/store'
 import { KIND_LABEL, STAGE_LABEL, STAGE_TONE } from '../lib/stages'
@@ -13,12 +13,13 @@ import owlSleep from '../assets/owl-sleep.webp'
 
 type Kind = 'all' | Order['kind']
 type Pill = 'open' | Stage | 'problems'
+// Simple flow (owner 2026-12-02): To make → Making → Out for delivery → Done
 const PILLS: { key: Pill; label: string }[] = [
-  { key: 'open', label: 'All open' }, { key: 'new', label: 'New' }, { key: 'preparing', label: 'Preparing' },
-  { key: 'quality_check', label: 'Check' }, { key: 'packing', label: 'Packing' }, { key: 'ready_to_dispatch', label: 'Ready' },
-  { key: 'dispatched', label: 'In transit' }, { key: 'problems', label: 'Problems' }, { key: 'delivered', label: 'Delivered' },
+  { key: 'open', label: 'All open' }, { key: 'new', label: 'To make' }, { key: 'preparing', label: 'Making' },
+  { key: 'dispatched', label: 'Out for delivery' }, { key: 'delivered', label: 'Done' },
 ]
-const match = (o: Order, p: Pill) => p === 'open' ? isOpen(o.stage) : p === 'problems' ? o.stage === 'failed_delivery' || o.stage === 'rto' : o.stage === p
+const MAKING: Stage[] = ['preparing', 'quality_check', 'packing', 'ready_to_dispatch']
+const match = (o: Order, p: Pill) => p === 'open' ? isOpen(o.stage) || o.stage === 'dispatched' : p === 'preparing' ? MAKING.includes(o.stage) : p === 'delivered' ? ['delivered', 'failed_delivery', 'rto'].includes(o.stage) : o.stage === p
 
 export const KindIcon = ({ kind, size = 14 }: { kind: Order['kind']; size?: number }) =>
   kind === 'remedy' ? <Leaf size={size} /> : kind === 'store' ? <ShoppingBag size={size} /> : <Layers size={size} />
@@ -27,7 +28,7 @@ export function Orders() {
   const orders = useStore((s) => s.orders)
   const clients = useStore((s) => s.clients)
   const go = useStore((s) => s.go)
-  const [kind, setKind] = useState<Kind>('all')
+  const kind: Kind = 'all'
   const [pill, setPill] = useState<Pill>('open')
   const [q, setQ] = useState('')
   useIntent('stage:new', () => setPill('new'))
@@ -51,13 +52,11 @@ export function Orders() {
   }, [byKind, pill, q, clients])
 
   return (
-    <Screen title="Orders" sub={`${orders.filter((o) => isOpen(o.stage)).length} open · ${orders.filter((o) => o.stage === 'dispatched').length} on the way`}>
+    <Screen title="Orders" sub={`${orders.filter((o) => isOpen(o.stage)).length} to make · ${orders.filter((o) => o.stage === 'dispatched').length} out for delivery`}>
       <div className="relative">
         <Search size={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-3" />
         <input id="order-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search order, name, city or phone" className={cx(inputCls, 'h-[52px] rounded-full pl-11 shadow-soft')} aria-label="Search orders" />
       </div>
-      <Segmented id="kind" className="mt-3" value={kind} onChange={setKind}
-        options={[{ value: 'all', label: 'All' }, { value: 'remedy', label: 'Remedy' }, { value: 'store', label: 'Store' }, { value: 'combined', label: 'Combined' }]} />
       <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
         {PILLS.map((p) => {
           const n = byKind.filter((o) => match(o, p.key)).length
@@ -67,7 +66,7 @@ export function Orders() {
               className={cx('relative flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-semibold transition-colors', on ? 'text-[var(--cta-fg)]' : 'bg-surface text-ink shadow-soft')}>
               {on && <motion.span layoutId="stage-pill" transition={spring} className="absolute inset-0 rounded-full bg-[var(--cta-from)]" />}
               <span className="relative">{p.label}</span>
-              <span className={cx('relative min-w-5 rounded-full px-1.5 text-[12px] font-bold tnum', on ? 'bg-white/20' : p.key === 'problems' && n ? 'bg-bad-soft text-bad' : 'bg-surface-2 text-ink-2')}>{n}</span>
+              <span className={cx('relative min-w-5 rounded-full px-1.5 text-[12px] font-bold tnum', on ? 'bg-white/20' : 'bg-surface-2 text-ink-2')}>{n}</span>
             </button>
           )
         })}
@@ -110,7 +109,7 @@ function OrderCard({ o, i, onOpen }: { o: Order; i: number; onOpen: () => void }
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1.5">
         <Chip tone="neutral" icon={<KindIcon kind={o.kind} size={13} />}>{KIND_LABEL[o.kind]}</Chip>
-        <Chip tone={STAGE_TONE[o.stage]} icon={o.delivery === 'studio_pickup' && isOpen(o.stage) ? <Store size={12} /> : undefined}>{STAGE_LABEL[o.stage]}</Chip>
+        <Chip tone={STAGE_TONE[o.stage]}>{o.stage === 'delivered' && o.delivery === 'studio_pickup' ? 'Handed over' : STAGE_LABEL[o.stage]}</Chip>
       </span>
     </motion.button>
   )

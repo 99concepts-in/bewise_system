@@ -5,8 +5,8 @@
  */
 import { motion } from 'motion/react'
 import {
-  Home, Package, Plus, Wallet, UserRound, Truck, CalendarDays, Users, Sparkles, Boxes, FlaskConical, ShoppingCart, BarChart3,
-  Receipt, IndianRupee, UserPlus, Bell, Link2, Zap,
+  Home, Package, Plus, Wallet, UserRound, CalendarDays, CalendarPlus, Users, Sparkles, Boxes, FlaskConical, ShoppingCart, BarChart3,
+  Receipt, IndianRupee, UserPlus, Bell, Link2,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useStore } from '../lib/store'
@@ -53,7 +53,6 @@ export function BottomNav() {
 const SIDE: { name: RouteName; label: string; icon: ReactNode }[] = [
   { name: 'today', label: 'Today', icon: <Home size={19} /> },
   { name: 'orders', label: 'Orders', icon: <Package size={19} /> },
-  { name: 'shipments', label: 'Shipments', icon: <Truck size={19} /> },
   { name: 'money', label: 'Money', icon: <Wallet size={19} /> },
   { name: 'appointments', label: 'Appointments', icon: <CalendarDays size={19} /> },
   { name: 'clients', label: 'Clients', icon: <Users size={19} /> },
@@ -120,7 +119,7 @@ export function QuickActions() {
   const setRoot = useStore((s) => s.setRoot)
   const items: { label: string; sub: string; icon: ReactNode; run: () => void }[] = [
     { label: 'Share booking link', sub: 'Send on WhatsApp or copy', icon: <Link2 size={20} />, run: () => setRoot('today', 'share') },
-    { label: 'Express booking', sub: 'Next free time, greet and confirm', icon: <Zap size={20} />, run: () => setRoot('today', 'express') },
+    { label: 'Book appointment', sub: 'Fresh, Follow-up or Scanning', icon: <CalendarPlus size={20} />, run: () => setRoot('today', 'book') },
     { label: 'Add client', sub: 'Name, mobile, city', icon: <UserPlus size={20} />, run: () => setRoot('clients', 'add') },
     { label: 'Record payment', sub: 'Paid at the desk or by bank', icon: <IndianRupee size={20} />, run: () => setRoot('money', 'collect') },
     { label: 'Add expense', sub: 'Photo of the receipt for approval', icon: <Receipt size={20} />, run: () => setRoot('money', 'expense') },

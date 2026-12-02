@@ -2,7 +2,7 @@
  * @screens MG-27 Me hub · MG-28 Reports (incl. sales & profit, D-33)
  */
 import { motion } from 'motion/react'
-import { CalendarDays, Users, Sparkles, Boxes, FlaskConical, ShoppingCart, BarChart3, Truck, Bell, RotateCcw, Moon } from 'lucide-react'
+import { CalendarDays, Users, Sparkles, Boxes, FlaskConical, ShoppingCart, BarChart3, Bell, RotateCcw, Moon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useStore, isLow } from '../lib/store'
 import { inr } from '../lib/format'
@@ -15,7 +15,6 @@ export function Me() {
   const [theme, setTheme] = useState<'system' | 'light' | 'dark'>(() => (document.documentElement.dataset.theme as 'light' | 'dark') ?? 'system')
   const tiles: { name: RouteName; label: string; sub: string; icon: ReactNode; tone: string }[] = [
     { name: 'appointments', label: 'Appointments', sub: `${s.appointments.filter((a) => a.status !== 'completed').length} still today`, icon: <CalendarDays size={21} />, tone: 'bg-sage-soft text-sage' },
-    { name: 'shipments', label: 'Shipments', sub: `${s.orders.filter((o) => o.stage === 'dispatched').length} on the way`, icon: <Truck size={21} />, tone: 'bg-accent-soft text-accent' },
     { name: 'clients', label: 'Clients', sub: `${s.clients.length} people`, icon: <Users size={21} />, tone: 'bg-accent-soft text-accent' },
     { name: 'products', label: 'Products', sub: `${s.products.filter((p) => p.status === 'active').length} in the shop`, icon: <Sparkles size={21} />, tone: 'bg-gold-soft text-gold' },
     { name: 'stock', label: 'Stock', sub: `${s.stock.filter(isLow).length} running low`, icon: <Boxes size={21} />, tone: 'bg-warn-soft text-warn' },
