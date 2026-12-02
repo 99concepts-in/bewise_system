@@ -13,12 +13,25 @@ const BG = ['#E6EDFF', '#DDF4F1', '#FFF1D9', '#EEE8FF', '#DFF0FF', '#FDE3EB', '#
 
 const pronouns = new Map<string, 'she' | 'he' | 'they'>()
 /** The app tells the portraits who is who, so a name gets the right picture wherever it appears. */
-export function notePeople(people: { name: string; pronoun: 'she' | 'he' | 'they' }[]) { for (const p of people) pronouns.set(p.name, p.pronoun) }
+const order = new Map<string, number>()
+const seen = { she: 0, he: 0, they: 0 }
+export function notePeople(people: { name: string; pronoun: 'she' | 'he' | 'they' }[]) {
+  for (const p of people) { pronouns.set(p.name, p.pronoun); if (!order.has(p.name)) order.set(p.name, seen[p.pronoun]++) }
+}
 const KNOWN_HE = /^(jitendra|ravi|arjun|deep|aakash|yash|chirag|utsav|parth|jay|hardik|kunal|rohan|vivek|amit|rahul|sanjay|nikhil|harsh|karan|manish|raj)/i
 function guess(name: string): 'she' | 'he' {
   const p = pronouns.get(name); if (p === 'she' || p === 'he') return p
   if (KNOWN_HE.test(name)) return 'he'
   return /^\S*(a|i|ee|di)\b/i.test(name) ? 'she' : 'he'
+}
+/** owner 2026-12-02: placeholder photos of the fictional models generated in Higgsfield (3 women, 3 men). */
+const PHOTOS = { she: ['she-1', 'she-2', 'she-3'], he: ['he-1', 'he-2', 'he-3'] }
+export function photoOf(name: string): string | null {
+  const p = pronouns.get(name) ?? guess(name)
+  if (p !== 'she' && p !== 'he') return null
+  const list = PHOTOS[p]
+  // people take the photos in turn (not by hash), so faces repeat as rarely as six photos allow
+  return `./img/models/${list[(order.get(name) ?? hash(name)) % list.length]}.webp`
 }
 function hash(s: string) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
 

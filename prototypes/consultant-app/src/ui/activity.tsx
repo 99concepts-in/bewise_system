@@ -6,57 +6,25 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
-import { ChevronRight, Droplet, IndianRupee, MessageCircle, MessageSquare, Smile, UserRound } from 'lucide-react'
+import { ChevronRight, Droplet, MessageCircle, MessageSquare, Smile, UserRound } from 'lucide-react'
 import { useIndex, useStore } from '../state/store'
-import { Avatar, CountUp, MoodFace, Sheet, go } from './kit'
+import { Avatar, MoodFace, Sheet, go, useMedia } from './kit'
 import { AdherenceCard } from './care'
 import { recentActivity, dropsLine, moodLine, type Activity } from '../lib/activity'
-import { todaySales } from '../data/finance'
 import { waLink } from '../lib/labels'
-import { dayLabel, inr, relative } from '../lib/time'
-import { startOfDay } from '../data/seed'
+import { dayLabel, relative } from '../lib/time'
 import type { Mood } from '../data/types'
 
 const EASE = [0.22, 1, 0.36, 1] as const
 const KIND_ICON = { chat: MessageSquare, mood: Smile, drops: Droplet }
 const MOODS: Mood[] = ['calm', 'joyful', 'grateful', 'hopeful', 'tired', 'anxious', 'sad', 'irritated']
 
-// ---------------------------------------------------------------- today in focus: who is coming, today's sale
-export function TodayFocus() {
-  const { s, now } = useStore()
-  const { person } = useIndex()
-  const today = startOfDay(now)
-  const todays = s.appts.filter((a) => startOfDay(a.start) === today && a.status !== 'awaiting_payment')
-  const sales = useMemo(() => todaySales(s.appts, s.people, now), [s.appts, s.people, now])
-  return (
-    <m.section className="focus" aria-label="Today in focus" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }}>
-      <div className="focus-top">
-        <button type="button" className="focus-n" onClick={() => go('/')}>
-          <b><CountUp to={todays.length} /></b><span>{todays.length === 1 ? 'client' : 'clients'} today</span>
-        </button>
-        <button type="button" className="focus-sale" onClick={() => go('/finance')} aria-label={`Today's sale ${inr(sales.total)}`}>
-          <IndianRupee size={16} aria-hidden /><b><CountUp to={sales.total} format={(n) => inr(Math.round(n)).slice(1)} /></b><span>today's sale</span>
-        </button>
-      </div>
-      <ul className="focus-names">
-        {todays.map((a, i) => {
-          const p = person.get(a.personId)!
-          const done = a.status === 'completed' || a.status === 'no_show'
-          return (
-            <m.li key={a.id} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.15 + i * 0.06, type: 'spring', stiffness: 400, damping: 26 }}>
-              <button type="button" className={'focus-name' + (done ? ' done' : '')} onClick={() => go(`/appt/${a.id}`)}><Avatar name={p.name} size={24} /><span>{p.name}</span></button>
-            </m.li>
-          )
-        })}
-        {todays.length === 0 && <li className="muted small">No one booked today.</li>}
-      </ul>
-    </m.section>
-  )
-}
-
 // ---------------------------------------------------------------- the cloud: activity bubbles floating, new ones pop in
-/** Spots for the bubbles inside the cloud (left %, top %), so they never sit on each other. */
-const SPOTS: [number, number][] = [[3, 3], [30, 19], [8, 35], [34, 51], [4, 67], [24, 83]]
+/** owner 2026-12-02: bubbles spread across the whole cloud and pop up anywhere. One bubble per row (two on wide screens),
+ *  each at a random place along its row; the anchor trick (left: x%, shifted back by x% of its own width) keeps every
+ *  bubble inside the cloud wherever it lands. */
+const ROWS = [3, 19, 35, 51, 67, 83]
+function rand(seed: string) { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967295 }
 
 export function ActivityCloud() {
   const { s, now } = useStore()
@@ -65,6 +33,10 @@ export function ActivityCloud() {
   const [live, setLive] = useState<Activity[]>([])
   const [open, setOpen] = useState<Activity | null>(null)
   const still = useReducedMotion()
+  const wideCloud = useMedia('(min-width: 700px)')
+  const COLS = wideCloud ? 2 : 1
+  const SLOTS = ROWS.length * COLS
+  const slots = useRef(new Map<string, number>())
   // demo: something new happens every few seconds (live: the notifications feed pushes these)
   const seed = useRef(1)
   useEffect(() => {
@@ -90,29 +62,45 @@ export function ActivityCloud() {
     const q = { chat: all.filter((a) => a.kind === 'chat'), mood: all.filter((a) => a.kind === 'mood'), drops: all.filter((a) => a.kind === 'drops') }
     const out: Activity[] = []
     if (all[0]?.id.startsWith('live-')) out.push(all[0])
-    for (let i = 0; out.length < SPOTS.length && i < 20; i++) for (const k of ['chat', 'mood', 'drops'] as const) { const a = q[k][i]; if (a && !out.includes(a) && out.length < SPOTS.length) out.push(a) }
+    for (let i = 0; out.length < SLOTS && i < 20; i++) for (const k of ['chat', 'mood', 'drops'] as const) { const a = q[k][i]; if (a && !out.includes(a) && out.length < SLOTS) out.push(a) }
     return out
-  }, [all])
+  }, [all, SLOTS])
+  // keep each bubble where it is; a new one takes a random free spot
+  const placed = useMemo(() => {
+    const m = slots.current
+    for (const id of [...m.keys()]) if (!shown.some((a) => a.id === id) || m.get(id)! >= SLOTS) m.delete(id)
+    for (const a of shown) if (!m.has(a.id)) {
+      const free = Array.from({ length: SLOTS }, (_, i) => i).filter((i) => ![...m.values()].includes(i))
+      m.set(a.id, free[Math.floor(rand(a.id + 'slot') * free.length)] ?? 0)
+    }
+    return shown.map((a) => {
+      const slot = m.get(a.id)!, row = slot % ROWS.length, col = Math.floor(slot / ROWS.length)
+      const span = 100 / COLS, x = col * span + rand(a.id) * span
+      return { a, x: Math.round(x), y: ROWS[row] }
+    })
+  }, [shown, SLOTS, COLS])
   return (
     <section className="block" aria-label="What clients are doing">
       <div className="block-head"><h2>Right now</h2><span className="live-pill"><i aria-hidden /> Live</span></div>
       <div className="cloud" role="list">
         <AnimatePresence initial={false}>
-          {shown.map((a, i) => {
+          {placed.map(({ a, x, y }, i) => {
             const p = person.get(a.personId); if (!p) return null
             const Icon = KIND_ICON[a.kind]
-            const [x, y] = SPOTS[i]
             const fresh = a.id.startsWith('live-') && i === 0
             return (
-              <m.button key={a.id} role="listitem" type="button" className={`cloud-b k-${a.kind}` + (fresh ? ' fresh' : '')} style={{ left: `${x}%`, top: `${y}%`, maxWidth: `min(${96 - x}%, 300px)` }}
-                onClick={() => setOpen(a)} aria-label={`${a.line}, ${relative(a.at, now)}. Open`}
-                initial={{ opacity: 0, scale: 0.3 }} exit={{ opacity: 0, scale: 0.6, transition: { duration: 0.25 } }}
-                animate={still ? { opacity: 1, scale: 1 } : { opacity: 1, scale: 1, y: [0, -7, 0, 5, 0] }}
-                transition={still ? { type: 'spring', stiffness: 380, damping: 22 } : { opacity: { duration: 0.3 }, scale: { type: 'spring', stiffness: 380, damping: 18 }, y: { duration: 6 + (i % 3), repeat: Infinity, ease: 'easeInOut', delay: i * 0.4 } }}
-                whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }} layout="position">
-                <span className="cloud-ic" aria-hidden>{a.kind === 'mood' && a.mood ? <MoodFace mood={a.mood} size={26} /> : <Icon size={14} />}</span>
-                <span className="cloud-t">{a.line}</span>
-              </m.button>
+              <m.div key={a.id} role="listitem" className="cloud-spot" style={{ left: `${x}%`, top: `${y}%`, x: `-${x}%`, maxWidth: `${100 / COLS - 2}%` }}
+                initial={{ opacity: 0, scale: 0.3 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6, transition: { duration: 0.25 } }}
+                transition={still ? { duration: 0.2 } : { opacity: { duration: 0.3 }, scale: { type: 'spring', stiffness: 380, damping: 18 } }}>
+                <m.button type="button" className={`cloud-b k-${a.kind}` + (fresh ? ' fresh' : '')}
+                  onClick={() => setOpen(a)} aria-label={`${a.line}, ${relative(a.at, now)}. Open`}
+                  animate={still ? undefined : { y: [0, -7, 0, 5, 0] }}
+                  transition={still ? undefined : { y: { duration: 6 + (i % 3), repeat: Infinity, ease: 'easeInOut', delay: i * 0.4 } }}
+                  whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
+                  <span className="cloud-ic" aria-hidden>{a.kind === 'mood' && a.mood ? <MoodFace mood={a.mood} size={26} /> : <Icon size={14} />}</span>
+                  <span className="cloud-t">{a.line}</span>
+                </m.button>
+              </m.div>
             )
           })}
         </AnimatePresence>

@@ -8,11 +8,12 @@
  */
 import { useMemo, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
-import { Bell, CalendarDays, CalendarPlus, Check, ChevronRight, Droplet, IndianRupee, Link2, MapPin, MessageCircle, Phone, Play, Plus, Send, UserCheck, Users, Video, Library } from 'lucide-react'
+import { Bell, CalendarDays, CalendarPlus, Check, ChevronRight, Droplet, Link2, MapPin, MessageCircle, Phone, Play, Plus, Send, Users, Video, Library, CalendarCheck } from 'lucide-react'
 import { useIndex, useStore } from '../state/store'
 import { AppHeader, Avatar, CountUp, Empty, MoodFace, Segmented, Sheet, go, softSpring, spring, useMedia, useToast } from '../ui/kit'
-import { FeelingChips, FlowerStack } from '../ui/art'
 import { TypeBadge } from '../ui/bits'
+import { RefChip } from '../ui/ref'
+import { TodayFocus } from '../ui/focus'
 import { useSheets, waLink } from './Sheets'
 import { adherence, personView, remedyBoard, type PersonView } from '../lib/derive'
 import { endingText } from '../lib/marketing'
@@ -79,17 +80,8 @@ export default function Today() {
         <p className="td-prog-foot">{todays.length === 0 ? 'Nothing booked today' : pct === 1 ? 'Every appointment done 🌸' : `${todays.length - done} still to come`}</p>
       </m.section>
 
-      {/* 2. two numbers */}
-      <div className="td-stats">
-        <m.button type="button" className="td-stat" onClick={() => scrollTo('today-list')} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE, delay: 0.08 }} whileTap={{ scale: 0.97 }}>
-          <span className="td-stat-ic" aria-hidden><CalendarDays size={18} /></span>
-          <b><CountUp to={todays.length} /></b><small>Today's appointments</small>
-        </m.button>
-        <m.button type="button" className="td-stat td-stat-money" onClick={() => setRevenue(true)} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE, delay: 0.14 }} whileTap={{ scale: 0.97 }} aria-label={`Revenue today ${inr(sales.total)}. See where it came from`}>
-          <span className="td-stat-ic" aria-hidden><IndianRupee size={18} /></span>
-          <b><CountUp to={sales.total} format={(n) => inr(Math.round(n))} /></b><small>Revenue today <ChevronRight size={13} aria-hidden /></small>
-        </m.button>
-      </div>
+      {/* 2. owner 2026-12-02: who comes today (names) and today's sale, moved here from the Dashboard */}
+      <TodayFocus onSale={() => setRevenue(true)} onCount={() => scrollTo('today-list')} />
 
       {wide ? <div className="today-cols"><div>{list}</div><div>{rest}</div></div> : <>{list}{rest}</>}
 
@@ -141,10 +133,8 @@ function RevenueBody({ sales }: { sales: ReturnType<typeof todaySales> }) {
 
 // ---------------------------------------------------------------- 3. today's appointments: simple cards, names only
 function TodayList({ todays, next }: { todays: Appt[]; next?: Appt }) {
-  const { person, byPerson } = useIndex()
-  const { dispatch } = useStore()
+  const { person } = useIndex()
   const sheets = useSheets()
-  const toast = useToast()
   return (
     <section className="block today-list" id="today-list" aria-label="Today's appointments">
       <div className="block-head">
@@ -159,16 +149,12 @@ function TodayList({ todays, next }: { todays: Appt[]; next?: Appt }) {
         {todays.map((a, i) => {
           const p = person.get(a.personId)!
           const fin = a.status === 'completed' || a.status === 'no_show'
-          const lastTroubling = [...(byPerson.get(p.id) ?? [])].reverse().find((x) => x.start < a.start && x.troubling)?.troubling
-          const feelings = a.feelings ?? a.troubling ?? lastTroubling ?? []
           let action: JSX.Element | null = null
-          if (a.status === 'confirmed') action = <>
-            <m.button className="btn btn-quiet btn-sm" whileTap={{ scale: 0.95 }} onClick={() => { dispatch({ type: 'checkIn', apptId: a.id }); toast(`${p.first} ${a.mode === 'online' ? 'has joined' : 'has arrived'}. Start when you're ready.`) }}><UserCheck size={16} aria-hidden /> Check in</m.button>
-            <m.button className="btn btn-quiet btn-sm" whileTap={{ scale: 0.95 }} onClick={() => go(`/session/${a.id}`)}><Play size={16} aria-hidden /> Start</m.button>
-          </>
-          else if (a.status === 'checked_in') action = <m.button className="btn btn-primary btn-sm" whileTap={{ scale: 0.95 }} onClick={() => go(`/session/${a.id}`)}><Play size={16} aria-hidden /> Start</m.button>
-          else if (a.status === 'in_session') action = <m.button className="btn btn-primary btn-sm" whileTap={{ scale: 0.95 }} onClick={() => go(`/session/${a.id}`)}><Play size={16} aria-hidden /> Open</m.button>
-          else if (a.status === 'completed' && !a.remedy && a.service === 'bach') action = <m.button className="btn btn-primary btn-sm" whileTap={{ scale: 0.95 }} onClick={() => sheets.remedy(a.id)}><Droplet size={16} aria-hidden /> Give remedy</m.button>
+          // owner 2026-12-02: the card shows only who, what and the reference; check in, feelings and the video link are one tap away
+          if (a.status === 'confirmed') action = <m.button className="btn btn-quiet btn-sm" whileTap={{ scale: 0.95 }} onClick={() => go(`/session/${a.id}`)} aria-label={`Start ${p.first}'s session`}><Play size={16} aria-hidden /><span className="td-act-t">Start</span></m.button>
+          else if (a.status === 'checked_in') action = <m.button className="btn btn-primary btn-sm" whileTap={{ scale: 0.95 }} onClick={() => go(`/session/${a.id}`)} aria-label={`Start ${p.first}'s session`}><Play size={16} aria-hidden /><span className="td-act-t">Start</span></m.button>
+          else if (a.status === 'in_session') action = <m.button className="btn btn-primary btn-sm" whileTap={{ scale: 0.95 }} onClick={() => go(`/session/${a.id}`)} aria-label={`Open ${p.first}'s live session`}><Play size={16} aria-hidden /><span className="td-act-t">Open</span></m.button>
+          else if (a.status === 'completed' && !a.remedy && a.service === 'bach') action = <m.button className="btn btn-primary btn-sm" whileTap={{ scale: 0.95 }} onClick={() => sheets.remedy(a.id)} aria-label={`Give ${p.first}'s remedy`}><Droplet size={16} aria-hidden /><span className="td-act-t">Remedy</span></m.button>
           const state = a.status === 'checked_in' ? { cls: 'teal', text: a.mode === 'online' ? 'Joined' : 'Arrived' }
             : a.status === 'in_session' ? { cls: 'blue', text: 'In session' }
             : a.status === 'completed' ? { cls: 'done', text: 'Done' }
@@ -177,17 +163,15 @@ function TodayList({ todays, next }: { todays: Appt[]; next?: Appt }) {
           return (
             <m.li key={a.id} className={'td-card' + (fin ? ' is-fin' : '') + (a.status === 'in_session' ? ' is-live' : '')} layout
               initial={{ opacity: 0, y: 14, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 0.12 + i * 0.06, duration: 0.4, ease: EASE }}>
-              <button className="td-card-hit" onClick={() => sheets.session(a.id)}>
-                <Avatar name={p.name} size={46} mood={p.moods.at(-1)?.mood} />
-                <span className="td-card-main">
-                  <span className="td-card-name">{p.name}</span>
-                  <span className="td-card-meta"><TypeBadge service={a.service} kind={a.kind} />{a.mode === 'online' ? <Video size={14} aria-label="Online" /> : <MapPin size={14} aria-label="In person" />}</span>
+              <Avatar name={p.name} size={48} mood={p.moods.at(-1)?.mood} />
+              <div className="td-card-main">
+                <button className="td-card-hit td-card-name" onClick={() => sheets.session(a.id)} aria-label={`${p.name}. Open the appointment`}>{p.name}</button>
+                <span className="td-card-meta">
+                  <TypeBadge service={a.service} kind={a.kind} />
+                  <RefChip p={p} small />
+                  {state && <span className={`state state-${state.cls}`}>{(state.cls === 'done' || state.cls === 'teal') && <Check size={13} strokeWidth={3} aria-hidden />}{state.text}</span>}
                 </span>
-                {state && <span className={`state state-${state.cls}`}>{(state.cls === 'done' || state.cls === 'teal') && <Check size={13} strokeWidth={3} aria-hidden />}{state.text}</span>}
-              </button>
-              {feelings.length > 0 && !fin && <FeelingChips items={feelings} size="sm" />}
-              {fin && a.remedy && <span className="tl-blend"><FlowerStack flowers={a.remedy.flowers} size={24} /><span className="muted small">Remedy given</span></span>}
-              {!fin && a.mode === 'online' && !a.meetingUrl && <button className="form-miss" onClick={() => sheets.session(a.id)}><Link2 size={15} aria-hidden /> Add the video link</button>}
+              </div>
               {action && <div className="td-card-acts">{action}</div>}
             </m.li>
           )
@@ -295,7 +279,10 @@ function EndingSoon({ week, next }: { week: PersonView[]; next: PersonView[] }) 
                   {done
                     ? <span className="end-sent"><Check size={14} strokeWidth={3} aria-hidden /> Reminded</span>
                     : <m.button className="btn btn-sm end-wa" whileTap={{ scale: 0.95 }} onClick={() => remind([v])} aria-label={`WhatsApp reminder to ${v.p.first}`}><MessageCircle size={16} aria-hidden /><span className="end-wa-t">Remind</span></m.button>}
-                  {!v.next && <button className="icon-btn sm" aria-label={`Book ${v.p.first}`} onClick={() => sheets.newAppt({ personId: v.p.id, service: 'bach' })}><CalendarPlus size={15} /></button>}
+                  {/* the same slot in every row, so the buttons line up (owner 2026-12-02) */}
+                  {!v.next
+                    ? <button className="icon-btn sm" aria-label={`Book ${v.p.first}`} onClick={() => sheets.newAppt({ personId: v.p.id, service: 'bach' })}><CalendarPlus size={15} /></button>
+                    : <span className="icon-btn sm end-booked" role="img" aria-label={`${v.p.first} already has a session booked`} title="Session booked"><CalendarCheck size={15} /></span>}
                 </div>
               </m.li>
             )
@@ -303,7 +290,7 @@ function EndingSoon({ week, next }: { week: PersonView[]; next: PersonView[] }) 
         </AnimatePresence>
       </ul>
       {list.length === 0 && <p className="muted small">No one in this group.</p>}
-      <p className="muted small end-foot">The reminder goes from the BeWise WhatsApp number: “Your Bach flower remedy ends in {list[0]?.daysLeft === 1 ? '1 day' : `${list[0]?.daysLeft ?? 10} days`}…”, with a link to reorder or ask for a follow-up.</p>
+      <p className="muted small end-foot">The reminder goes from the BeWise WhatsApp number: “Your Bach flower remedy ends in 10 days…” (with their real number of days), with a link to reorder or ask for a follow-up.</p>
     </section>
   )
 }

@@ -118,6 +118,8 @@ function Conversation({ pid }: { pid: string }) {
         </AnimatePresence>
         <div ref={end} />
       </div>
+      {/* owner 2026-12-02: quick replies and the message box travel together, so the box never covers the replies */}
+      <div className="composer-dock">
       <div className="quick-replies" role="list" aria-label="Quick replies">
         {QUICK.map((qr) => <button key={qr} role="listitem" className="chip" onClick={() => setText(qr)}>{qr.length > 34 ? qr.slice(0, 32) + '…' : qr}</button>)}
       </div>
@@ -126,6 +128,7 @@ function Conversation({ pid }: { pid: string }) {
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); send() } }} />
         <m.button type="submit" className="send" disabled={!text.trim()} whileTap={{ scale: 0.9 }} aria-label="Send"><Send size={18} /></m.button>
       </form>
+      </div>
       {t?.messages.some((x) => x.from === 'client') && <p className="muted small convo-foot">Last message from {p.first} {relative(Math.max(...t.messages.filter((x) => x.from === 'client').map((x) => x.at)), now)}</p>}
     </section>
   )

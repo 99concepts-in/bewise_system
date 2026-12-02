@@ -23,14 +23,22 @@ import type { RemedyStage } from '../data/types'
 
 /** The summary strip at the top of every tab. */
 export function TabSummary({ tab, v, now, title }: { tab: PersonTab; v: PersonView; now: number; title?: string }) {
-  const lines = tabSummary(tab, v, now)
+  // owner 2026-12-02: "very hard to read". One short pointer per row; a "label:" at the start is shown in bold.
+  const rows = tabSummary(tab, v, now)
+    .flatMap((l) => l.split(/(?<=[.!?])\s+(?=[A-Z0-9"“])/))
+    .map((l) => l.trim()).filter(Boolean)
+    .map((l) => { const i = l.indexOf(': '); return i > 0 && i < 28 ? { k: l.slice(0, i), t: l.slice(i + 2) } : { k: '', t: l } })
   return (
-    <section className="tab-sum" aria-label="Summary">
-      <span className="tab-sum-ic" aria-hidden><Sparkles size={16} /></span>
-      <div>
-        <b>{title ?? 'Summary'}</b>
-        {lines.map((l) => <p key={l}>{l}</p>)}
-      </div>
+    <section className="tab-sum tab-sum2" aria-label="Summary">
+      <b className="ts2-head"><Sparkles size={15} aria-hidden /> {title ?? 'Summary'}</b>
+      <ul>
+        {rows.map((r, i) => (
+          <m.li key={i} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ ...softSpring, delay: 0.05 + i * 0.05 }}>
+            <i className={`ts2-dot d${i % 4}`} aria-hidden />
+            <span>{r.k && <b>{r.k}:</b>}{r.k ? ' ' : ''}{r.t}</span>
+          </m.li>
+        ))}
+      </ul>
     </section>
   )
 }
@@ -111,7 +119,7 @@ export function MoodsTab({ v, now }: { v: PersonView; now: number }) {
         <div className="mcal" role="grid" aria-label="Feelings, last 4 weeks">
           {ms.days.slice(0, 7).map((d) => <small key={'h' + d.day} className="mcal-h" aria-hidden>{fmtWeekday(d.day).slice(0, 2)}</small>)}
           {ms.days.map((d, i) => (
-            <m.span key={d.day} role="gridcell" className={'mcal-d' + (d.mood ? '' : ' empty')} aria-label={`${fmtShort(d.day)}: ${d.mood ? MOOD_LABEL[d.mood] : 'no entry'}`}
+            <m.span key={d.day} role="gridcell" className={'mcal-d' + (d.mood ? '' : ' is-blank')} aria-label={`${fmtShort(d.day)}: ${d.mood ? MOOD_LABEL[d.mood] : 'no entry'}`}
               initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...softSpring, delay: 0.01 * i }}>
               {d.mood ? <MoodFace mood={d.mood} size={34} /> : <i />}
               <small>{new Date(d.day).getDate()}</small>
@@ -220,18 +228,45 @@ export function RemedyTab({ v, now, onCreate, createLabel }: { v: PersonView; no
       <section className="card pf-card">
         <h2>All remedies <span className="muted small">{steps.length}</span></h2>
         {steps.length === 0 && <p className="muted small">No remedy yet. The first blend you create shows here.</p>}
-        <ol className="rm-hist">
-          {steps.map((st, i) => (
-            <li key={st.appt.id}>
-              <span className="rh-date"><b>{fmtShort(st.appt.remedy!.givenAt)}</b><small>{st.appt.remedyOnly ? 'between sessions' : typeLabel(st.appt).replace('Bach flower, ', '')}</small>{i === 0 && <em>latest</em>}</span>
-              <span className="rh-body">
-                <span className="chips-wrap tight">{st.flowers.map((f) => <span key={f} className={'tag ' + (st.added.includes(f) ? 'tag-new' : 'tag-sage')}>{st.added.includes(f) && <span className="sr-only">New: </span>}{f}</span>)}</span>
-                {(st.added.length > 0 || st.dropped.length > 0) && <small>{st.added.length ? `Added ${st.added.join(', ')}` : ''}{st.added.length && st.dropped.length ? '. ' : ''}{st.dropped.length ? `Left out ${st.dropped.join(', ')}` : ''}.</small>}
-                {!st.appt.remedyOnly && st.appt.benefits?.length ? <small className="rh-felt">Felt after: {st.appt.benefits.join(', ').toLowerCase()}</small> : null}
-                {st.appt.remedy?.refs?.length ? <details className="rh-refs"><summary><BookOpen size={13} aria-hidden /> References ({st.appt.remedy.refs.length})</summary><ul>{st.appt.remedy.refs.map((r) => <li key={r.flower}><b>{r.flower}</b> {r.text} <em>{r.cite}</em></li>)}</ul></details> : null}
-              </span>
-            </li>
-          ))}
+        {/* owner 2026-12-02: each remedy as a readable card: flowers with pictures, what changed, how they felt, why */}
+        <ol className="rm-hist2">
+          {steps.map((st, i) => {
+            const refs = st.appt.remedy?.refs ?? []
+            return (
+              <m.li key={st.appt.id} className={'rh2' + (i === 0 ? ' is-latest' : '')} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ ...softSpring, delay: Math.min(i, 5) * 0.05 }}>
+                <div className="rh2-top">
+                  <b>{fmtShort(st.appt.remedy!.givenAt)}</b>
+                  <span className="rh2-kind">{st.appt.remedyOnly ? 'Between sessions' : typeLabel(st.appt).replace('Bach flower, ', '').replace(/^./, (c) => c.toUpperCase())}</span>
+                  {i === 0 && <span className="rh2-latest">Latest</span>}
+                  <span className="rh2-count">{st.flowers.length} {st.flowers.length === 1 ? 'flower' : 'flowers'}</span>
+                </div>
+                <ul className="rh2-flowers">
+                  {st.flowers.map((f) => (
+                    <li key={f} className={st.added.includes(f) ? 'is-new' : ''}>
+                      <img src={flowerImg(f)} alt="" width={40} height={40} loading="lazy" />
+                      <span>{f}</span>
+                      {st.added.includes(f) && <em>New</em>}
+                    </li>
+                  ))}
+                </ul>
+                {st.dropped.length > 0 && <p className="rh2-change">Left out: {st.dropped.join(', ')}</p>}
+                {!st.appt.remedyOnly && st.appt.benefits?.length ? <p className="rh2-felt"><Sparkles size={14} aria-hidden /> Felt after: {st.appt.benefits.join(', ').toLowerCase()}</p> : null}
+                {refs.length > 0 && (
+                  <details className="rh2-refs">
+                    <summary><BookOpen size={15} aria-hidden /> Why these flowers <span>{refs.length} {refs.length === 1 ? 'reference' : 'references'}</span></summary>
+                    <ul>
+                      {refs.map((r) => (
+                        <li key={r.flower}>
+                          <img src={flowerImg(r.flower)} alt="" width={36} height={36} loading="lazy" />
+                          <div><b>{r.flower}</b><p>{r.text}</p><cite>{r.cite}</cite></div>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </m.li>
+            )
+          })}
         </ol>
       </section>
     </>

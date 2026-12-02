@@ -6,12 +6,11 @@
  *           and the last sessions as small cards. Details live in their own tabs, one tap away.
  */
 import { m } from 'motion/react'
-import { AlertCircle, ChevronRight, Compass, Droplet, Grid3x3, Heart, Star } from 'lucide-react'
+import { ChevronRight, Compass, Droplet, Grid3x3, Heart, Star } from 'lucide-react'
 import { FeelingChips, FlowerStack } from './art'
 import { MoodFace } from './kit'
 import { TypeBadge } from './bits'
-import { LoShuGrid } from './loshu'
-import { journeyTag, recency, wellnessSummary, feelingWord } from '../lib/journey'
+import { journeyTag, recency, feelingWord } from '../lib/journey'
 import { adherence, type PersonView } from '../lib/derive'
 import { loShu } from '../lib/loshu'
 import { moodStats, MOOD_LABEL, type PersonTab } from '../lib/summaries'
@@ -24,13 +23,19 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 export function OverviewV6({ v, now, open, onOpen }: { v: PersonView; now: number; open: (t: PersonTab) => void; onOpen?: (id: string) => void }) {
   const p = v.p
-  const s = wellnessSummary(v, now)
   const j = journeyTag(v, now)
   const r = recency(v.last?.start, now)
   const ls = loShu(p.dob)
   const ad = adherence(p, now)
   const ms = moodStats(v, now, 14)
-  const feelings = s.emotions.length ? s.emotions.map(cap) : ms.counts.slice(0, 3).map(([mood]) => MOOD_LABEL[mood])
+  // most picked: every troubling emotion noted across sessions (and what they picked when booking), else the journal
+  const tally = new Map<string, number>()
+  for (const a of v.sessions) for (const f of [...(a.troubling ?? []), ...(a.feelings ?? [])]) tally.set(cap(feelingWord(f)), (tally.get(cap(feelingWord(f))) ?? 0) + 1)
+  const top = tally.size ? [...tally.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k]) => k) : ms.counts.slice(0, 3).map(([mood]) => MOOD_LABEL[mood])
+  const routine = !v.blend ? { text: 'No remedy yet', tone: 't-mute' }
+    : !ad || ad.logged === 0 ? { text: 'Not ticking drops in the app', tone: 't-mute' }
+    : ad.last7Missed >= 3 || ad.pct < 0.6 ? { text: 'Not taking the remedy regularly', tone: 't-warn' }
+    : { text: 'Taking the remedy regularly', tone: 't-ok' }
   const done = v.past.filter((a) => a.status === 'completed')
   const today = startOfDay(now)
   const week = Array.from({ length: 7 }, (_, i) => today - (6 - i) * DAY).map((d) => ({ d, mood: p.moods.find((x) => x.day === d)?.mood }))
@@ -38,43 +43,32 @@ export function OverviewV6({ v, now, open, onOpen }: { v: PersonView; now: numbe
   const blend = v.blend?.remedy
   return (
     <div className="ov">
-      {/* 1. the one thing to keep in mind */}
-      <m.section className="ov-focus" {...tile(0)} aria-label="Focus for this session">
-        <small>Focus for the session</small>
-        <p className="ov-focus-line">{s.focus[0]}</p>
-        {s.focus[1] && <p className="ov-focus-2">{s.focus[1]}</p>}
-        {s.flag && <button type="button" className="ov-flag" onClick={() => open('remedy')}><AlertCircle size={15} aria-hidden /> {s.flag}</button>}
+      {/* owner 2026-12-02: just pointers. Remedy routine, most picked emotions, Lo Shu driver, appointments done; each opens its tab */}
+      <m.section className="ov-points" {...tile(0)} aria-label="At a glance">
+        <h2>At a glance</h2>
+        <ul>
+          <li><button type="button" className={`ovp ${routine.tone}`} onClick={() => open('remedy')}>
+            <span className="ovp-ic" aria-hidden><Droplet size={18} /></span>
+            <span className="ovp-main"><small>Remedy</small><b>{routine.text}</b>{blend && <span className="ovp-sub"><FlowerStack flowers={blend.flowers} size={22} max={5} />{v.daysLeft !== undefined && v.daysLeft >= 0 ? `${v.daysLeft} days left` : 'Blend finished'}</span>}</span>
+            <ChevronRight size={18} aria-hidden className="ovp-go" />
+          </button></li>
+          <li><button type="button" className="ovp" onClick={() => open('moods')}>
+            <span className="ovp-ic" aria-hidden><Heart size={18} /></span>
+            <span className="ovp-main"><small>Most picked emotions</small>{top.length ? <FeelingChips items={top} max={3} size="sm" /> : <b>Nothing noted yet</b>}</span>
+            <ChevronRight size={18} aria-hidden className="ovp-go" />
+          </button></li>
+          <li><button type="button" className="ovp" onClick={() => open('loshu')}>
+            <span className="ovp-ic" aria-hidden><Grid3x3 size={18} /></span>
+            <span className="ovp-main"><small>Lo Shu</small>{ls ? <b className="ovp-nums"><span><em>{ls.driver}</em> Driver</span><span><em>{ls.conductor}</em> Conductor</span></b> : <b>No date of birth yet</b>}</span>
+            <ChevronRight size={18} aria-hidden className="ovp-go" />
+          </button></li>
+          <li><button type="button" className="ovp" onClick={() => open('sessions')}>
+            <span className="ovp-ic" aria-hidden><Compass size={18} /></span>
+            <span className="ovp-main"><small>Appointments</small><b><em className="ovp-big">{done.length}</em> done so far</b><span className="ovp-sub">{j && <span className={`journey j-${j.tag.toLowerCase()}`}>{j.tag}</span>}{r ? `Last ${r.label}` : 'First visit'}</span></span>
+            <ChevronRight size={18} aria-hidden className="ovp-go" />
+          </button></li>
+        </ul>
       </m.section>
-
-      {/* 2. four picture tiles */}
-      <div className="ov-grid">
-        <m.button type="button" className="ov-tile t-feel" onClick={() => open('moods')} {...tile(1)}>
-          <span className="ov-t-head"><Heart size={15} aria-hidden /> Feelings<ChevronRight size={15} aria-hidden /></span>
-          {feelings.length ? <FeelingChips items={feelings} max={3} size="sm" /> : <span className="ov-t-empty">Nothing noted yet</span>}
-          <small>{s.emotions.length ? 'From the last sessions' : ms.logged ? 'From the journal' : ''}</small>
-        </m.button>
-        <m.button type="button" className="ov-tile t-rem" onClick={() => open('remedy')} {...tile(2)}>
-          <span className="ov-t-head"><Droplet size={15} aria-hidden /> Remedy<ChevronRight size={15} aria-hidden /></span>
-          {blend ? <>
-            <FlowerStack flowers={blend.flowers} size={30} max={4} />
-            <b className="ov-t-big">{v.daysLeft !== undefined && v.daysLeft >= 0 ? `${v.daysLeft} days left` : 'Finished'}</b>
-            <small>{ad ? `Drops: ${Math.round(ad.pct * 100)}% of days` : 'Drops not logged yet'}</small>
-          </> : <span className="ov-t-empty">No remedy yet</span>}
-        </m.button>
-        <m.button type="button" className="ov-tile t-jour" onClick={() => open('sessions')} {...tile(3)}>
-          <span className="ov-t-head"><Compass size={15} aria-hidden /> Journey<ChevronRight size={15} aria-hidden /></span>
-          <b className="ov-t-big">{done.length} {done.length === 1 ? 'session' : 'sessions'}</b>
-          {j && <span className={`journey j-${j.tag.toLowerCase()}`}>{j.tag}</span>}
-          <small>{r ? <><i className={`ov-dot ${r.tone}`} aria-hidden /> Last {r.label}</> : 'First visit'}{v.avgRating ? <> · <Star size={11} aria-hidden /> {v.avgRating.toFixed(1)}</> : null}</small>
-        </m.button>
-        <m.button type="button" className="ov-tile t-ls" onClick={() => open('loshu')} {...tile(4)}>
-          <span className="ov-t-head"><Grid3x3 size={15} aria-hidden /> Lo Shu<ChevronRight size={15} aria-hidden /></span>
-          {ls ? <>
-            <span aria-hidden><LoShuGrid ls={ls} small /></span>
-            <small>Driver {ls.driver} · Conductor {ls.conductor}</small>
-          </> : <span className="ov-t-empty">No date of birth yet</span>}
-        </m.button>
-      </div>
 
       {/* 3. the week, as faces */}
       {p.moods.length > 0 && (

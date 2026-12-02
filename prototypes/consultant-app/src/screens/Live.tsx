@@ -14,6 +14,7 @@ import { FeelingChips, FlowerStack } from '../ui/art'
 import { feelingTone } from '../ui/tone'
 import { useSheets, typeLabel } from './Sheets'
 import { TypeBadge } from '../ui/bits'
+import { EmoFace } from '../ui/emoface'
 import { BookRefs } from '../ui/knowledge'
 import { useKnowledge } from '../state/knowledge'
 import { bookSuggestions, citeOf } from '../lib/knowledge'
@@ -72,7 +73,7 @@ export default function Live({ id }: { id: string }) {
       <m.section className="card live-sum" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={softSpring}>
         <h2>Before you begin</h2>
         {a.safety && !ended && <p className="safety-note"><ShieldAlert size={18} aria-hidden /><span><b>Safety answer in the intake.</b> Read it before you begin.</span></p>}
-        {a.feelings && <div className="live-feel"><span className="muted small">Chose when booking</span><FeelingChips items={a.feelings} max={6} size="sm" /></div>}
+        {a.feelings && <div className="live-feel"><span className="muted small">Picked when booking</span><FeelingChips items={a.feelings} max={6} size="sm" /></div>}
         {a.note && <blockquote className="quote-note">“{a.note}”<cite>{p.first}'s note when booking</cite></blockquote>}
         {scanning ? (scan ? (
           <ul className="three">
@@ -95,7 +96,7 @@ export default function Live({ id }: { id: string }) {
         <div className="chips-wrap">
           {CONCERNS.map((c) => {
             const before = last?.troubling?.includes(c)
-            return <Chip key={c} tone={feelingTone(c)} active={today.includes(c)} onClick={() => toggle(c)}><i className="feel-dot" aria-hidden />{c}{before && !today.includes(c) ? <span className="chip-hint">last time</span> : null}</Chip>
+            return <Chip key={c} tone={feelingTone(c)} active={today.includes(c)} onClick={() => toggle(c)}><span className="chip-face" aria-hidden><EmoFace word={c} size={24} /></span>{c}{before && !today.includes(c) ? <span className="chip-hint">last time</span> : null}</Chip>
           })}
         </div>
       </section>}

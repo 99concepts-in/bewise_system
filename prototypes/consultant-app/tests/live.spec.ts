@@ -63,7 +63,7 @@ test.describe('@flows live members', () => {
     await expect(page.locator('.tab-sum')).toContainText('Driver 6, conductor 3.')
     // the blend from the database shows on the Remedy tab; demo-only actions are hidden
     await page.getByRole('tab', { name: 'Remedy' }).click()
-    await expect(page.locator('.rm-hist')).toContainText('Mimulus')
+    await expect(page.locator('.rm-hist2')).toContainText('Mimulus')
     await expect(page.locator('.rm-create')).toHaveCount(0)
     await expect(page.getByRole('button', { name: /^Book/ })).toHaveCount(0)
 

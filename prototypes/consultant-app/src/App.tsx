@@ -18,7 +18,6 @@ const Sessions = lazyWithPreload(() => import('./screens/Sessions'))
 const People = lazyWithPreload(() => import('./screens/People'))
 const Profile = lazyWithPreload(() => import('./screens/Profile'))
 const Live = lazyWithPreload(() => import('./screens/Live'))
-const Growth = lazyWithPreload(() => import('./screens/Growth'))
 const Messages = lazyWithPreload(() => import('./screens/Messages'))
 const Dashboard = lazyWithPreload(() => import('./screens/Dashboard'))
 const Finance = lazyWithPreload(() => import('./screens/Finance'))
@@ -27,7 +26,7 @@ const Knowledge = lazyWithPreload(() => import('./screens/Knowledge'))
 const loadFeatures = () => import('./motionFeatures').then((r) => r.default)
 
 function prefetchAll() {
-  const run = () => { loadFeatures(); SheetBody.preload(); [People, Messages, Dashboard, Finance, Marketing, Profile, Live, Sessions, Growth, Knowledge].forEach((c) => c.preload()) }
+  const run = () => { loadFeatures(); SheetBody.preload(); [People, Messages, Dashboard, Finance, Marketing, Profile, Live, Sessions, Knowledge].forEach((c) => c.preload()) }
   const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback
   if (ric) ric(run, { timeout: 1500 }); else setTimeout(run, 300)
 }
@@ -86,7 +85,7 @@ function Shell() {
   else if (top === 'people' && parts[1]) screen = <Profile key={parts[1]} id={parts[1]} tab={q || undefined} />
   else if (top === 'appt' && parts[1]) screen = <Profile key={'a' + parts[1]} apptId={parts[1]} tab={q || undefined} />
   else if (top === 'people') screen = <People initialBucket={(q || undefined) as Bucket | undefined} />
-  else if (top === 'growth') screen = <Growth />
+  else if (top === 'growth') screen = <Dashboard /> // the Growth page moved into the Dashboard (owner 2026-12-02)
   else if (top === 'messages') screen = <Messages pid={parts[1]} />
   else if (top === 'dashboard') screen = <Dashboard />
   else if (top === 'finance') screen = <Finance />

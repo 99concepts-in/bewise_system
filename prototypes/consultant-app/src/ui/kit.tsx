@@ -3,7 +3,7 @@
  * v5 (HUB 2026-11-20): restyled to "Blue Bloom" (D-45); sheets move on the spec's 280 ms soft easing; header carries the official logo.
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Portrait } from './portrait'
+import { Portrait, photoOf } from './portrait'
 import { AnimatePresence, m } from 'motion/react'
 import { Check } from 'lucide-react'
 import type { Mood } from '../data/types'
@@ -67,12 +67,12 @@ export function Avatar({ name, size = 44, mood, layoutId }: { name: string; size
     <m.span
       layoutId={layoutId}
       className="avatar"
-      style={{ width: size, height: size, fontSize: size * 0.36, background: TINTS[hash(name) % TINTS.length], boxShadow: mood ? `0 0 0 2.5px #fff, 0 0 0 5px ${MOOD_COLOR[mood]}` : undefined }}
+      style={{ width: size, height: size, fontSize: size * 0.36, background: TINTS[hash(name) % TINTS.length], boxShadow: undefined, ['--mood' as string]: mood ? MOOD_COLOR[mood] : undefined }} // owner 2026-12-02: no coloured ring around photos
       aria-hidden
       data-initials={initials}
     >
       {/* owner 2026-12-01: a demo picture for every account (illustrated, not a real person) */}
-      <Portrait name={name} size={size} />
+      {(() => { const ph = photoOf(name); return ph ? <img className="avatar-photo" src={ph} alt="" width={size} height={size} loading="lazy" decoding="async" /> : <Portrait name={name} size={size} /> })()}
     </m.span>
   )
 }

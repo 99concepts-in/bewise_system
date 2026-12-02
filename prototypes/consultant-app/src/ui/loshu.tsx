@@ -24,7 +24,7 @@ export function LoShuGrid({ ls, small = false }: { ls: LoShu; small?: boolean })
             const extra = ls.added.filter((x) => x === n).length
             const own = c - extra
             return (
-              <m.div key={n} role="cell" className={'ls-cell' + (c ? ' on' : ' empty') + (c > 1 ? ' many' : '')}
+              <m.div key={n} role="cell" className={'ls-cell' + (c ? ' on' : ' is-empty') + (c > 1 ? ' many' : '')}
                 aria-label={c ? `${n}, ${c} ${c === 1 ? 'time' : 'times'}${extra ? `, ${extra} added` : ''}` : `${n} missing`}
                 initial={small ? false : { opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...softSpring, delay: small ? 0 : 0.04 * (row * 3 + i) }}>
                 {c ? <span className="ls-num">{String(n).repeat(own)}{extra > 0 && <em>{String(n).repeat(extra)}</em>}</span> : <span className="ls-ghost">{n}</span>}

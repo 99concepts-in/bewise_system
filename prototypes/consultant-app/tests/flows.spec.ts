@@ -23,7 +23,7 @@ test.describe('@flows', () => {
   test('Today in the asked order: appointments, requests, missed remedy, remedy ending', async ({ page }) => {
     await fresh(page)
     const order = await page.evaluate(() => [...document.querySelectorAll('.today section[aria-label]')].map((x) => x.getAttribute('aria-label')))
-    expect(order).toEqual(["Today's progress", "Today's appointments", 'Leads', 'Missed their remedy', 'Remedy about to end'])
+    expect(order).toEqual(["Today's progress", 'Today in focus', "Today's appointments", 'Leads', 'Missed their remedy', 'Remedy about to end'])
     await expect(page.locator('.fab')).toHaveCount(0) // owner 2026-11-25: no floating pill on Today
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Jitendra Khimlani')
     await expect(page.locator('.td-card')).toHaveCount(5)
@@ -160,14 +160,16 @@ test.describe('@flows', () => {
     await expect(page.locator('.bubble.b-me').last()).toContainText('see you on Friday')
   })
 
-  test('dashboard: who is taking the remedy, each group opens its clients', async ({ page }) => {
+  test('dashboard: remedy bar graph, one tap to the clients, one clear reminder (owner 2026-12-02)', async ({ page }) => {
     await fresh(page, '/dashboard')
-    await expect(page.locator('.rh-big')).toContainText('people are on a remedy right now')
-    const legend = await page.locator('.stack-legend b').allTextContents()
-    await expect(page.locator('.rh-big b')).toHaveText(String(legend.map(Number).reduce((a, b) => a + b, 0))) // count-up settles
-    // owner 2026-12-01: no repeated lists here; each group opens its client list
+    await expect(page.locator('.rh-big')).toContainText('on a remedy right now')
+    const [regular, missing, silent] = (await page.locator('.rb-n').allTextContents()).map(Number)
+    await expect(page.locator('.rh-big b')).toHaveText(String(regular + missing + silent)) // count-up settles
     await expect(page.getByRole('region', { name: 'Message people personally' })).toHaveCount(0)
-    await page.locator('.rh-links').getByRole('button', { name: /Missing days/ }).click()
+    await page.getByRole('button', { name: /^Send a WhatsApp reminder to the \d+ clients missing days/ }).click()
+    await expect(page.locator('.rb-done')).toBeVisible()
+    expect((await state(page)).mkt.nudges.filter((n: { kind: string }) => n.kind === 'drops')).toHaveLength(missing)
+    await page.getByRole('button', { name: /^Missing days: \d+\. See who/ }).click()
     await expect(page).toHaveURL(/#\/people\?missing/)
   })
 
@@ -239,9 +241,10 @@ test.describe('@flows', () => {
     const s = await state(page)
     const withDob = s.people.find((p: { dob?: string; archived?: boolean }) => p.dob && !p.archived)
     await page.goto('./#/people/' + withDob.id)
-    await page.locator('.ov-tile', { hasText: 'Lo Shu' }).click()
+    await page.locator('.ovp', { hasText: 'Lo Shu' }).click()
     await expect(page.getByRole('heading', { name: 'General reading' })).toBeVisible()
-    await expect(page.locator('.tab-sum')).toContainText(/Driver \d, conductor \d\. \d{4} is a personal year \d/)
+    await expect(page.locator('.tab-sum')).toContainText(/Driver \d, conductor \d\./)
+    await expect(page.locator('.tab-sum')).toContainText(/\d{4} is a personal year \d/)
     await expect(page.getByRole('tab', { name: 'Lo Shu' })).toHaveAttribute('aria-selected', 'true')
     await expect(page.locator('.ls-main .ls-cell')).toHaveCount(9)
     await expect(page.getByRole('heading', { name: /Missing numbers/ })).toBeVisible()
@@ -263,8 +266,8 @@ test.describe('@flows', () => {
     const first = (await state(page)).appts.find((a: { status: string; start: number }) => a.status === 'completed' && a.start < Date.now())
     await page.goto('./#/appt/' + first.id)
     await expect(page.getByRole('region', { name: 'Appointment' })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Focus for this session' })).toBeVisible()
-    await expect(page.locator('.ov-tile')).toHaveCount(4) // feelings, remedy, journey, Lo Shu (owner 2026-12-01: easy to read)
+    await expect(page.getByRole('region', { name: 'At a glance' })).toBeVisible()
+    await expect(page.locator('.ovp')).toHaveCount(4) // remedy, emotions, Lo Shu, appointments (owner 2026-12-02: just pointers)
     for (const t of ['Lo Shu', 'Moods', 'Notes', 'Remedy', 'Sessions', 'About']) {
       await page.getByRole('tab', { name: new RegExp('^' + t) }).click()
       await expect(page.getByRole('tab', { name: new RegExp('^' + t) })).toHaveAttribute('aria-selected', 'true')
@@ -349,7 +352,7 @@ test.describe('@flows', () => {
     await page.goto('./#/')
     const upcoming = page.locator('.td-card:not(.is-fin)')
     const n = await upcoming.count()
-    for (let i = 0; i < n; i++) await expect(upcoming.nth(i).getByRole('button', { name: /Start|Open/ })).toBeVisible()
+    for (let i = 0; i < n; i++) await expect(upcoming.nth(i).locator('.td-card-acts').getByRole('button', { name: /^(Start|Open)/ })).toBeVisible()
   })
   test('knowledge base: add a book, ask it, see references on the remedy, delete it (owner 2026-12-01)', async ({ page }) => {
     await fresh(page, '/knowledge')
