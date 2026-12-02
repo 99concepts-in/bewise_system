@@ -1,5 +1,5 @@
-:HL["/bewise_system/preview/client/_next/static/chunks/08zziy8qzrkuj.css","style"]
+:HL["/bewise_system/preview/client/_next/static/chunks/1k5pa4tdl0nsd.css","style"]
 :HC["/",""]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"stories","h":96,"c":"$Q2"}]]
-0:{"b":"dVZWPFWMNJD070wILNUZy","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"8f2tLRTL0PZId5RqnkZSa","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

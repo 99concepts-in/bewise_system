@@ -58,7 +58,11 @@ function Chat() {
     const v = Number(params.get('v')) || undefined
     if (t && TOPICS.some((x) => x.id === t)) pickTopic(t, m && MOODS.some((x) => x.key === m) ? m : null, v)
   }, [params]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [notes.length, typing])
+  // owner 2026-12-01: always land on the newest message. The composer is fixed over the bottom, so scroll the page to its
+  // very end (the bottom padding keeps the last bubble above the composer), after the new bubble has laid out.
+  const toEnd = (smooth = true) => requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })))
+  const first = useRef(true)
+  useEffect(() => { toEnd(!first.current); first.current = false }, [notes.length, typing]) // eslint-disable-line react-hooks/exhaustive-deps
   const sendQuick = (q: string) => { buzz(8); sendNote({ text: q, topic: 'other' }); reply(q) }
 
   function pickTopic(t: Topic, m: Emotion | null = null, v?: number) {
@@ -80,17 +84,19 @@ function Chat() {
   const lastRead = [...notes].reverse().find((m) => m.from === 'me' && m.readAt)
 
   return (
-    <main className="flex min-h-dvh flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+190px)]">
+    <main className={cx('flex min-h-dvh flex-col px-5', notes.length === 0 || topic === 'feeling' ? 'pb-[calc(env(safe-area-inset-bottom)+190px)]' : 'pb-[calc(env(safe-area-inset-bottom)+120px)]')}>
       <AppHeader back title="Feel heard" />
 
       <section className="mt-1 flex flex-col items-center text-center">
         <span className="relative">
-          <img src={`${BP}/img/jitu-portrait.webp`} alt="" className="size-[84px] rounded-full object-cover object-[50%_30%] ring-4 ring-white shadow-[var(--shadow-card)]" />
+          <img src={`${BP}/img/jitu-avatar.webp`} alt="" className="size-[84px] rounded-full object-cover ring-4 ring-white shadow-[var(--shadow-card)]" />
         </span>
         <h1 className="mt-2 flex items-center gap-1 font-display text-[20px] font-semibold text-ink">Jitendra Khimlani <Verified size={18} /></h1>
         <p className="text-[13px] text-ink-2">Certified Bach Flower Remedy Therapist</p>
         <p className="mt-3 max-w-[320px] rounded-[18px] bg-white/80 px-4 py-2.5 text-[13px] leading-5 text-ink-2 shadow-[var(--shadow-card)]">
-          Share how you feel, anytime. Jitendra Khimlani reads this chat and replies when he can. Until then, our AI listens with you. It never suggests remedies.
+          Share how you feel, anytime. Jitendra Khimlani reads this chat and replies when he can. Until then, our AI listens with you.
+          {/* owner 2026-12-01 */}
+          <span className="mt-1.5 block font-semibold text-navy">🌼 When you tell us how you feel, it helps Jitendra Khimlani pick the best remedies for you.</span>
         </p>
       </section>
 
@@ -132,16 +138,17 @@ function Chat() {
             </motion.div>
           )}
         </AnimatePresence>
-        <div className="no-scrollbar -mx-4 mb-2 flex gap-2 overflow-x-auto px-4" role="group" aria-label="What would you like to send?">
+        {/* owner 2026-12-01: the starter chips only show before the first message */}
+        {notes.length === 0 && <div className="no-scrollbar -mx-4 mb-2 flex gap-2 overflow-x-auto px-4" role="group" aria-label="What would you like to send?">
           {TOPICS.map((t) => (
             <button key={t.id} onClick={() => pickTopic(t.id)} aria-pressed={topic === t.id}
               className={cx('shrink-0 rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors', topic === t.id ? 'bg-navy text-white' : 'bg-white text-navy shadow-[var(--shadow-card)]')}>
               <span aria-hidden>{t.emoji}</span> {t.label}
             </button>
           ))}
-        </div>
+        </div>}
         <form onSubmit={(e) => { e.preventDefault(); send() }} className="flex items-end gap-2 rounded-[28px] bg-white py-2 pl-4 pr-2 shadow-[var(--shadow-float)]">
-          <textarea ref={input} value={text} onChange={(e) => setText(e.target.value.slice(0, 1000))} rows={1} aria-label="Message Jitendra Khimlani"
+          <textarea ref={input} onFocus={() => setTimeout(() => toEnd(), 300)} value={text} onChange={(e) => setText(e.target.value.slice(0, 1000))} rows={1} aria-label="Message Jitendra Khimlani"
             placeholder={TOPICS.find((t) => t.id === topic)?.hint ?? `How are you feeling, ${name}?`} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); send() } }}
             className="max-h-32 min-h-12 flex-1 resize-none bg-transparent py-3 text-[16px] leading-6 outline-none [field-sizing:content] placeholder:text-soft" />
           <motion.button type="submit" aria-label="Send" whileTap={{ scale: 0.85 }} disabled={!text.trim()} animate={{ scale: text.trim() ? 1 : 0.85, opacity: text.trim() ? 1 : 0.5 }}
@@ -164,7 +171,7 @@ function Bubble({ m, showRead }: { m: NoteMsg; showRead: boolean }) {
         <span className="mb-1 flex items-center gap-1.5 px-1 text-[11px] font-semibold text-muted">
           {m.from === 'ai'
             ? <><Sparkles className="size-3.5 text-peri" /> AI listener · for Jitendra Khimlani</>
-            : <><img src={`${BP}/img/jitu-portrait.webp`} alt="" className="size-4 rounded-full object-cover" /> Jitendra Khimlani <Verified size={12} /></>}
+            : <><img src={`${BP}/img/jitu-avatar.webp`} alt="" className="size-4 rounded-full object-cover" /> Jitendra Khimlani <Verified size={12} /></>}
         </span>
       )}
       <div className={cx('rounded-[22px] px-4 py-2.5 text-[15px] leading-[22px]', mine ? 'rounded-br-md bg-navy text-white' : m.from === 'ai' ? 'rounded-bl-md bg-white/85 text-ink ring-1 ring-[#e3e6ef]' : 'rounded-bl-md bg-white text-ink shadow-[var(--shadow-card)]')}>

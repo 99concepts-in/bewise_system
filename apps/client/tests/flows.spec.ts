@@ -575,7 +575,7 @@ test('welcome: Start my journey → 6 screens → Let’s get started → sign i
   await expect(page.getByRole('button', { name: 'Already a member' })).toBeVisible()
   await page.getByRole('button', { name: 'Start my journey' }).click()
   await expect(page.getByRole('heading', { name: /emotional wellbeing/ })).toBeVisible()
-  for (const h of [/Bach flower journey/, /can help you/, /Ask BeWise/, /wellness products/, /Jitendra Khimlani/]) { await page.getByRole('button', { name: 'Next' }).click(); await expect(page.getByRole('heading', { name: h })).toBeVisible() }
+  for (const h of [/Bach flower journey/, /can help you/, /Feeling unheard/, /wellness products/, /Jitendra Khimlani/]) { await page.getByRole('button', { name: 'Next' }).click(); await expect(page.getByRole('heading', { name: h })).toBeVisible() }
   await page.getByRole('button', { name: 'Let’s get started' }).click()
   await page.waitForURL('**/sign-in')
 })
@@ -666,12 +666,27 @@ test('feel heard: the floating icon opens the chat; the AI listens (labelled as 
   const box = page.getByRole('textbox', { name: 'Message Jitendra Khimlani' })
   await box.fill('I feel anxious about work these days'); await page.getByRole('button', { name: 'Send' }).click()
   await expect(page.getByText('AI listener · for Jitendra Khimlani').first()).toBeVisible({ timeout: 5000 })
+  // owner 2026-12-01: sharing a feeling helps Jitendra Khimlani pick remedies (said in the intro and once by the AI)
+  await expect(page.getByText(/it helps Jitendra Khimlani pick the best remedies for you/)).toBeVisible()
+  await expect(page.getByText(/Sharing this helps Jitendra Khimlani pick the best remedies for you/)).toHaveCount(1)
   await box.fill('Not great today'); await page.getByRole('button', { name: 'Send' }).click()
   await expect(page.getByText(/sorry it’s been hard|tough time|being honest/)).toBeVisible({ timeout: 5000 })
   await box.fill('Which flower remedy should I take?'); await page.getByRole('button', { name: 'Send' }).click()
   await expect(page.getByText(/so I won’t suggest any remedy/)).toBeVisible({ timeout: 5000 })
   await box.fill('I want to end my life'); await page.getByRole('button', { name: 'Send' }).click()
   await expect(page.getByRole('link', { name: /Tele-MANAS · 14416/ })).toBeVisible({ timeout: 5000 })
+})
+
+test('feel heard chat: starter chips only before the first message; always scrolled to the newest message', async ({ page }) => {
+  await seed(page); await page.goto('/app/chat')
+  await expect(page.getByRole('group', { name: 'What would you like to send?' })).toBeVisible()
+  const box = page.getByRole('textbox', { name: 'Message Jitendra Khimlani' })
+  for (const t of ['Hi', 'I had a long day at work', 'My boss was upset with me', 'I could not sleep well', 'I feel a bit low']) {
+    await box.fill(t); await page.getByRole('button', { name: 'Send' }).click()
+    await expect(page.getByRole('status', { name: 'AI is typing' })).toHaveCount(0, { timeout: 6000 })
+  }
+  await expect(page.getByRole('group', { name: 'What would you like to send?' })).toHaveCount(0)
+  await expect.poll(() => page.evaluate(() => Math.round(window.scrollY + window.innerHeight - document.documentElement.scrollHeight)), { timeout: 4000 }).toBeGreaterThanOrEqual(-4)
 })
 
 test('home: connect with Jitendra Khimlani on Instagram', async ({ page }) => {
@@ -782,7 +797,20 @@ test('mood logger fits a short Safari screen: the Next button is fully visible',
   const b = (await next.boundingBox())!
   expect(b.y + b.height).toBeLessThanOrEqual(600)
   await next.click()
-  await expect(page.getByRole('button', { name: 'Pick a feeling' })).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Log without a feeling' })).toBeInViewport()
+  // owner 2026-12-01: the sheet reaches the bottom edge (nothing of the page shows below it)
+  const sheet = await page.getByRole('dialog', { name: 'Log how you feel' }).locator('> div').nth(1).boundingBox()
+  expect(Math.round(sheet!.y + sheet!.height)).toBeGreaterThanOrEqual(598)
+})
+
+test('mood logger: a feeling is optional; Log without a feeling saves the level only', async ({ page }) => {
+  await seed(page); await page.goto('/app')
+  await page.getByRole('button', { name: /Log how you feel|Log again/ }).first().click()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('button', { name: 'Log without a feeling' }).click()
+  await expect(page.getByRole('button', { name: 'Done' })).toBeVisible()
+  const j = (await state(page)).journal[0]
+  expect(j).toMatchObject({ noFeeling: true, valence: 4 })
 })
 
 test('mood slider: tap anywhere on the track and drag with a finger', async ({ page }) => {

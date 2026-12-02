@@ -127,7 +127,7 @@ function MoodPrompt({ onLog }: { onLog: (k: 'moment' | 'day') => void }) {
             {recent.valence ? <span className="grid size-14 shrink-0 place-items-center rounded-[18px] bg-[#1f2128]"><MoodShape v={recent.valence - 1} size={48} spin={false} /></span> : <MoodImg mood={recent.emotion} size={48} />}
             <div className="min-w-0 flex-1">
               <p className="text-[12px] font-semibold text-muted">You felt{recent.valence ? ` · ${MOOD_LEVELS[recent.valence - 1].toLowerCase()}` : ''} · {fmtTime(recent.at)}</p>
-              <p className="font-display text-[19px] font-semibold leading-6 text-ink">{[recent.emotion, ...(recent.also ?? [])].map((e) => moodOf(e).label).join(', ')}</p>
+              <p className="font-display text-[19px] font-semibold leading-6 text-ink">{recent.noFeeling && recent.valence ? MOOD_LEVELS[recent.valence - 1] : [recent.emotion, ...(recent.also ?? [])].map((e) => moodOf(e).label).join(', ')}</p>
             </div>
           </div>
           {recent.note && <button onClick={() => openEntry(recent.id)} className="mt-3 block w-full rounded-[16px] bg-peri-50/70 px-3.5 py-2.5 text-left text-[14px] italic leading-5 text-ink-2">“{recent.note}”</button>}
@@ -331,7 +331,7 @@ function InstagramCard() {
       <span className="pointer-events-none absolute -right-10 -top-12 size-36 rounded-full opacity-[0.12]" style={{ background: IG_GRADIENT }} aria-hidden />
       <span className="relative flex items-center gap-3.5">
         <span className="shrink-0 rounded-full p-[3px]" style={{ background: IG_GRADIENT }}>
-          <img src={`${BP}/img/jitu-portrait.webp`} alt="" className="size-[58px] rounded-full object-cover object-[50%_30%] ring-[3px] ring-white" />
+          <img src={`${BP}/img/jitu-avatar.webp`} alt="" className="size-[58px] rounded-full object-cover ring-[3px] ring-white" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-display text-[19px] font-semibold leading-6 text-ink">Connect with me on Instagram</span>

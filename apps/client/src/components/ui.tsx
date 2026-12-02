@@ -174,7 +174,7 @@ export function Sheet({ open, onClose, children, title, tall }: { open: boolean;
           >
             <div onPointerDown={(e) => drag.start(e)} className="-mx-5 -mt-3 mb-1 flex h-8 cursor-grab touch-none items-center justify-center" aria-hidden><span className="h-1.5 w-12 rounded-full bg-sky-200" /></div>
             <button onClick={onClose} aria-label="Close" className="absolute right-3 top-3 z-20 grid size-11 place-items-center rounded-full bg-sky-50 text-navy hover:bg-sky-100"><X className="size-[18px]" /></button>
-            <div className="no-scrollbar max-h-[calc(86dvh-40px)] overflow-y-auto overscroll-contain pb-2">{children}</div>
+            <div className="no-scrollbar -mx-2 max-h-[calc(86dvh-40px)] overflow-y-auto overscroll-contain px-2 pb-2">{children}</div>
           </motion.div>
         </div>
       )}

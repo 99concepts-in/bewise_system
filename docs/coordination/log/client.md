@@ -2,6 +2,53 @@
 
 > Only the CLIENT chat writes this file. **Newest entry at the top.** Format: see `docs/04-COORDINATION-PROTOCOL.md` §4.
 
+## 2026-12-01 · Feel heard chat: sharing feelings helps Jitendra Khimlani choose remedies
+
+- Owner: tell members that sharing how they feel helps Jitendra Khimlani pick the best remedies for them.
+- In the chat intro: "🌼 When you tell us how you feel, it helps Jitendra Khimlani pick the best remedies for you."
+- The AI listener adds "Sharing this helps Jitendra Khimlani pick the best remedies for you." to its reply the first time a member shares a feeling (once per chat, never with a crisis reply). It still never suggests a remedy itself.
+- 97/97 pass.
+
+## 2026-12-01 · Mood logger: a feeling is optional
+
+- Owner: members should be able to log without picking a feeling. On the feelings step the button reads **Log without a feeling** until one is picked (then "Log it").
+- A level-only log is saved with `noFeeling: true` and its valence. The `emotion` is a stand-in from the level (sad…joyful) so day faces and charts still work.
+- The summary and the Home card show the level ("Very pleasant") instead of a feeling name.
+- `moodMix` (the "How you've been feeling" bars) counts only real feelings.
+- Test added. 97/97 pass.
+
+## 2026-12-01 · Welcome "Feeling unheard?", check-in header line, sheet text boxes not clipped
+
+- **Welcome step 4** (was "Ask BeWise"): "Feeling *unheard?* Now you have someone to talk to, anytime. Chat with Jitendra Khimlani. He reads every chat, and our AI listens in between." The preview conversation is a gentle exchange with his photo.
+- **Check-in:** the "For your session…" line sat half under the sticky header. It is now one short line inside the header ("For your session on Sat, 28/11/2026 · 4:30 PM" / "For your upcoming session").
+- **Sheets:** the scroll area clipped the sides of focused text boxes (feedback comment ring cut at left and right). It now has 8 px side room (`-mx-2 px-2`) in every sheet.
+- 96/96 pass.
+
+## 2026-12-01 · Mood logger sheet reaches the bottom edge
+
+- Owner screenshot (iPhone Safari, toolbar collapsed): the mood sheet ended above the bottom and the Home tab bar showed under it.
+- **Cause:** the sheet was `top 5svh + height 95svh`. svh is the smallest viewport, so when Safari's toolbar collapses the visible area is taller than 100svh.
+- **Fix:** the sheet is pinned `bottom-0` with `top: max(safe-area-inset-top, 5svh)` and no fixed height. It always meets the bottom edge, and the flower keeps fitting the space left (ResizeObserver).
+- The short-screen test now also checks that the sheet reaches the bottom. 96/96 pass.
+
+## 2026-12-01 · Feel heard chat: always at the newest message; starter chips only at the start
+
+- **Scroll:** the chat scrolled the end marker to the bottom of the screen, behind the fixed composer, so members had to scroll after every message. The page now scrolls to its very end (two animation frames after layout) on open (instantly), on every new message or reply, while the AI is typing, and when the text box is focused (keyboard). The bottom padding keeps the last bubble above the composer.
+- **Starter chips** (How I feel / Say thank you / Something else) show only before the first message; the mood row still appears when arriving with "How I feel". Bottom padding shrinks once they're gone.
+- **AI listener:** "grateful" is read as a feeling, not a thank-you. Replies never repeat the previous reply or its closing question, and thank-yous have varied replies.
+- Test added (chips gone after the first message; page at the bottom after 5 exchanges). 96/96 pass.
+
+## 2026-12-01 · Jitendra Khimlani's round photos: headroom
+
+- Owner: the crop of Jitendra Khimlani's picture cut his head, and there should be room above it. The source cutout (`jitu-portrait.webp`) starts exactly at the top of his hair, so round crops at 30% clipped it.
+- New `public/img/jitu-avatar.webp` (480×480): the transparent cutout scaled 1.15× on the app's light blue, with about 10% headroom above his hair.
+- Used for every round photo:
+  - the Feel heard icon, the chat header and message label, the note card and note popup, and the Instagram card;
+  - the Book page row (`JituPortrait avatar`);
+  - the review card drawn in `lib/share.ts`.
+- Arch and full-figure photos (Meet card, story end, booking link) keep the original.
+- 95/95 pass.
+
 ## 2026-12-01 · Daily remedy check, simpler mood card, "Feel heard" AI chat, Ask BeWise removed from Home
 
 - **"Did you take your remedy?"** (`components/remedy-check.tsx`), on the first Home open of the day.

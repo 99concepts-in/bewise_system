@@ -27,6 +27,8 @@ export const hueAt = (v: number) => moodColor(v)
 function fits(level: number) {
   return MOODS.filter((m) => (level <= 1 ? !m.pleasant && m.lift <= 2.2 : level === 2 ? !m.pleasant : level === 3 ? m.lift >= 2 && m.lift <= 4.5 : level === 4 ? m.pleasant && m.lift <= 4.5 : m.pleasant))
 }
+/** stand-in feeling for a level-only log (0 very unpleasant … 6 very pleasant) */
+const LEVEL_MOOD: Emotion[] = ['sad', 'sad', 'tired', 'calm', 'calm', 'happy', 'joyful']
 const dayWord = (l: number) => ['A very unpleasant', 'An unpleasant', 'A slightly unpleasant', 'A neutral', 'A slightly pleasant', 'A pleasant', 'A very pleasant'][l]
 
 export function MoodLogger({ open, onClose, kind: kind0 = 'moment', lastDose = false, afterDose = false }: { open: boolean; onClose: () => void; kind?: 'moment' | 'day'; lastDose?: boolean; afterDose?: boolean }) {
@@ -84,10 +86,12 @@ export function MoodLogger({ open, onClose, kind: kind0 = 'moment', lastDose = f
     return t ? MOODS.filter((m) => m.label.toLowerCase().includes(t) || (m.words ?? '').includes(t)) : fits(level)
   }, [q, level])
   const toggle = (k: Emotion) => { buzz(8); setPicks((p) => (p.includes(k) ? p.filter((x) => x !== k) : p.length >= 3 ? [...p.slice(1), k] : [...p, k])) }
+  // owner 2026-12-01: feelings are optional; without one, the level alone is logged (stand-in face from the level)
   const save = () => {
-    if (!picks.length) return
-    logMood(picks[0], new Date(), note, { valence: level + 1, kind, also: picks.slice(1) })
-    logged.current = { mood: picks[0], valence: level + 1 }
+    const none = !picks.length
+    const mood: Emotion = none ? LEVEL_MOOD[level] : picks[0]
+    logMood(mood, new Date(), note, { valence: level + 1, kind, also: picks.slice(1), ...(none ? { noFeeling: true as const } : {}) })
+    logged.current = { mood, valence: level + 1 }
     setCheer(encourage())
     buzz(14); setStep('done')
   }
@@ -101,14 +105,14 @@ export function MoodLogger({ open, onClose, kind: kind0 = 'moment', lastDose = f
     if (logged.current || wasLast.current) askNote({ ...(logged.current ?? {}), lastDose: wasLast.current })
     logged.current = null; wasLast.current = false
   }, [open, askNote])
-  const names = picks.map((p) => moodOf(p).label).join(', ')
+  const names = picks.length ? picks.map((p) => moodOf(p).label).join(', ') : MOOD_LEVELS[level]
 
   return (
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={kind === 'day' ? 'How was your day overall' : 'Log how you feel'}>
           <motion.div className="absolute inset-0 bg-black/50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-          <motion.div className="absolute inset-x-0 top-[5svh] mx-auto flex h-[95svh] max-w-[480px] flex-col overflow-hidden rounded-t-[34px] bg-[#17181d] text-white"
+          <motion.div className="absolute inset-x-0 bottom-0 top-[max(env(safe-area-inset-top),5svh)] mx-auto flex max-w-[480px] flex-col overflow-hidden rounded-t-[34px] bg-[#17181d] text-white"
             initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 260, damping: 30 }}>
             <motion.div className="pointer-events-none absolute inset-0" style={{ background: bg }} aria-hidden />
             <LiveBackdrop v={v} />
@@ -212,8 +216,8 @@ export function MoodLogger({ open, onClose, kind: kind0 = 'moment', lastDose = f
                   <div className="relative px-5 pb-[max(env(safe-area-inset-bottom),14px)] pt-3">
                     {picks.length > 0 && <textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 300))} rows={2} placeholder="Add a note (optional)" aria-label="Add a note"
                       className="mb-2 w-full resize-none rounded-[18px] bg-white/10 p-3 text-[16px] text-white outline-none ring-1 ring-white/10 placeholder:text-white/50 focus:ring-white/40" />}
-                    <motion.button disabled={!picks.length} onClick={save} style={{ background: picks.length ? moodColor(level) : 'rgba(255,255,255,.12)', color: picks.length ? moodInk(level) : undefined }} whileTap={{ scale: 0.98 }}
-                      className="h-14 w-full rounded-full text-[17px] font-semibold text-white ring-1 ring-white/20 disabled:text-white/50">{picks.length ? 'Log it' : 'Pick a feeling'}</motion.button>
+                    <motion.button onClick={save} style={{ background: moodColor(level), color: moodInk(level) }} whileTap={{ scale: 0.98 }}
+                      className="h-14 w-full rounded-full text-[17px] font-semibold ring-1 ring-white/20">{picks.length ? 'Log it' : 'Log without a feeling'}</motion.button>
                   </div>
                 </motion.div>
               )}
@@ -224,7 +228,7 @@ export function MoodLogger({ open, onClose, kind: kind0 = 'moment', lastDose = f
                     <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-white/70">{kind === 'day' ? 'Daily mood' : 'Right now'}</p>
                     <div className="my-4"><MoodShape v={level} size={Math.min(190, Math.max(120, shape - 80))} /></div>
                     <p className="text-[28px] font-semibold leading-8">{names}</p>
-                    <p className="mt-1 text-[17px] text-white/85">{kind === 'day' ? `${dayWord(level)} day` : MOOD_LEVELS[level]}</p>
+                    {(picks.length > 0 || kind === 'day') && <p className="mt-1 text-[17px] text-white/85">{kind === 'day' ? `${dayWord(level)} day` : MOOD_LEVELS[level]}</p>}
                     {note.trim() && <p className="mt-4 max-w-[300px] text-[14px] italic leading-5 text-white/70">“{note.trim()}”</p>}
                   </div>
                   {/* owner 2026-11-24: a random word of encouragement after every log */}

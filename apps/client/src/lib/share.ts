@@ -114,7 +114,7 @@ export async function reviewCard(r: { rating: number; quote: string; name: strin
   const dark = theme === 'midnight'
   const ink = dark ? '#FFFFFF' : '#17214A', soft = dark ? 'rgba(255,255,255,.78)' : '#5B6384'
   const [mark, jitu, rose, mimulus, chicory] = await Promise.all([
-    img(`${BP}/img/${dark ? 'logo-mark-white' : 'logo-mark'}.png`), img(`${BP}/img/jitu-portrait.webp`),
+    img(`${BP}/img/${dark ? 'logo-mark-white' : 'logo-mark'}.png`), img(`${BP}/img/jitu-avatar.webp`),
     img(`${BP}/img/deco/rose.webp`), img(`${BP}/img/deco/mimulus.webp`), img(`${BP}/img/deco/chicory.webp`),
   ])
   const c = document.createElement('canvas'); c.width = W; c.height = H
@@ -195,7 +195,7 @@ export async function reviewCard(r: { rating: number; quote: string; name: strin
   const py = 1420
   ctx.save(); ctx.beginPath(); ctx.arc(170, py + 90, 90, 0, Math.PI * 2); ctx.closePath(); ctx.clip()
   ctx.fillStyle = '#E6EDFF'; ctx.fillRect(80, py, 180, 180)
-  cover(ctx, jitu, 80, py - 10, 180, 220); ctx.restore()
+  cover(ctx, jitu, 80, py, 180, 180); ctx.restore()
   ctx.lineWidth = 8; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(170, py + 90, 90, 0, Math.PI * 2); ctx.stroke()
   ctx.fillStyle = ink; ctx.font = `600 50px ${DISPLAY}`; ctx.fillText('Wellness session with', 300, py + 74)
   ctx.fillText('Jitendra Khimlani', 300, py + 134)

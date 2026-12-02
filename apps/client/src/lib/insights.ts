@@ -77,7 +77,7 @@ export function progressLines(journal: JournalEntry[], since?: string): { mood: 
 
 export function moodMix(journal: JournalEntry[], days = 14) {
   const from = addDays(startOfDay(), -(days - 1))
-  const recent = journal.filter((e) => new Date(e.at) >= from)
+  const recent = journal.filter((e) => new Date(e.at) >= from && !e.noFeeling)
   const c = new Map<Emotion, number>()
   for (const e of recent) c.set(e.emotion, (c.get(e.emotion) ?? 0) + 1)
   const total = recent.length || 1
