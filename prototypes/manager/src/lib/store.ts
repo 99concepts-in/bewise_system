@@ -7,6 +7,7 @@ import { persist, createJSONStorage, type StateStorage } from 'zustand/middlewar
 import { seed, bachId } from './seed'
 import type { Appointment, Client, DomainEvent, Expense, Movement, MovementType, Order, Pronoun, Product, Route, RouteName, Shipment, Stage, StockItem } from './types'
 import { dateKey, firstName, uid } from './format'
+import { SESSION } from './sessions'
 
 type Data = ReturnType<typeof seed>
 export type Toast = { id: string; text: string; tone: 'good' | 'info' | 'bad' }
@@ -30,6 +31,10 @@ interface Actions {
   reset: () => void
 
   toggleCheck: (orderId: string, key: string) => void
+  /** Simple flow (owner 2026-12-02): Start making → Done → deliver or hand over + payment status (editable later). */
+  startMaking: (orderId: string) => void
+  finishMaking: (orderId: string, f: { delivery: Order['delivery']; payment: NonNullable<Order['payment']> }) => void
+  editFulfilment: (orderId: string, f: { delivery: Order['delivery']; payment: NonNullable<Order['payment']> }) => void
   advance: (orderId: string, to: Stage, note?: string) => void
   sendToQc: (orderId: string) => void
   qc: (orderId: string, result: 'pass' | 'redo', note?: string, photo?: string) => void
@@ -63,7 +68,7 @@ interface Actions {
   findClientByPhone: (phone: string) => Client | undefined
   /** crm.createClient() */
   createClient: (input: { name: string; phone: string; city: string; pronoun: Pronoun }) => Client
-  /** Express booking → greet and confirm. BeWise then sends the payment link automatically. */
+  /** Book appointment → greet and confirm. BeWise then sends the payment link automatically. */
   book: (input: { clientId: string; startsAt: number; type: Appointment['type']; mode: Appointment['mode']; greeting: string }) => void
   /** Client paid at the desk instead of using the link BeWise sent */
   paidAtDesk: (apptId: string, method: string) => void
@@ -77,7 +82,7 @@ const safeStorage: StateStorage = {
   removeItem: (k) => { try { localStorage.removeItem(k) } catch { /* storage blocked */ } },
 }
 
-const ROOTS: RouteName[] = ['today', 'orders', 'money', 'me', 'shipments', 'appointments', 'clients', 'products', 'stock', 'production', 'purchases', 'reports', 'notifications']
+const ROOTS: RouteName[] = ['today', 'orders', 'me', 'appointments', 'clients', 'products', 'stock', 'notifications']
 const readHash = (): RouteName => {
   try { const h = location.hash.slice(1) as RouteName; return ROOTS.includes(h) ? h : 'today' } catch { return 'today' }
 }
@@ -129,6 +134,30 @@ export const useStore = create<State>()(persist((set, get) => {
     setQuick: (v) => set({ quickOpen: v }),
     reset: () => { set({ ...seed(), stack: [] }); get().toast('Demo data reset') },
 
+    startMaking: (id) => patchOrder(id, (o) => stamp(o, 'preparing')),
+    finishMaking: (id, f) => {
+      const o = order(id)
+      let stock = get().stock
+      if (o.prep) {   // silent stock use: flower concentrates, alcohol-free base, bottle, label
+        for (const fl of o.prep.flowers) stock = move(stock, bachId(fl.name), mv('remedy_prep_consume', -(fl.drops / 20), o.code, `${fl.drops} drops`))
+        const flowerMl = o.prep.flowers.reduce((a, fl) => a + fl.drops / 20, 0)
+        stock = move(stock, 'rm-glycerine', mv('remedy_prep_consume', -+(o.prep.bottleMl - flowerMl).toFixed(2), o.code, 'Base fill'))
+        stock = move(stock, 'pk-drop30', mv('remedy_prep_consume', -1, o.code))
+        stock = move(stock, 'pk-label', mv('remedy_prep_consume', -1, o.code))
+      }
+      for (const i of o.items) if (i.variantId) stock = move(stock, 'fg-' + i.variantId, mv('sale', -i.qty, o.code), -i.qty)
+      set((st) => ({ stock, bloom: st.bloom + 1 }))
+      patchOrder(id, (x) => {
+        const y = { ...x, delivery: f.delivery, payment: f.payment }
+        return f.delivery === 'studio_pickup' ? stamp(y, 'delivered', 'Handed over') : stamp(y, 'dispatched', 'Sent for delivery')
+      })
+    },
+    editFulfilment: (id, f) => patchOrder(id, (o) => {
+      const y = { ...o, delivery: f.delivery, payment: f.payment }
+      if (o.stage === 'dispatched' && f.delivery === 'studio_pickup') return stamp(y, 'delivered', 'Handed over')
+      if (o.stage === 'delivered' && o.delivery === 'studio_pickup' && f.delivery === 'courier') return stamp(y, 'dispatched', 'Sent for delivery')
+      return y
+    }),
     toggleCheck: (id, key) => patchOrder(id, (o) => ({ ...o, checks: { ...o.checks, [key]: !o.checks[key] } })),
     advance: (id, to, note) => patchOrder(id, (o) => stamp(o, to, note)),
     sendToQc: (id) => {
@@ -292,14 +321,14 @@ export const useStore = create<State>()(persist((set, get) => {
       return client
     },
     book: ({ clientId, startsAt, type, mode, greeting }) => set((s) => {
-      const fee = type === 'First consultation' ? 100000 : 80000   // D-09, remedy included
+      const fee = SESSION[type].fee   // Fresh ₹1,000 / Follow-up ₹800 incl. remedy (D-09); Scanning placeholder
       const n = s.seq.inv + 1
       const invId = uid()
       const apptId = uid()
       const c = s.clients.find((x) => x.id === clientId)!
       return {
         seq: { ...s.seq, inv: n },
-        appointments: [...s.appointments, { id: apptId, clientId, startsAt, minutes: type === 'First consultation' ? 60 : 30, type, mode, status: 'awaiting_payment' as const, invoiceId: invId, greeting }].sort((a, b) => a.startsAt - b.startsAt),
+        appointments: [...s.appointments, { id: apptId, clientId, startsAt, minutes: SESSION[type].minutes, type, mode, status: 'awaiting_payment' as const, invoiceId: invId, greeting }].sort((a, b) => a.startsAt - b.startsAt),
         invoices: [{ id: invId, code: `INV/2026-27/${String(n).padStart(4, '0')}`, clientId, label: type, totalPaise: fee, paidPaise: 0, issuedOn: dateKey(0), dueOn: dateKey(0), reminders: [], payments: [] }, ...s.invoices],
         notes: [{ id: uid(), title: `Payment link sent automatically to ${firstName(c.name)}`, body: `${type} · BeWise will remind ${firstName(c.name)} if it isn't paid`, at: Date.now(), read: false, tone: 'info' as const }, ...s.notes],
         events: [emit('appointment.held', { appointmentId: apptId, clientId }), ...s.events],
@@ -316,7 +345,7 @@ export const useStore = create<State>()(persist((set, get) => {
     readNotes: () => set((s) => ({ notes: s.notes.map((n) => ({ ...n, read: true })) })),
   }
 }, {
-  name: 'bewise-ops-demo-v2',
+  name: 'bewise-ops-demo-v4',
   storage: createJSONStorage(() => safeStorage),
   partialize: (s) => {
     const { stack: _s, toasts: _t, bloom: _b, quickOpen: _q, root: _r, intent: _i, ...rest } = s

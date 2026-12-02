@@ -1,6 +1,7 @@
 /**
- * @screens MG-11 Appointments today · MG-12 Express booking (greet and confirm) · MG-13 Clients (+ add client) · MG-14 Client detail (no notes)
- * Wording matches the consultant app (preview/consultant): Check in → "Checked in"; Express booking → Greet and confirm;
+ * @screens MG-11 Appointments today · MG-12 Book appointment (greet and confirm) · MG-13 Clients (+ add client) · MG-14 Client detail (no notes)
+ * Session types (owner 2026-12-02): Fresh · Follow-up · Scanning.
+ * Wording matches the consultant app (preview/consultant): Check in → "Checked in"; Book appointment → Greet and confirm;
  * Haresh never sends a payment link by hand — BeWise sends it automatically after the greeting.
  */
 import { AnimatePresence, motion } from 'motion/react'
@@ -8,12 +9,13 @@ import { UserPlus, Video, Store, Search, Lock, Phone, Mail, MapPin, MessageCircl
 import { useMemo, useState } from 'react'
 import { useStore, isOpen } from '../lib/store'
 import { STAGE_LABEL, STAGE_TONE } from '../lib/stages'
-import { ago, day, dueLabel, firstName, inr, time } from '../lib/format'
+import { ago, day, firstName, inr, time } from '../lib/format'
 import type { Appointment, Client, Pronoun } from '../lib/types'
+import { SESSION, SESSION_TYPES } from '../lib/sessions'
 import { Button, Chip, Choices, Divided, Empty, Field, Row, Screen, SectionTitle, Segmented, Sheet, Surface, copyText, cx, inputCls, soft, spring, useIntent } from '../ui/kit'
 
-const FEE = { 'First consultation': 100000, 'Follow-up': 80000 } as const // D-09, remedy included
-const MIN = { 'First consultation': 60, 'Follow-up': 30 } as const
+const FEE = (t: Appointment['type']) => SESSION[t].fee
+const MIN = (t: Appointment['type']) => SESSION[t].minutes
 export const STATUS_LABEL: Record<Appointment['status'], string> = { awaiting_payment: 'Awaiting payment', confirmed: 'Confirmed', checked_in: 'Checked in', completed: 'Completed' }
 
 /** Check-in control shared by Today and Appointments — same states as Jitendra Khimlani's Today. */
@@ -39,15 +41,15 @@ export function CheckInControl({ a, big }: { a: Appointment; big?: boolean }) {
 
 export function Appointments() {
   const s = useStore()
-  const [express, setExpress] = useState(false)
+  const [booking, setBooking] = useState(false)
   const [desk, setDesk] = useState<Appointment>()
-  useIntent('express', () => setExpress(true))
-  useIntent('walkin', () => setExpress(true))
+  useIntent('book', () => setBooking(true))
+  useIntent('walkin', () => setBooking(true))
   const now = Date.now()
   const today = s.appointments.filter((a) => new Date(a.startsAt).toDateString() === new Date(now).toDateString() || a.startsAt > now)
   return (
     <Screen title="Appointments" sub={`${s.appointments.length} sessions with Jitendra Khimlani`}
-      actions={<Button kind="primary" className="h-11" icon={<Zap size={18} />} onClick={() => setExpress(true)}>Express booking</Button>}>
+      actions={<Button kind="primary" className="h-11" icon={<Zap size={18} />} onClick={() => setBooking(true)}>Book appointment</Button>}>
       <div className="relative space-y-2.5 pl-5">
         <span className="absolute top-3 bottom-3 left-[5px] w-[2px] rounded-full bg-[var(--line)]" aria-hidden />
         {today.map((a, i) => {
@@ -81,7 +83,7 @@ export function Appointments() {
         })}
       </div>
       <p className="mt-4 px-2 text-[12.5px] text-ink-2">Check-in shows on Jitendra Khimlani's Today as well. To move a session, use his calendar. No refunds — cancellations become a reschedule.</p>
-      <ExpressBookingSheet open={express} onClose={() => setExpress(false)} />
+      <BookAppointmentSheet open={booking} onClose={() => setBooking(false)} />
       <PaidAtDeskSheet a={desk} onClose={() => setDesk(undefined)} />
     </Screen>
   )
@@ -93,7 +95,7 @@ function PaidAtDeskSheet({ a, onClose }: { a?: Appointment; onClose: () => void 
   const c = a ? s.clients.find((x) => x.id === a.clientId) : undefined
   return (
     <Sheet open={!!a} onClose={onClose} title="Paid at the desk"
-      footer={<Button kind="primary" full onClick={() => { s.paidAtDesk(a!.id, method); s.toast(`${inr(FEE[a!.type])} recorded · ${firstName(c!.name)} is confirmed`); onClose() }}>Record {a ? inr(FEE[a.type]) : ''}</Button>}>
+      footer={<Button kind="primary" full onClick={() => { s.paidAtDesk(a!.id, method); s.toast(`${inr(FEE(a!.type))} recorded · ${firstName(c!.name)} is confirmed`); onClose() }}>Record {a ? inr(FEE(a.type)) : ''}</Button>}>
       {a && c && (
         <div className="space-y-4">
           <p className="text-[14.5px] text-ink-2">{c.name} paid in person for the {a.type.toLowerCase()} at {time(a.startsAt)}. The payment link BeWise sent stops working.</p>
@@ -104,7 +106,7 @@ function PaidAtDeskSheet({ a, onClose }: { a?: Appointment; onClose: () => void 
   )
 }
 
-/* ───────── Express booking: person → next free time → greet and confirm ───────── */
+/* ───────── Book appointment: person → type → next free time → greet and confirm ───────── */
 function nextFree(minutes: number, appts: Appointment[], count = 6) {
   const out: number[] = []
   const IST = 5.5 * 3600e3
@@ -129,12 +131,12 @@ const dayLabel = (t: number) => {
 function greetingFor(c: Client, start: number, type: Appointment['type'], mode: Appointment['mode']) {
   return [
     `Namaste ${firstName(c.name)} 🙏`,
-    `This is Haresh from BeWise. Your ${type.toLowerCase()} with Jitendra Khimlani is booked for ${dayLabel(start).toLowerCase()} at ${time(start)}, ${mode === 'online' ? 'online (the video link comes with your reminder)' : 'at the center in Vadodara'}.`,
-    type === 'First consultation' ? 'Before you come, please fill the short intake form so Jitendra Khimlani can understand you better.' : 'Jitendra Khimlani is looking forward to hearing how you have been.',
+    `This is Haresh from BeWise. Your ${SESSION[type].phrase} with Jitendra Khimlani is booked for ${dayLabel(start).toLowerCase()} at ${time(start)}, ${mode === 'online' ? 'online (the video link comes with your reminder)' : 'at the center in Vadodara'}.`,
+    type === 'Fresh' ? 'Before you come, please fill the short intake form so Jitendra Khimlani can understand you better.' : 'Jitendra Khimlani is looking forward to hearing how you have been.',
   ].join('\n\n')
 }
 
-export function ExpressBookingSheet({ open, onClose, clientId: initial }: { open: boolean; onClose: () => void; clientId?: string }) {
+export function BookAppointmentSheet({ open, onClose, clientId: initial }: { open: boolean; onClose: () => void; clientId?: string }) {
   const s = useStore()
   const [cid, setCid] = useState<string | undefined>(initial)
   const [adding, setAdding] = useState(false)
@@ -145,10 +147,10 @@ export function ExpressBookingSheet({ open, onClose, clientId: initial }: { open
   const [stage, setStage] = useState<'pick' | 'confirm' | 'sending' | 'done'>('pick')
   const c = s.clients.find((x) => x.id === cid)
   const returning = !!c && s.appointments.some((a) => a.clientId === c.id && a.status === 'completed')
-  const [typeChoice, setType] = useState<Appointment['type']>('Follow-up')
-  const type: Appointment['type'] = returning ? typeChoice : 'First consultation'
-  const free = useMemo(() => nextFree(MIN[type], s.appointments), [type, s.appointments])
-  const reset = () => { setCid(initial); setAdding(false); setQ(''); setPicked(null); setStage('pick'); setMsg('') }
+  const [typeChoice, setType] = useState<Appointment['type'] | undefined>()
+  const type: Appointment['type'] = typeChoice ?? (returning ? 'Follow-up' : 'Fresh')
+  const free = useMemo(() => nextFree(MIN(type), s.appointments), [type, s.appointments])
+  const reset = () => { setCid(initial); setAdding(false); setQ(''); setPicked(null); setStage('pick'); setMsg(''); setType(undefined) }
   const close = () => { onClose(); setTimeout(reset, 300) }
   const confirm = () => {
     s.book({ clientId: c!.id, startsAt: picked!, type, mode, greeting: msg })
@@ -175,9 +177,8 @@ export function ExpressBookingSheet({ open, onClose, clientId: initial }: { open
   else if (stage === 'pick') body = (
     <div className="space-y-4">
       {!initial && <button onClick={() => { setCid(undefined); setPicked(null) }} className="text-[14px] font-semibold text-accent">Change person</button>}
-      {returning
-        ? <Segmented id="xb-type" value={typeChoice} onChange={setType} options={[{ value: 'Follow-up', label: 'Follow-up ₹800' }, { value: 'First consultation', label: 'First ₹1,000' }]} />
-        : <p className="rounded-2xl bg-sage-soft px-4 py-3 text-[14px] font-semibold text-ink">First consultation, 60 min, ₹1,000 incl. remedy</p>}
+      <Segmented id="xb-type" value={type} onChange={setType} options={SESSION_TYPES.map((t) => ({ value: t, label: t }))} />
+      <p className="px-1 text-[13px] font-medium text-ink-2">{type} · {SESSION[type].minutes} min · {inr(SESSION[type].fee)}{type === 'Scanning' ? '' : ' incl. remedy'}</p>
       <Segmented id="xb-mode" value={mode} onChange={setMode} options={[{ value: 'in_person', label: 'In person' }, { value: 'online', label: 'Online' }]} />
       <h4 className="px-1 text-[15px] font-bold text-ink">Next free times</h4>
       <div className="space-y-2">
@@ -198,7 +199,7 @@ export function ExpressBookingSheet({ open, onClose, clientId: initial }: { open
       <button onClick={() => setStage('pick')} className="flex items-center gap-1 text-[14px] font-semibold text-accent"><ArrowLeft size={15} /> Change time</button>
       <div className="flex items-center gap-3 rounded-[20px] bg-surface p-4 shadow-soft">
         <span className="min-w-0 flex-1"><span className="block text-[15.5px] font-bold text-ink">{c.name}</span><span className="block text-[13px] text-ink-2">{type}, {dayLabel(picked!)} at {time(picked!)}, {mode === 'online' ? 'online' : 'in person'}</span></span>
-        <span className="text-[16px] font-bold text-ink tnum">{inr(FEE[type])}</span>
+        <span className="text-[16px] font-bold text-ink tnum">{inr(FEE(type))}</span>
       </div>
       <Field label="Your greeting on WhatsApp">
         <textarea id="xb-msg" rows={7} className="w-full rounded-[18px] border border-[var(--line)] bg-[var(--wa-bubble)] px-4 py-3 text-[14.5px] leading-relaxed text-[var(--wa-fg)] outline-none focus:ring-4 focus:ring-[var(--accent-soft)]" value={msg} onChange={(e) => setMsg(e.target.value)} />
@@ -234,7 +235,7 @@ export function ExpressBookingSheet({ open, onClose, clientId: initial }: { open
     : stage === 'confirm' && c ? <Button kind="primary" full disabled={msg.trim().length < 5} icon={<MessageCircle size={17} />} onClick={confirm}>Confirm booking and greet {firstName(c.name)}</Button>
     : stage === 'sending' || stage === 'done' ? <Button kind="primary" full onClick={close}>Done</Button> : undefined
   return (
-    <Sheet open={open} onClose={close} title={adding ? 'Add a client' : stage === 'confirm' ? 'Greet and confirm' : c && stage === 'pick' ? `Book ${firstName(c.name)}` : stage === 'pick' ? 'Express booking' : 'Booked'} footer={footer}>
+    <Sheet open={open} onClose={close} title={adding ? 'Add a client' : stage === 'confirm' ? 'Greet and confirm' : c && stage === 'pick' ? `Book ${firstName(c.name)}` : stage === 'pick' ? 'Book appointment' : 'Booked'} footer={footer}>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={(adding ? 'add' : '') + (stage === 'done' ? 'sending' : stage) + (c ? 'c' : '')} initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -14 }} transition={{ duration: 0.16 }}>{body}</motion.div>
       </AnimatePresence>
@@ -308,7 +309,6 @@ export function Clients() {
       <Divided>
         {list.map((c) => {
           const last = s.orders.filter((o) => o.clientId === c.id).sort((a, b) => b.paidAt - a.paidAt)[0]
-          const dueAmt = s.invoices.filter((i) => i.clientId === c.id).reduce((a, i) => a + i.totalPaise - i.paidPaise, 0)
           return (
             <Row key={c.id} onClick={() => s.go({ name: 'client', id: c.id })}>
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-[14px] font-bold text-accent">{c.name.split(' ').map((p) => p[0]).join('')}</span>
@@ -317,7 +317,6 @@ export function Clients() {
                 <span className="block truncate text-[13px] text-ink-2 tnum">{c.city} · {c.phone}</span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1 text-right">
-                {dueAmt > 0 && <Chip tone="gold">{inr(dueAmt)} due</Chip>}
                 <span className="text-[12px] text-ink-3">{last ? `Last order ${ago(last.paidAt)}` : 'No orders yet'}</span>
               </span>
             </Row>
@@ -328,7 +327,7 @@ export function Clients() {
       <Sheet open={add} onClose={() => setAdd(false)} title="Add a client">
         <AddClientForm onOpen={() => setAdd(false)} onDone={(c, b) => { setAdd(false); if (b) setBook(c.id); else s.go({ name: 'client', id: c.id }) }} />
       </Sheet>
-      <ExpressBookingSheet key={book ?? 'none'} open={!!book} clientId={book} onClose={() => setBook(undefined)} />
+      <BookAppointmentSheet key={book ?? 'none'} open={!!book} clientId={book} onClose={() => setBook(undefined)} />
     </Screen>
   )
 }
@@ -338,8 +337,6 @@ export function ClientDetail({ id }: { id: string }) {
   const c = s.clients.find((x) => x.id === id)
   if (!c) return <Screen title="Client"><Empty title="Client not found" body="They may have been removed in a demo reset." /></Screen>
   const orders = s.orders.filter((o) => o.clientId === c.id).sort((a, b) => b.paidAt - a.paidAt)
-  const invoices = s.invoices.filter((i) => i.clientId === c.id)
-  const reminders = invoices.flatMap((i) => i.reminders.map((r) => ({ ...r, code: i.code }))).sort((a, b) => b.at - a.at)
   const copy = (v: string, what: string) => copyText(v, (ok) => s.toast(ok ? `${what} copied` : 'Copy blocked — select the text instead', ok ? 'good' : 'bad'))
   return (
     <Screen title={c.name} sub={`${c.code} · ${c.pronoun === 'they' ? 'they/them' : c.pronoun === 'she' ? 'she/her' : 'he/him'} · client since ${day(c.since)}`}>
@@ -360,22 +357,6 @@ export function ClientDetail({ id }: { id: string }) {
         ))}</Divided>
       ) : <Surface><p className="text-[14px] text-ink-2">No orders yet.</p></Surface>}
 
-      <SectionTitle>Invoices & dues</SectionTitle>
-      {invoices.length ? (
-        <Divided>{invoices.map((i) => (
-          <Row key={i.id} onClick={() => s.go({ name: 'invoice', id: i.id })}>
-            <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold text-ink">{i.label}</span><span className="block text-[13px] text-ink-2 tnum">{i.code}</span></span>
-            {i.paidPaise >= i.totalPaise ? <Chip tone="ok">Paid</Chip> : <Chip tone="gold">{inr(i.totalPaise - i.paidPaise)} · {dueLabel(i.dueOn)}</Chip>}
-          </Row>
-        ))}</Divided>
-      ) : <Surface><p className="text-[14px] text-ink-2">No invoices.</p></Surface>}
-
-      <SectionTitle>Messages sent</SectionTitle>
-      {reminders.length ? (
-        <Divided>{reminders.map((r, k) => (
-          <div key={k} className="flex items-center gap-3 px-4 py-3"><MessageCircle size={16} className="text-ink-3" /><span className="flex-1 text-[14px] text-ink">Payment reminder · {r.code} · {r.channel === 'whatsapp' ? 'WhatsApp' : 'email'}</span><span className="text-[12.5px] text-ink-3">{ago(r.at)}</span></div>
-        ))}</Divided>
-      ) : <Surface><p className="text-[14px] text-ink-2">No messages sent yet.</p></Surface>}
     </Screen>
   )
 }

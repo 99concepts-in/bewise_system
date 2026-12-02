@@ -62,7 +62,6 @@ export function seed() {
   bach.find((b) => b.id === bachId('Rescue Remedy'))!.qty = 3.5
 
   const raw: StockItem[] = [
-    rawItem('rm-brandy', 'RM-BS-001', 'Brandy base', 'Bases & carriers', 'ml', 1850, 500, 2000, 180),
     rawItem('rm-glycerine', 'RM-BS-002', 'Vegetable glycerine (alcohol-free base)', 'Bases & carriers', 'ml', 420, 300, 1000, 90),
     rawItem('rm-lavender', 'RM-EO-001', 'Lavender oil', 'Essential oils', 'ml', 120, 250, 500, 520),
     rawItem('rm-orange', 'RM-EO-002', 'Sweet orange oil', 'Essential oils', 'ml', 380, 200, 500, 310),
@@ -81,7 +80,8 @@ export function seed() {
   const stock = [...fg, ...bach, ...raw, ...pack]
 
   // label text as consultation.getPrepSheet() returns it — every blend is alcohol-free (owner 2026-11-18)
-  const remedy = (blend: string, flowers: [string, number][], who: string) => ({
+  const remedy = (blend: string, flowers: [string, number][], who: string, extra = '') => ({
+    instructions: `Take 4 drops under the tongue or in a little water, 4 times a day, for 3 weeks.${extra ? ' ' + extra : ''}`,
     blend, bottleMl: 30, flowers: flowers.map(([name, drops]) => ({ name, drops })), base: 'alcohol_free' as const,
     dosage: { drops: 4, timesPerDay: 4, weeks: 3 },
     label: `${who.split(' ')[0]} · ${flowers.map(([n]) => n).join(', ')} · 4 drops 4× a day · 30 ml · ALCOHOL-FREE`,
@@ -99,8 +99,8 @@ export function seed() {
   const [p1, p2, p3, p4, p5] = products
   const orders: Order[] = [
     order({ id: 'o42', code: 'BW-00042', clientId: 'c1', kind: 'remedy', stage: 'new', items: [remedyItem('i1')], prep: remedy('Blend v2', [['Mimulus', 2], ['Larch', 2], ['Elm', 2], ['Walnut', 2]], 'Priya') }, 2, 3),
-    order({ id: 'o43', code: 'BW-00043', clientId: 'c8', kind: 'remedy', stage: 'new', delivery: 'studio_pickup', items: [remedyItem('i1')], prep: remedy('Blend v1', [['White Chestnut', 2], ['Olive', 2], ['Impatiens', 2], ['Rescue Remedy', 4]], 'Sneha') }, 1, 5),
-    order({ id: 'o44', code: 'BW-00044', clientId: 'c9', kind: 'combined', stage: 'new', items: [remedyItem('i1'), prod('i2', p1, 0)], prep: remedy('Blend v1', [['Agrimony', 2], ['Gentian', 2], ['Honeysuckle', 2]], 'Arjun') }, 0.5, 22),
+    order({ id: 'o43', code: 'BW-00043', clientId: 'c8', kind: 'remedy', stage: 'new', delivery: 'studio_pickup', items: [remedyItem('i1')], prep: remedy('Blend v1', [['White Chestnut', 2], ['Olive', 2], ['Impatiens', 2], ['Rescue Remedy', 4]], 'Sneha', 'Keep the bottle away from sunlight. Message us when it is half empty.') }, 1, 5),
+    order({ id: 'o44', code: 'BW-00044', clientId: 'c9', kind: 'combined', stage: 'new', items: [remedyItem('i1'), prod('i2', p1, 0)], prep: remedy('Blend v1', [['Agrimony', 2], ['Gentian', 2], ['Honeysuckle', 2]], 'Arjun', 'Have the first drops before sleep tonight.') }, 0.5, 22),
     order({ id: 'o41', code: 'BW-00041', clientId: 'c2', kind: 'store', stage: 'packing', items: [prod('i1', p3, 0), prod('i2', p5, 0), prod('i3', p2, 0)], history: [{ stage: 'new', at: t - 20 * H }, { stage: 'packing', at: t - 2 * H }] }, 20, 6),
     order({ id: 'o40', code: 'BW-00040', clientId: 'c3', kind: 'combined', stage: 'quality_check', items: [remedyItem('i1'), prod('i2', p4, 1)], prep: remedy('Blend v3', [['Cerato', 2], ['Scleranthus', 2], ['Wild Oat', 2], ['Walnut', 2]], 'Ananya'), checks: { cleaned: true, flowers: true, base: true, label: true, sealed: true }, history: [{ stage: 'new', at: t - 26 * H }, { stage: 'preparing', at: t - 4 * H }, { stage: 'quality_check', at: t - 1 * H }] }, 26, 20),
     order({ id: 'o39', code: 'BW-00039', clientId: 'c4', kind: 'remedy', stage: 'preparing', items: [remedyItem('i1')], prep: remedy('Blend v2', [['Red Chestnut', 2], ['Aspen', 2], ['Star of Bethlehem', 2]], 'Kavita'), checks: { cleaned: true }, history: [{ stage: 'new', at: t - 5 * H }, { stage: 'preparing', at: t - 0.6 * H }] }, 5, 1),
@@ -112,6 +112,23 @@ export function seed() {
     shipped(order({ id: 'o33', code: 'BW-00033', clientId: 'c1', kind: 'remedy', stage: 'delivered', items: [remedyItem('i1')], prep: remedy('Blend v1', [['Mimulus', 2], ['Larch', 2], ['Elm', 2]], 'Priya') }, 300, -280), 'Delhivery Surface', 'SR4417712020', 5600, t - 280 * H, ['Picked up', 'In transit', 'Out for delivery', 'Delivered']),
     shipped(order({ id: 'o32', code: 'BW-00032', clientId: 'c3', kind: 'store', stage: 'delivered', items: [prod('i1', p4, 1), prod('i2', p1, 0, 2)] }, 150, -130), 'Ekart', 'EK5520918833', 7200, t - 130 * H, ['Picked up', 'In transit', 'Delivered']),
   ]
+  // Simple flow (owner 2026-12-02): To make → Making → Out for delivery / Done. Map the older demo stages.
+  const simple: Record<string, Pick<Order, 'stage' | 'delivery'> & { pay?: Order['payment'] }> = {
+    o40: { stage: 'preparing', delivery: 'courier' }, o41: { stage: 'preparing', delivery: 'courier' },
+    o38: { stage: 'dispatched', delivery: 'courier', pay: { status: 'paid', method: 'Online' } },
+    o37: { stage: 'delivered', delivery: 'studio_pickup', pay: { status: 'pending' } },
+    o36: { stage: 'dispatched', delivery: 'courier', pay: { status: 'paid', method: 'Online' } },
+    o35: { stage: 'dispatched', delivery: 'courier', pay: { status: 'pending' } },
+    o34: { stage: 'delivered', delivery: 'courier', pay: { status: 'paid', method: 'Online' } },
+    o33: { stage: 'delivered', delivery: 'courier', pay: { status: 'paid', method: 'UPI' } },
+    o32: { stage: 'delivered', delivery: 'studio_pickup', pay: { status: 'paid', method: 'Cash' } },
+  }
+  for (const o of orders) {
+    const m = simple[o.id]
+    if (!m) continue
+    o.stage = m.stage; o.delivery = m.delivery; o.payment = m.pay; o.problem = undefined
+    o.history = [...o.history.filter((h) => ['new', 'preparing', 'dispatched', 'delivered'].includes(h.stage) && h.stage !== m.stage), { stage: m.stage, at: o.history.at(-1)!.at, note: m.delivery === 'studio_pickup' && m.stage === 'delivered' ? 'Handed over' : undefined }]
+  }
   // reservations for paid, undispatched store items
   for (const o of orders) if (['new', 'preparing', 'quality_check', 'packing', 'ready_to_dispatch'].includes(o.stage))
     for (const i of o.items) if (i.variantId) { const s = stock.find((x) => x.id === 'fg-' + i.variantId); if (s) s.reserved += i.qty }
@@ -120,17 +137,18 @@ export function seed() {
     { id: 'a1', clientId: 'c4', startsAt: todayAt(10, 0), minutes: 30, type: 'Follow-up', mode: 'in_person', status: 'completed' },
     { id: 'a2', clientId: 'c1', startsAt: todayAt(11, 0), minutes: 30, type: 'Follow-up', mode: 'in_person', status: 'confirmed' },
     { id: 'a3', clientId: 'c6', startsAt: todayAt(13, 30), minutes: 30, type: 'Follow-up', mode: 'online', status: 'confirmed' },
-    { id: 'a4', clientId: 'c10', startsAt: todayAt(16, 0), minutes: 60, type: 'First consultation', mode: 'in_person', status: 'confirmed' },
-    { id: 'a5', clientId: 'c9', startsAt: todayAt(18, 0), minutes: 60, type: 'First consultation', mode: 'online', status: 'awaiting_payment', invoiceId: 'v6' },
+    { id: 'a6', clientId: 'c7', startsAt: todayAt(14, 30), minutes: 45, type: 'Scanning', mode: 'in_person', status: 'confirmed' },
+    { id: 'a4', clientId: 'c10', startsAt: todayAt(16, 0), minutes: 60, type: 'Fresh', mode: 'in_person', status: 'confirmed' },
+    { id: 'a5', clientId: 'c9', startsAt: todayAt(18, 0), minutes: 60, type: 'Fresh', mode: 'online', status: 'awaiting_payment', invoiceId: 'v6' },
   ]
 
   const invoices: Invoice[] = [
     inv('v1', 'INV/2026-27/0118', 'c7', 'Walk-in follow-up consultation', 80000, 0, dateKey(-6), dateKey(-3), [{ at: t - 50 * H, channel: 'whatsapp' }]),
     inv('v2', 'INV/2026-27/0121', 'c2', 'Bulk order — 6 × Aura Spray 100 ml (corporate gifting)', 389400, 150000, dateKey(-12), dateKey(-2), []),
-    inv('v3', 'INV/2026-27/0124', 'c5', 'First consultation (pay later)', 100000, 0, dateKey(-1), dateKey(0), []),
+    inv('v3', 'INV/2026-27/0124', 'c5', 'Fresh session (pay later)', 100000, 0, dateKey(-1), dateKey(0), []),
     inv('v4', 'INV/2026-27/0126', 'c6', 'Remedy reorder × 2', 120000, 0, dateKey(0), dateKey(5), []),
-    inv('v6', 'INV/2026-27/0127', 'c9', 'First consultation', 100000, 0, dateKey(0), dateKey(0), []),
-    inv('v5', 'INV/2026-27/0109', 'c4', 'Workshop seat — Inner Calm (Sunday)', 250000, 0, dateKey(-25), dateKey(-15), [{ at: t - 240 * H, channel: 'whatsapp' }, { at: t - 100 * H, channel: 'email' }]),
+    inv('v6', 'INV/2026-27/0127', 'c9', 'Fresh session', 100000, 0, dateKey(0), dateKey(0), []),
+    inv('v5', 'INV/2026-27/0109', 'c4', 'Scanning session (pay after session)', 120000, 0, dateKey(-25), dateKey(-15), [{ at: t - 240 * H, channel: 'whatsapp' }, { at: t - 100 * H, channel: 'email' }]),
   ]
   const suppliers: Supplier[] = [
     { id: 's1', name: 'Healing Herbs India (Bach stock)', city: 'Mumbai', phone: '+91 22 4012 7788' },
@@ -162,7 +180,6 @@ export function seed() {
     { id: 'n1', title: 'New remedy to prepare', body: 'Jitendra Khimlani gave Arjun K. a new blend · BW-00044', at: t - 0.5 * H, read: false, tone: 'info', route: { name: 'order', id: 'o44' } },
     { id: 'n2', title: 'Delivery failed', body: 'Riya B. was not reachable in Pune · BW-00035', at: t - 3 * H, read: false, tone: 'bad', route: { name: 'order', id: 'o35' } },
     { id: 'n3', title: 'Lavender oil is running low', body: '120 ml left · reorder level 250 ml', at: t - 5 * H, read: false, tone: 'warn', route: { name: 'stockItem', id: 'rm-lavender' } },
-    { id: 'n4', title: 'Expense approved', body: 'EXP/2026-27/0061 · ₹380 courier', at: t - 20 * H, read: true, tone: 'good' },
   ]
   return { clients, products, stock, orders, appointments, invoices, suppliers, pos, bills, expenses, batches, notes, events: [] as import('./types').DomainEvent[], seq: { order: 44, expense: 64, batch: 9, po: 22, inv: 126, client: 51 } }
 }

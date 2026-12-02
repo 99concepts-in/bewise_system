@@ -10,12 +10,10 @@ import { Bloom, Toasts } from './ui/kit'
 import { Today, Notifications } from './screens/Today'
 import { Orders, Shipments } from './screens/Orders'
 import { OrderDetail } from './screens/OrderDetail'
-import { Money, InvoiceDetail } from './screens/Money'
 import { Appointments, Clients, ClientDetail } from './screens/Desk'
 import { Products, ProductRoute } from './screens/Products'
 import { Stock, StockItemScreen } from './screens/Stock'
-import { Production, BatchDetail, Purchases, ReceivePO } from './screens/Make'
-import { Me, Reports } from './screens/Me'
+import { Me } from './screens/Me'
 import type { Route } from './lib/types'
 
 function View({ r }: { r: Route }) {
@@ -25,8 +23,6 @@ function View({ r }: { r: Route }) {
     case 'orders': return <Orders />
     case 'order': return <OrderDetail id={id} />
     case 'shipments': return <Shipments />
-    case 'money': return <Money />
-    case 'invoice': return <InvoiceDetail id={id} />
     case 'appointments': return <Appointments />
     case 'clients': return <Clients />
     case 'client': return <ClientDetail id={id} />
@@ -34,13 +30,10 @@ function View({ r }: { r: Route }) {
     case 'product': return <ProductRoute id={id} intent={r.intent} />
     case 'stock': return <Stock />
     case 'stockItem': return <StockItemScreen id={id} />
-    case 'production': return <Production />
-    case 'batch': return <BatchDetail id={id} />
-    case 'purchases': return <Purchases />
-    case 'po': return <ReceivePO id={id} />
-    case 'reports': return <Reports />
     case 'notifications': return <Notifications />
     case 'me': return <Me />
+    // Money, Reports, Purchases and Production are not part of the manager account (owner 2026-12-02)
+    default: return <Today />
   }
 }
 

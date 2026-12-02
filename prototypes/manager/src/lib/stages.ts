@@ -1,14 +1,14 @@
 import type { Order, Stage } from './types'
 
 export const STAGE_LABEL: Record<Stage, string> = {
-  new: 'New', preparing: 'Preparing', quality_check: 'Quality check', packing: 'Packing',
-  ready_to_dispatch: 'Ready', dispatched: 'In transit', delivered: 'Delivered',
+  new: 'To make', preparing: 'Making', quality_check: 'Making', packing: 'Making',
+  ready_to_dispatch: 'Making', dispatched: 'Out for delivery', delivered: 'Done',
   failed_delivery: 'Delivery failed', rto: 'Returned', cancelled: 'Cancelled',
 }
 export type Tone = 'neutral' | 'accent' | 'sage' | 'gold' | 'ok' | 'warn' | 'bad'
 export const STAGE_TONE: Record<Stage, Tone> = {
   new: 'accent', preparing: 'gold', quality_check: 'accent', packing: 'sage', ready_to_dispatch: 'ok',
-  dispatched: 'neutral', delivered: 'ok', failed_delivery: 'bad', rto: 'bad', cancelled: 'neutral',
+  dispatched: 'accent', delivered: 'ok', failed_delivery: 'bad', rto: 'bad', cancelled: 'neutral',
 }
 /** the journey an order travels — store orders skip prep & QC */
 export const journey = (o: Pick<Order, 'kind' | 'delivery'>): { key: Stage; label: string }[] => {

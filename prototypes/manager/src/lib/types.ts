@@ -4,6 +4,8 @@
  * Purpose:  Front-end types for the manager prototype. They mirror docs/03-CONTRACTS.md enums so screens port to
  *           src/app/(manager)/ops once the foundation exists. Money = integer paise.
  */
+import type { SessionType } from './sessions'
+
 export type Stage =
   | 'new' | 'preparing' | 'quality_check' | 'packing' | 'ready_to_dispatch'
   | 'dispatched' | 'delivered' | 'failed_delivery' | 'rto' | 'cancelled'
@@ -22,7 +24,9 @@ export interface Order {
   totalPaise: number; paidAt: number; dueAt: number; stage: Stage; delivery: DeliveryMethod
   alcoholFree: boolean
   /** consultation.getPrepSheet() shape (accepted 2026-11-18). All blends are alcohol-free (owner 2026-11-18). */
-  prep?: { blend: string; bottleMl: number; flowers: Flower[]; label: string; dosage: { drops: number; timesPerDay: number; weeks: number }; base: 'alcohol_free' }
+  prep?: { blend: string; bottleMl: number; flowers: Flower[]; label: string; dosage: { drops: number; timesPerDay: number; weeks: number }; base: 'alcohol_free'; instructions: string }
+  /** Marked by Haresh when the order is done (owner 2026-12-02); editable later. */
+  payment?: { status: 'paid' | 'pending'; method?: string }
   remedyOrderId?: string
   checks: Record<string, boolean>
   qc?: { result: 'pass' | 'redo'; note?: string; photo?: string }
@@ -82,7 +86,7 @@ export interface Bill { id: string; party: string; label: string; amountPaise: n
 export interface Expense { id: string; code: string; amountPaise: number; category: string; paidFrom: string; note: string; at: number; status: 'submitted' | 'approved' | 'rejected'; receipt?: string }
 
 export interface Appointment {
-  id: string; clientId: string; startsAt: number; minutes: number; type: 'First consultation' | 'Follow-up'
+  id: string; clientId: string; startsAt: number; minutes: number; type: SessionType
   mode: 'in_person' | 'online'; status: 'awaiting_payment' | 'confirmed' | 'checked_in' | 'completed'
   invoiceId?: string; greeting?: string
 }

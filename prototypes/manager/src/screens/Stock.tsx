@@ -3,12 +3,12 @@
  * Ledger rules: docs/specs/manager/03-STOCK-MOVEMENTS-AND-VALUATION.md — moving weighted average, adjustments need a reason.
  */
 import { AnimatePresence, motion } from 'motion/react'
-import { Search, Minus, Plus, ShoppingCart, FlaskConical, SlidersHorizontal } from 'lucide-react'
+import { Search, Minus, Plus, SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { useStore, available, isLow } from '../lib/store'
 import { day, inr, qty } from '../lib/format'
 import type { MovementType, StockItem, StockKind } from '../lib/types'
-import { Button, Chip, Choices, Divided, Empty, Field, FlowBar, Row, Screen, SectionTitle, Segmented, Sheet, Surface, CountUp, cx, inputCls, spring } from '../ui/kit'
+import { Chip, Choices, Divided, Empty, Field, FlowBar, Row, Screen, SectionTitle, Segmented, Sheet, Surface, CountUp, cx, inputCls, spring } from '../ui/kit'
 
 const MV_LABEL: Record<MovementType, string> = {
   purchase_receipt: 'Received', production_consume: 'Used in batch', production_output: 'Made in batch', sale: 'Dispatched',
@@ -77,7 +77,6 @@ export function StockItemScreen({ id }: { id: string }) {
   const i = s.stock.find((x) => x.id === id)
   const [adj, setAdj] = useState(false)
   if (!i) return <Screen title="Stock item"><Empty title="Not found" body="This stock item doesn't exist." /></Screen>
-  const product = s.products.find((p) => p.variants.some((v) => v.stockId === i.id))
   const kindLabel = { finished_good: 'Finished good', raw_material: 'Raw material', packaging: 'Packaging' }[i.kind]
   return (
     <Screen title={i.name} sub={`${kindLabel} · ${i.code}`}>
@@ -107,15 +106,7 @@ export function StockItemScreen({ id }: { id: string }) {
           ))}
         </AnimatePresence>
       </Divided>
-      <FlowBar
-        label={i.kind === 'finished_good' ? 'Plan a new batch' : 'Order more'}
-        icon={i.kind === 'finished_good' ? <FlaskConical size={19} /> : <ShoppingCart size={19} />}
-        onAction={() => {
-          if (i.kind === 'finished_good' && product) { const v = product.variants.find((x) => x.stockId === i.id)!; const b = s.newBatch(product.id, v.id, i.reorderQty * 2); s.toast('Batch requested'); s.go({ name: 'batch', id: b }) }
-          else { const po = s.createPO(i.id); s.toast(`Purchase order for ${qty(i.reorderQty, i.unit)} sent`); s.go({ name: 'po', id: po }) }
-        }}
-        secondary={<Button onClick={() => setAdj(true)} className="h-[58px] shrink-0" icon={<SlidersHorizontal size={17} />}>Adjust</Button>}
-      />
+      <FlowBar label="Adjust stock" icon={<SlidersHorizontal size={19} />} onAction={() => setAdj(true)} />
       <AdjustSheet i={i} open={adj} onClose={() => setAdj(false)} />
     </Screen>
   )
