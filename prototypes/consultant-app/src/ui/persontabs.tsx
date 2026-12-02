@@ -116,10 +116,10 @@ export function MoodsTab({ v, now }: { v: PersonView; now: number }) {
     <>
       <section className="card pf-card">
         <h2>Last 4 weeks</h2>
-        <div className="mcal" role="grid" aria-label="Feelings, last 4 weeks">
+        <div className="mcal" role="list" aria-label="Feelings, last 4 weeks">
           {ms.days.slice(0, 7).map((d) => <small key={'h' + d.day} className="mcal-h" aria-hidden>{fmtWeekday(d.day).slice(0, 2)}</small>)}
           {ms.days.map((d, i) => (
-            <m.span key={d.day} role="gridcell" className={'mcal-d' + (d.mood ? '' : ' is-blank')} aria-label={`${fmtShort(d.day)}: ${d.mood ? MOOD_LABEL[d.mood] : 'no entry'}`}
+            <m.span key={d.day} role="listitem" className={'mcal-d' + (d.mood ? '' : ' is-blank')} aria-label={`${fmtShort(d.day)}: ${d.mood ? MOOD_LABEL[d.mood] : 'no entry'}`}
               initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...softSpring, delay: 0.01 * i }}>
               {d.mood ? <MoodFace mood={d.mood} size={34} /> : <i />}
               <small>{new Date(d.day).getDate()}</small>

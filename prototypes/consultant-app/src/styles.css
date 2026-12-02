@@ -2067,3 +2067,9 @@ input, textarea, select { font-size: 16px !important; }
 .fu-fixed { display: inline-flex; align-items: center; gap: 8px; margin: 6px 0 0; height: 40px; padding: 0 16px; border-radius: 999px; background: var(--navy); color: #fff; font-weight: 700; font-size: 15px; }
 .fu-fixed small { font-weight: 600; opacity: .8; font-size: 13px; }
 .fu-fixed { justify-self: start; width: fit-content; }
+/* owner 2026-12-02: mood board on the Overview */
+.ovb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.ovb-head h2 { margin: 0; }
+.ovb-top { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--sky-100); display: flex; flex-wrap: wrap; gap: 8px; }
+.ovb-top li { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 5px; border-radius: 999px; background: var(--sky-50); font-size: 13.5px; font-weight: 650; }
+.ovb-top b { color: var(--navy); font-size: 13px; }
