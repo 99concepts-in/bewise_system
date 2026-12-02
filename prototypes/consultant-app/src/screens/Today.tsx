@@ -63,7 +63,7 @@ export default function Today() {
       </AppHeader>
 
       <m.p className="eyebrow" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{fmtDay(now)}</m.p>
-      <m.h1 className="hello" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }}>{greeting(now)}, Jitendra Khimlani</m.h1>
+      <m.h1 className="hello" initial={{ y: 8 }} animate={{ y: 0 }} transition={{ duration: 0.45, ease: EASE }}>{greeting(now)}, Jitendra Khimlani</m.h1>
       <p className="hello-sub">{sub}</p>
 
       {/* 1. progress */}

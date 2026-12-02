@@ -7,7 +7,7 @@
  *           in localStorage. Live: books are stored on the server so every device and the AI use the same library.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { STARTER_BOOKS, type Book } from '../data/books'
+import type { Book } from '../data/books'
 import { buildIndex, type KbIndex } from '../lib/knowledge'
 
 const DB = 'bewise-kb', STORE = 'books', HIDDEN = 'bewise.kb.hidden'
@@ -34,12 +34,15 @@ export function KnowledgeProvider({ children }: { children: ReactNode }) {
   const [added, setAdded] = useState<Book[]>([])
   const [hidden, setHidden] = useState<string[]>(readHidden)
   const [ready, setReady] = useState(false)
+  // the starter books load after the first screen (keeps the first load light)
+  const [STARTER_BOOKS, setStarters] = useState<Book[]>([])
+  useEffect(() => { let alive = true; import('../data/books').then((m) => { if (alive) setStarters(m.STARTER_BOOKS) }).catch(() => {}); return () => { alive = false } }, [])
   useEffect(() => {
     let alive = true
     tx<Book[]>('readonly', (s) => s.getAll() as IDBRequest<Book[]>).then((b) => { if (alive) setAdded(b.sort((x, y) => y.addedAt - x.addedAt)) }).catch(() => {}).finally(() => alive && setReady(true))
     return () => { alive = false }
   }, [])
-  const books = useMemo(() => [...added, ...STARTER_BOOKS.filter((b) => !hidden.includes(b.id))], [added, hidden])
+  const books = useMemo(() => [...added, ...STARTER_BOOKS.filter((b) => !hidden.includes(b.id))], [added, hidden, STARTER_BOOKS])
   const index = useMemo(() => buildIndex(books), [books])
   const add = useCallback(async (b: Book) => {
     setAdded((x) => [b, ...x.filter((y) => y.id !== b.id)])
@@ -49,7 +52,7 @@ export function KnowledgeProvider({ children }: { children: ReactNode }) {
     if (STARTER_BOOKS.some((b) => b.id === id)) { setHidden((h) => { const n = [...new Set([...h, id])]; writeHidden(n); return n }); return }
     setAdded((x) => x.filter((y) => y.id !== id))
     try { await tx('readwrite', (s) => s.delete(id)) } catch { /* ignore */ }
-  }, [])
+  }, [STARTER_BOOKS])
   const restoreStarters = useCallback(() => { setHidden([]); writeHidden([]) }, [])
   const value = useMemo(() => ({ books, index, ready, add, remove, restoreStarters, hiddenStarters: hidden.length }), [books, index, ready, add, remove, restoreStarters, hidden.length])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

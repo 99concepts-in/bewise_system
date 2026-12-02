@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { ChevronRight, Droplet, MessageCircle, MessageSquare, Smile, UserRound } from 'lucide-react'
 import { useIndex, useStore } from '../state/store'
-import { Avatar, MoodFace, Sheet, go, useMedia } from './kit'
+import { Avatar, MoodFace, Sheet, go } from './kit'
 import { AdherenceCard } from './care'
 import { recentActivity, dropsLine, moodLine, type Activity } from '../lib/activity'
 import { waLink } from '../lib/labels'
@@ -23,7 +23,7 @@ const MOODS: Mood[] = ['calm', 'joyful', 'grateful', 'hopeful', 'tired', 'anxiou
 /** owner 2026-12-02: bubbles spread across the whole cloud and pop up anywhere. One bubble per row (two on wide screens),
  *  each at a random place along its row; the anchor trick (left: x%, shifted back by x% of its own width) keeps every
  *  bubble inside the cloud wherever it lands. */
-const ROWS = [3, 19, 35, 51, 67, 83]
+const ROWS = [4, 24, 44, 64, 84] // owner 2026-12-02: only 4-5 at a time, one per row, so they never overlap
 function rand(seed: string) { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967295 }
 
 export function ActivityCloud() {
@@ -33,8 +33,7 @@ export function ActivityCloud() {
   const [live, setLive] = useState<Activity[]>([])
   const [open, setOpen] = useState<Activity | null>(null)
   const still = useReducedMotion()
-  const wideCloud = useMedia('(min-width: 700px)')
-  const COLS = wideCloud ? 2 : 1
+  const COLS = 1
   const SLOTS = ROWS.length * COLS
   const slots = useRef(new Map<string, number>())
   // demo: something new happens every few seconds (live: the notifications feed pushes these)
