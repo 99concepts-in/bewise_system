@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { m } from 'motion/react'
-import { ArrowLeft, Droplet, Lock, MapPin, ShieldAlert, StopCircle, Video, UserRound } from 'lucide-react'
+import { ArrowLeft, Droplet, Lock, MapPin, ShieldAlert, StopCircle, Video, UserRound, CalendarClock } from 'lucide-react'
 import { useIndex, useStore } from '../state/store'
 import { Chip, Empty, Segmented, Sheet, go, softSpring } from '../ui/kit'
 import { AdherenceCard, Suggestions } from '../ui/care'
@@ -20,7 +20,10 @@ import { useKnowledge } from '../state/knowledge'
 import { bookSuggestions, citeOf } from '../lib/knowledge'
 import { personView, scanSummary, sinceLastRemedy, suggestFlowers } from '../lib/derive'
 import { fmtShort, relative } from '../lib/time'
-import { CONCERNS, MIN } from '../data/seed'
+import { CONCERNS, DAY, MIN } from '../data/seed'
+
+/** owner 2026-12-02: the follow-up is always 25 days after the session. */
+const FOLLOW_UP_DAYS = 25
 import { pron } from '../data/types'
 
 export default function Live({ id }: { id: string }) {
@@ -132,7 +135,7 @@ export default function Live({ id }: { id: string }) {
 
 function EndBody({ first, poss, scanning, onEnd, onCancel }: { first: string; poss: string; scanning: boolean; onEnd: (o: 'completed' | 'no_show', weeks: number | undefined, summary?: string) => void; onCancel: () => void }) {
   const [outcome, setOutcome] = useState<'completed' | 'no_show'>('completed')
-  const [weeks, setWeeks] = useState<number | undefined>(4)
+  const weeks = FOLLOW_UP_DAYS / 7
   const [share, setShare] = useState(false)
   const [summary, setSummary] = useState('')
   return (
@@ -141,7 +144,8 @@ function EndBody({ first, poss, scanning, onEnd, onCancel }: { first: string; po
       <Segmented id="outcome" value={outcome} onChange={setOutcome} options={[{ value: 'completed', label: 'Completed' }, { value: 'no_show', label: `${first} didn't come` }]} />
       {outcome === 'completed' && <>
         <div className="field"><span>Follow-up in</span>
-          <div className="chips-wrap tight">{[2, 3, 4, 6].map((w) => <Chip key={w} active={weeks === w} onClick={() => setWeeks(w)}>{w} weeks</Chip>)}<Chip active={weeks === undefined} onClick={() => setWeeks(undefined)}>No follow-up</Chip></div>
+          {/* owner 2026-12-02: one follow-up only, 25 days after the session */}
+          <p className="fu-fixed"><CalendarClock size={16} aria-hidden /> 25 days <small>{fmtShort(Date.now() + FOLLOW_UP_DAYS * DAY)}</small></p>
         </div>
         <label className="toggle-row"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /><span>Share a short summary with {first} <small>Optional. Kind and simple, never your private notes.</small></span></label>
         {share && <textarea className="notes" rows={3} placeholder={`For ${first}: what we talked about and ${poss} next small step…`} value={summary} onChange={(e) => setSummary(e.target.value)} />}

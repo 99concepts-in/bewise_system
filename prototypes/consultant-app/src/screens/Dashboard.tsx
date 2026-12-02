@@ -87,8 +87,10 @@ function RemedyBars({ b }: { b: ReturnType<typeof remedyBoard> }) {
     toast(`WhatsApp reminder sent to ${todo.length} ${todo.length === 1 ? 'client' : 'clients'}`)
   }
   return (
-    <m.section className="card remedy-hero rbars" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={softSpring} aria-label="People taking a remedy">
-      <p className="rh-big"><Droplet size={22} /><b><CountUp to={b.on.length} /></b><span>on a remedy right now</span></p>
+    <section className="block rb-block" aria-label="People taking a remedy">
+    <div className="block-head"><h2><span className="sec-ic c-teal" aria-hidden><Droplet size={16} /></span>Remedy routine</h2></div>
+    <m.div className="card remedy-hero rbars" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={softSpring}>
+      <p className="rh-big"><b><CountUp to={b.on.length} /></b><span>clients on a remedy right now</span></p>
       <ul className="rb-list">
         {rows.map((r, i) => (
           <li key={r.key}>
@@ -103,6 +105,7 @@ function RemedyBars({ b }: { b: ReturnType<typeof remedyBoard> }) {
       {b.missing.length > 0 && (todo.length > 0
         ? <m.button type="button" className="btn btn-primary btn-block rb-cta" onClick={remind} aria-label={`Send a WhatsApp reminder to the ${todo.length} clients missing days`} whileTap={{ scale: 0.97 }}><MessageCircle size={17} aria-hidden /> Remind {todo.length} on WhatsApp</m.button>
         : <p className="rb-done"><Check size={15} strokeWidth={3} aria-hidden /> Everyone missing days was reminded this week</p>)}
-    </m.section>
+    </m.div>
+    </section>
   )
 }

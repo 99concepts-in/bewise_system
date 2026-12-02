@@ -2056,3 +2056,14 @@ input, textarea, select { font-size: 16px !important; }
 .act-more { display: inline-flex; align-items: center; gap: 2px; margin-top: 10px; }
 .act-none { text-align: center; padding: 24px 0; }
 .activity-screen .act-list .rows { margin-top: 8px; }
+/* owner 2026-12-02: "See all" stands on its own, with room before the next section */
+.act-more { display: inline-flex; align-items: center; gap: 4px; margin: 14px 0 4px; height: 40px; padding: 0 16px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--sky-100); text-decoration: none; font-weight: 700; }
+.rb-block { margin-top: 28px; }
+.rbars .rh-big { display: flex; align-items: baseline; gap: 8px; }
+.rbars .rh-big b { font-family: var(--font-display); font-size: 30px; line-height: 1; color: var(--navy); }
+.rbars .rh-big span { font-size: 15px; font-weight: 600; color: var(--ink-2); }
+@media (min-width: 1000px) { .screen.dash > .rb-block { grid-column: auto; } }
+.rbars .rh-big b span, .rh-big b span { font-size: inherit; font-weight: inherit; color: inherit; }
+.fu-fixed { display: inline-flex; align-items: center; gap: 8px; margin: 6px 0 0; height: 40px; padding: 0 16px; border-radius: 999px; background: var(--navy); color: #fff; font-weight: 700; font-size: 15px; }
+.fu-fixed small { font-weight: 600; opacity: .8; font-size: 13px; }
+.fu-fixed { justify-self: start; width: fit-content; }
