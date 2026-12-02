@@ -1974,3 +1974,7 @@ input, textarea, select { font-size: 16px !important; }
 .mcal-d small { font-size: 11px; font-weight: 600; line-height: 1; }
 .chip-face { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-left: -6px; }
 .rh2-flowers em { background: #1F6E68; }
+/* owner 2026-12-02: done = faded, no strike-through */
+.focus-name.done { color: #6B7390; background: rgba(255, 255, 255, .55); box-shadow: inset 0 0 0 1px rgba(214, 220, 236, .6); }
+.focus-name.done span { text-decoration: none; }
+.focus-name.done .avatar { opacity: .5; filter: grayscale(.4); }

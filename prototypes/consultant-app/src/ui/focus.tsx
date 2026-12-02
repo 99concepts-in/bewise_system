@@ -19,7 +19,10 @@ export function TodayFocus({ onSale, onCount }: { onSale?: () => void; onCount?:
   const { s, now } = useStore()
   const { person } = useIndex()
   const today = startOfDay(now)
+  const fin = (st: string) => st === 'completed' || st === 'no_show'
+  // owner 2026-12-02: finished appointments go to the end, faded (not struck through)
   const todays = s.appts.filter((a) => startOfDay(a.start) === today && a.status !== 'awaiting_payment')
+    .sort((x, y) => Number(fin(x.status)) - Number(fin(y.status)))
   const sales = useMemo(() => todaySales(s.appts, s.people, now), [s.appts, s.people, now])
   return (
     <m.section className="focus" aria-label="Today in focus" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }}>
