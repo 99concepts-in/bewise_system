@@ -2,6 +2,10 @@
 
 > Only the MANAGER chat writes this file. **Newest entry at the top.** Format: see `docs/04-COORDINATION-PROTOCOL.md` §4.
 
+## 2026-12-02 — Released to live (owner: "make this changes live")
+**Status:** 🚀 Live — fast-forwarded `main` to `3198620`; the Hostinger workflow deployed it and https://app.bewiseglobal.in/manager/ serves the new build ~80 s later
+(checked: "Start making remedy", "Book appointment", "Scanning" present; "Record payment", "brandy" gone). Still demo data — API wiring (P0) next.
+
 ## 2026-12-02 — Money, Reports, Purchases, Production removed from the manager account (branch claude/new-session-w9u6a1)
 **Status:** Prototype updated · `preview/manager` rebuilt · notice `20261202-manager-to-owner-hub-money-reports-removed.md` filed
 **Done:** deleted Money and Make (production + purchases) screens and Reports; menu is now Today · Orders · + · Appointments · Me (computer: Today, Orders, Appointments, Clients, Products, Stock); Me hub = Appointments, Clients, Products, Stock; + menu = Share booking link, Book appointment, Add client. Clients no longer show dues/invoices/reminders. Today's money section is now only "Not paid yet" orders (Mark paid). Stock item keeps Adjust only. Old hashes fall back to Today. Kept: order payment status and "Paid at desk".
