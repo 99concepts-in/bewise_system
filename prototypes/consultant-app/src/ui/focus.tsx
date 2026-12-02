@@ -6,7 +6,7 @@
  */
 import { useMemo } from 'react'
 import { m } from 'motion/react'
-import { IndianRupee } from 'lucide-react'
+import { Check, IndianRupee } from 'lucide-react'
 import { useIndex, useStore } from '../state/store'
 import { Avatar, CountUp, go } from './kit'
 import { todaySales } from '../data/finance'
@@ -40,7 +40,7 @@ export function TodayFocus({ onSale, onCount }: { onSale?: () => void; onCount?:
           const done = a.status === 'completed' || a.status === 'no_show'
           return (
             <m.li key={a.id} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.15 + i * 0.06, type: 'spring', stiffness: 400, damping: 26 }}>
-              <button type="button" className={'focus-name' + (done ? ' done' : '')} onClick={() => go(`/appt/${a.id}`)}><Avatar name={p.name} size={24} /><span>{p.name}</span></button>
+              <button type="button" className={'focus-name' + (done ? ' done' : '')} onClick={() => go(`/appt/${a.id}`)}><span className="fn-av"><Avatar name={p.name} size={24} />{done && <span className="fn-tick" aria-label="Done"><Check size={10} strokeWidth={3.5} aria-hidden /></span>}</span><span>{p.name}</span></button>
             </m.li>
           )
         })}
