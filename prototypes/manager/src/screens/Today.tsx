@@ -4,15 +4,15 @@
  *   1 today's sessions (check in)  2 remedies to make  3 deliveries  4 payments (send reminder / link)
  * plus a quick "Share booking link" button.
  */
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
 import { Bell, Check, ChevronRight, Leaf, Link2, MessageCircle, Copy, Truck, Store, Video, Package, CalendarPlus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useStore } from '../lib/store'
-import { ago, dateKey, dueLabel, firstName, greeting, inr, longDay, shortName, time, when } from '../lib/format'
-import type { Appointment, Invoice, Order } from '../lib/types'
+import { ago, firstName, greeting, inr, longDay, shortName, time, when } from '../lib/format'
+import type { Appointment, Order } from '../lib/types'
 import { CheckInControl, BookAppointmentSheet } from './Desk'
 import { FulfilSheet } from './OrderDetail'
-import { Chip, Divided, Field, IconButton, Row, Sheet, copyText, cx, inputCls, spring, useDesktop, useIntent } from '../ui/kit'
+import { Divided, Field, IconButton, Row, Sheet, copyText, cx, inputCls, spring, useDesktop, useIntent } from '../ui/kit'
 
 // Same link as the consultant app; the page itself is owned by the CLIENT chat. @decision(D-12) domain pending
 export const BOOKING_LINK = 'https://app.bewiseglobal.in/client/book/jitendra-khimlani'
@@ -134,40 +134,6 @@ function OrderPayRow({ o }: { o: Order }) {
   )
 }
 
-/* ───────── 4 · payments ───────── */
-function PaymentRow({ i }: { i: Invoice }) {
-  const s = useStore()
-  const c = s.clients.find((x) => x.id === i.clientId)!
-  const left = i.totalPaise - i.paidPaise
-  const late = i.dueOn < dateKey(0)
-  const last = i.reminders.at(-1)
-  const justSent = last && Date.now() - last.at < 60_000
-  const actions = (
-    <>
-      <AnimatePresence mode="wait" initial={false}>
-        {justSent ? (
-          <motion.span key="sent" initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={spring} className="inline-flex h-11 items-center gap-1.5 rounded-full bg-ok-soft px-4 text-[14px] font-bold text-ok"><Check size={16} strokeWidth={3} />Sent</motion.span>
-        ) : (
-          <motion.span key="btn" exit={{ scale: 0.85, opacity: 0 }}>
-            <Act icon={<MessageCircle size={15} />} onClick={() => { s.remind(i.id, 'whatsapp'); s.toast(`Reminder sent to ${firstName(c.name)}`) }}>{last ? 'Again' : 'Remind'}</Act>
-          </motion.span>
-        )}
-      </AnimatePresence>
-    </>
-  )
-  return (
-    <Line label={`Open invoice for ${c.name}`} onOpen={() => s.go({ name: 'invoice', id: i.id })} actions={actions}>
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-baseline gap-x-2"><span className="text-[16px] font-semibold text-ink">{shortName(c.name)}</span><span className="text-[16px] font-bold text-ink tnum">{inr(left)}</span></span>
-        <span className="mt-1 flex flex-wrap items-center gap-1.5">
-          <Chip tone={late ? 'bad' : i.paidPaise ? 'gold' : i.dueOn === dateKey(0) ? 'accent' : 'neutral'}>{i.paidPaise ? 'Part-paid · ' : ''}{dueLabel(i.dueOn)}</Chip>
-          <span className="text-[12.5px] text-ink-3">{last ? `reminded ${ago(last.at)}` : 'not reminded yet'}</span>
-        </span>
-      </span>
-    </Line>
-  )
-}
-
 /* ───────── share booking link — one link for every session type (client app ignores ?type) ───────── */
 const SHARE_TEXT = 'Namaste 🙏 You can book a session with Jitendra Khimlani at BeWise here. Choose a time that suits you:'
 export function ShareBookingSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -207,7 +173,6 @@ export function Today() {
   const left = sessions.filter((a) => a.status !== 'completed' && a.status !== 'checked_in').length
   const remedies = s.orders.filter((o) => ['new', 'preparing', 'quality_check', 'packing', 'ready_to_dispatch'].includes(o.stage)).sort((a, b) => a.dueAt - b.dueAt)
   const out = s.orders.filter((o) => o.stage === 'dispatched')
-  const payments = s.invoices.filter((i) => i.paidPaise < i.totalPaise).sort((a, b) => a.dueOn.localeCompare(b.dueOn))
   const unpaidOrders = s.orders.filter((o) => o.payment?.status === 'pending')
   const unread = s.notes.filter((n) => !n.read).length
 
@@ -244,10 +209,8 @@ export function Today() {
         {out.map((o) => <OutRow key={o.id} o={o} />)}
       </Section>
 
-      <Section title="Payments pending" count={payments.length + unpaidOrders.length} done="Everyone has paid"
-        more={payments.length > 0 && <p className="mt-2 px-2 text-[12.5px] text-ink-2">BeWise already sent each session payment link. Remind is a gentle nudge that points to it.</p>}>
+      <Section title="Not paid yet" count={unpaidOrders.length} done="Every order is marked paid">
         {unpaidOrders.map((o) => <OrderPayRow key={o.id} o={o} />)}
-        {payments.map((i) => <PaymentRow key={i.id} i={i} />)}
       </Section>
 
       <ShareBookingSheet open={share} onClose={() => setShare(false)} />

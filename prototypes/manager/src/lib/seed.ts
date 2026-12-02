@@ -180,7 +180,6 @@ export function seed() {
     { id: 'n1', title: 'New remedy to prepare', body: 'Jitendra Khimlani gave Arjun K. a new blend · BW-00044', at: t - 0.5 * H, read: false, tone: 'info', route: { name: 'order', id: 'o44' } },
     { id: 'n2', title: 'Delivery failed', body: 'Riya B. was not reachable in Pune · BW-00035', at: t - 3 * H, read: false, tone: 'bad', route: { name: 'order', id: 'o35' } },
     { id: 'n3', title: 'Lavender oil is running low', body: '120 ml left · reorder level 250 ml', at: t - 5 * H, read: false, tone: 'warn', route: { name: 'stockItem', id: 'rm-lavender' } },
-    { id: 'n4', title: 'Expense approved', body: 'EXP/2026-27/0061 · ₹380 courier', at: t - 20 * H, read: true, tone: 'good' },
   ]
   return { clients, products, stock, orders, appointments, invoices, suppliers, pos, bills, expenses, batches, notes, events: [] as import('./types').DomainEvent[], seq: { order: 44, expense: 64, batch: 9, po: 22, inv: 126, client: 51 } }
 }

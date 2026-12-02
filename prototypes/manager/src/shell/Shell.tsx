@@ -5,8 +5,8 @@
  */
 import { motion } from 'motion/react'
 import {
-  Home, Package, Plus, Wallet, UserRound, CalendarDays, CalendarPlus, Users, Sparkles, Boxes, FlaskConical, ShoppingCart, BarChart3,
-  Receipt, IndianRupee, UserPlus, Bell, Link2,
+  Home, Package, Plus, UserRound, CalendarDays, CalendarPlus, Users, Sparkles, Boxes,
+  UserPlus, Bell, Link2,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useStore } from '../lib/store'
@@ -16,7 +16,7 @@ import { Sheet, cx, spring } from '../ui/kit'
 const TABS: { name: RouteName; label: string; icon: ReactNode }[] = [
   { name: 'today', label: 'Today', icon: <Home size={22} /> },
   { name: 'orders', label: 'Orders', icon: <Package size={22} /> },
-  { name: 'money', label: 'Money', icon: <Wallet size={22} /> },
+  { name: 'appointments', label: 'Appointments', icon: <CalendarDays size={22} /> },
   { name: 'me', label: 'Me', icon: <UserRound size={22} /> },
 ]
 
@@ -25,7 +25,7 @@ export function BottomNav() {
   const setRoot = useStore((s) => s.setRoot)
   const setQuick = useStore((s) => s.setQuick)
   const quickOpen = useStore((s) => s.quickOpen)
-  const meRoots: RouteName[] = ['me', 'shipments', 'appointments', 'clients', 'products', 'stock', 'production', 'purchases', 'reports', 'notifications']
+  const meRoots: RouteName[] = ['me', 'clients', 'products', 'stock', 'notifications']
   const active = meRoots.includes(root) ? 'me' : root
   const tab = (t: (typeof TABS)[number]) => (
     <button key={t.name} onClick={() => setRoot(t.name)} aria-label={t.label} aria-current={active === t.name ? 'page' : undefined}
@@ -53,14 +53,10 @@ export function BottomNav() {
 const SIDE: { name: RouteName; label: string; icon: ReactNode }[] = [
   { name: 'today', label: 'Today', icon: <Home size={19} /> },
   { name: 'orders', label: 'Orders', icon: <Package size={19} /> },
-  { name: 'money', label: 'Money', icon: <Wallet size={19} /> },
   { name: 'appointments', label: 'Appointments', icon: <CalendarDays size={19} /> },
   { name: 'clients', label: 'Clients', icon: <Users size={19} /> },
   { name: 'products', label: 'Products', icon: <Sparkles size={19} /> },
   { name: 'stock', label: 'Stock', icon: <Boxes size={19} /> },
-  { name: 'production', label: 'Production', icon: <FlaskConical size={19} /> },
-  { name: 'purchases', label: 'Purchases', icon: <ShoppingCart size={19} /> },
-  { name: 'reports', label: 'Reports', icon: <BarChart3 size={19} /> },
 ]
 
 export function SideNav() {
@@ -121,18 +117,15 @@ export function QuickActions() {
     { label: 'Share booking link', sub: 'Send on WhatsApp or copy', icon: <Link2 size={20} />, run: () => setRoot('today', 'share') },
     { label: 'Book appointment', sub: 'Fresh, Follow-up or Scanning', icon: <CalendarPlus size={20} />, run: () => setRoot('today', 'book') },
     { label: 'Add client', sub: 'Name, mobile, city', icon: <UserPlus size={20} />, run: () => setRoot('clients', 'add') },
-    { label: 'Record payment', sub: 'Paid at the desk or by bank', icon: <IndianRupee size={20} />, run: () => setRoot('money', 'collect') },
-    { label: 'Add expense', sub: 'Photo of the receipt for approval', icon: <Receipt size={20} />, run: () => setRoot('money', 'expense') },
-    { label: 'New batch', sub: 'Make oils, sprays or salts', icon: <FlaskConical size={20} />, run: () => setRoot('production', 'new') },
   ]
   return (
     <Sheet open={open} onClose={() => setQuick(false)} title="Quick actions">
-      <div className="grid grid-cols-2 gap-3 pb-2">
+      <div className="grid gap-3 pb-2">
         {items.map((it, i) => (
           <motion.button
             key={it.label} onClick={it.run}
             initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: 0.03 * i }} whileTap={{ scale: 0.96 }}
-            className="flex flex-col items-start gap-3 rounded-[24px] bg-surface p-4 text-left shadow-soft"
+            className="flex items-center gap-4 rounded-[24px] bg-surface p-4 text-left shadow-soft"
           >
             <span className="grid size-11 place-items-center rounded-full bg-accent-soft text-accent">{it.icon}</span>
             <span>

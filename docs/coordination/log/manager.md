@@ -2,6 +2,11 @@
 
 > Only the MANAGER chat writes this file. **Newest entry at the top.** Format: see `docs/04-COORDINATION-PROTOCOL.md` §4.
 
+## 2026-12-02 — Money, Reports, Purchases, Production removed from the manager account (branch claude/new-session-w9u6a1)
+**Status:** Prototype updated · `preview/manager` rebuilt · notice `20261202-manager-to-owner-hub-money-reports-removed.md` filed
+**Done:** deleted Money and Make (production + purchases) screens and Reports; menu is now Today · Orders · + · Appointments · Me (computer: Today, Orders, Appointments, Clients, Products, Stock); Me hub = Appointments, Clients, Products, Stock; + menu = Share booking link, Book appointment, Add client. Clients no longer show dues/invoices/reminders. Today's money section is now only "Not paid yet" orders (Mark paid). Stock item keeps Adjust only. Old hashes fall back to Today. Kept: order payment status and "Paid at desk".
+**Needs:** OWNER confirm who handles purchases/production/money; HUB update D-11/D-33 and manager API permissions.
+
 ## 2026-12-02 — Owner simplification: simple remedy flow, Book appointment, Fresh / Follow-up / Scanning (branch claude/new-session-w9u6a1)
 **Status:** Prototype updated · `preview/manager` rebuilt · notice `20261202-manager-to-all-session-types-simple-remedy.md` filed
 **Done:** merged main. Order screen is now: **Start making remedy** → remedy (flowers + drops, 30 ml, alcohol-free) + products + instructions from Jitendra Khimlani + label text → **Done** → **Deliver / Hand over** + payment **Paid (Cash/UPI/Card/Online) / Not paid yet**, editable later (Edit on the order; "Mark paid" on Today). Removed from the UI: quality check, checklists, pick & pack, parcel weight, Shiprocket courier booking, problems/replacement panel, Shipments menu, journey rail. Stages shown: To make · Making · Out for delivery · Done/Handed over. "Express booking" → **Book appointment** with **Fresh / Follow-up / Scanning** (Scanning ₹1,200 / 45 min placeholder, same as consultant app). Share booking link: one link + one message, no Workshop. Brandy removed from app, seed stock and specs. Events unchanged (stage_changed with remedyOrderId, shipment.delivered).

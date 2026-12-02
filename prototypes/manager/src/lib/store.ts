@@ -82,7 +82,7 @@ const safeStorage: StateStorage = {
   removeItem: (k) => { try { localStorage.removeItem(k) } catch { /* storage blocked */ } },
 }
 
-const ROOTS: RouteName[] = ['today', 'orders', 'money', 'me', 'shipments', 'appointments', 'clients', 'products', 'stock', 'production', 'purchases', 'reports', 'notifications']
+const ROOTS: RouteName[] = ['today', 'orders', 'me', 'appointments', 'clients', 'products', 'stock', 'notifications']
 const readHash = (): RouteName => {
   try { const h = location.hash.slice(1) as RouteName; return ROOTS.includes(h) ? h : 'today' } catch { return 'today' }
 }
@@ -345,7 +345,7 @@ export const useStore = create<State>()(persist((set, get) => {
     readNotes: () => set((s) => ({ notes: s.notes.map((n) => ({ ...n, read: true })) })),
   }
 }, {
-  name: 'bewise-ops-demo-v3',
+  name: 'bewise-ops-demo-v4',
   storage: createJSONStorage(() => safeStorage),
   partialize: (s) => {
     const { stack: _s, toasts: _t, bloom: _b, quickOpen: _q, root: _r, intent: _i, ...rest } = s

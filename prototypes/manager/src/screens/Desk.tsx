@@ -9,7 +9,7 @@ import { UserPlus, Video, Store, Search, Lock, Phone, Mail, MapPin, MessageCircl
 import { useMemo, useState } from 'react'
 import { useStore, isOpen } from '../lib/store'
 import { STAGE_LABEL, STAGE_TONE } from '../lib/stages'
-import { ago, day, dueLabel, firstName, inr, time } from '../lib/format'
+import { ago, day, firstName, inr, time } from '../lib/format'
 import type { Appointment, Client, Pronoun } from '../lib/types'
 import { SESSION, SESSION_TYPES } from '../lib/sessions'
 import { Button, Chip, Choices, Divided, Empty, Field, Row, Screen, SectionTitle, Segmented, Sheet, Surface, copyText, cx, inputCls, soft, spring, useIntent } from '../ui/kit'
@@ -309,7 +309,6 @@ export function Clients() {
       <Divided>
         {list.map((c) => {
           const last = s.orders.filter((o) => o.clientId === c.id).sort((a, b) => b.paidAt - a.paidAt)[0]
-          const dueAmt = s.invoices.filter((i) => i.clientId === c.id).reduce((a, i) => a + i.totalPaise - i.paidPaise, 0)
           return (
             <Row key={c.id} onClick={() => s.go({ name: 'client', id: c.id })}>
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-[14px] font-bold text-accent">{c.name.split(' ').map((p) => p[0]).join('')}</span>
@@ -318,7 +317,6 @@ export function Clients() {
                 <span className="block truncate text-[13px] text-ink-2 tnum">{c.city} · {c.phone}</span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1 text-right">
-                {dueAmt > 0 && <Chip tone="gold">{inr(dueAmt)} due</Chip>}
                 <span className="text-[12px] text-ink-3">{last ? `Last order ${ago(last.paidAt)}` : 'No orders yet'}</span>
               </span>
             </Row>
@@ -339,8 +337,6 @@ export function ClientDetail({ id }: { id: string }) {
   const c = s.clients.find((x) => x.id === id)
   if (!c) return <Screen title="Client"><Empty title="Client not found" body="They may have been removed in a demo reset." /></Screen>
   const orders = s.orders.filter((o) => o.clientId === c.id).sort((a, b) => b.paidAt - a.paidAt)
-  const invoices = s.invoices.filter((i) => i.clientId === c.id)
-  const reminders = invoices.flatMap((i) => i.reminders.map((r) => ({ ...r, code: i.code }))).sort((a, b) => b.at - a.at)
   const copy = (v: string, what: string) => copyText(v, (ok) => s.toast(ok ? `${what} copied` : 'Copy blocked — select the text instead', ok ? 'good' : 'bad'))
   return (
     <Screen title={c.name} sub={`${c.code} · ${c.pronoun === 'they' ? 'they/them' : c.pronoun === 'she' ? 'she/her' : 'he/him'} · client since ${day(c.since)}`}>
@@ -361,22 +357,6 @@ export function ClientDetail({ id }: { id: string }) {
         ))}</Divided>
       ) : <Surface><p className="text-[14px] text-ink-2">No orders yet.</p></Surface>}
 
-      <SectionTitle>Invoices & dues</SectionTitle>
-      {invoices.length ? (
-        <Divided>{invoices.map((i) => (
-          <Row key={i.id} onClick={() => s.go({ name: 'invoice', id: i.id })}>
-            <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold text-ink">{i.label}</span><span className="block text-[13px] text-ink-2 tnum">{i.code}</span></span>
-            {i.paidPaise >= i.totalPaise ? <Chip tone="ok">Paid</Chip> : <Chip tone="gold">{inr(i.totalPaise - i.paidPaise)} · {dueLabel(i.dueOn)}</Chip>}
-          </Row>
-        ))}</Divided>
-      ) : <Surface><p className="text-[14px] text-ink-2">No invoices.</p></Surface>}
-
-      <SectionTitle>Messages sent</SectionTitle>
-      {reminders.length ? (
-        <Divided>{reminders.map((r, k) => (
-          <div key={k} className="flex items-center gap-3 px-4 py-3"><MessageCircle size={16} className="text-ink-3" /><span className="flex-1 text-[14px] text-ink">Payment reminder · {r.code} · {r.channel === 'whatsapp' ? 'WhatsApp' : 'email'}</span><span className="text-[12.5px] text-ink-3">{ago(r.at)}</span></div>
-        ))}</Divided>
-      ) : <Surface><p className="text-[14px] text-ink-2">No messages sent yet.</p></Surface>}
     </Screen>
   )
 }
