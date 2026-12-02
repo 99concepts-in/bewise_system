@@ -28,16 +28,18 @@
       .boot h1{font-family:Fraunces,Georgia,serif;font-size:32px;font-weight:650;line-height:38px;margin:26px 0 34px}
       .boot i{display:block;border-radius:24px;background:#fff;box-shadow:0 6px 20px rgba(23,33,74,.06);margin-bottom:12px}
       .boot i.a{height:112px;border-radius:32px;background:#243D91}.boot i.b{height:150px}
+      @media (max-width:360px){.boot h1{font-size:27px;line-height:32px}}
       @media (min-width:960px){.boot{margin-left:max(280px,calc(50% - 260px));max-width:760px;padding-top:24px}}
     </style>
-    <script type="module" crossorigin src="./assets/index-Bwxq42SL.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-D9u_bby9.css">
+    <script type="module" crossorigin src="./assets/index-DD4TFjv9.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CpslauOa.css">
   </head>
   <body>
     <div id="root">
       <div class="boot" aria-busy="true">
         <div class="boot-top"><img src="./brand/bewise-logo-horizontal.svg" width="80" height="28" alt="BeWise" /></div>
-        <h1>Namaste, Jitendra Khimlani</h1>
+        <h1 id="boot-hi">Namaste, Jitendra Khimlani</h1>
+        <script>/* the same greeting the app shows, so the first paint already is the final heading */(function(){var h=new Date().getHours(),e=document.getElementById('boot-hi');if(e)e.textContent=(h<12?'Good morning':h<17?'Good afternoon':'Good evening')+', Jitendra Khimlani'})()</script>
         <i class="a"></i><i class="b"></i><i class="b"></i>
       </div>
     </div>

@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
-import { ChevronRight, Droplet, MessageCircle, MessageSquare, Smile, UserRound } from 'lucide-react'
+import { ChevronRight, Droplet, MessageCircle, MessageSquare, Smile, UserRound, Sparkles } from 'lucide-react'
 import { useIndex, useStore } from '../state/store'
 import { Avatar, MoodFace, Sheet, go } from './kit'
 import { AdherenceCard } from './care'
@@ -80,7 +80,7 @@ export function ActivityCloud() {
   }, [shown, SLOTS, COLS])
   return (
     <section className="block" aria-label="What clients are doing">
-      <div className="block-head"><h2>Right now</h2><span className="live-pill"><i aria-hidden /> Live</span></div>
+      <div className="block-head"><h2><span className="sec-ic c-lilac" aria-hidden><Sparkles size={16} /></span>Right now</h2><span className="live-pill"><i aria-hidden /> Live</span></div>
       <div className="cloud" role="list">
         <AnimatePresence initial={false}>
           {placed.map(({ a, x, y }, i) => {

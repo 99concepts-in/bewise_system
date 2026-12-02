@@ -139,7 +139,7 @@ test.describe('performance budgets', () => {
       return (await page.evaluate(() => performance.now())) - t0
     }
     const results = {
-      people: await timeIt(() => page.getByRole('button', { name: 'Clients' }).first().click(), '.board-card'),
+      people: await timeIt(() => page.getByRole('button', { name: 'Clients' }).first().click(), '.client-row'),
       messages: await timeIt(() => page.getByRole('button', { name: /^Messages/ }).first().click(), '.inbox-list .row'),
       dashboard: await timeIt(() => page.getByRole('button', { name: 'Dashboard' }).first().click(), '.remedy-hero'),
       finance: await timeIt(() => page.getByRole('button', { name: 'Finance' }).first().click(), '.fin-today'),
@@ -165,7 +165,7 @@ test.describe('offline & repeat visits', () => {
     await page.reload()
     await expect(page.locator('.td-card').first()).toBeVisible()
     await page.getByRole('button', { name: 'Clients' }).first().click()
-    await expect(page.locator('.board-card').first()).toBeVisible()
+    await expect(page.locator('.client-row').first()).toBeVisible()
     await context.setOffline(false)
   })
 })

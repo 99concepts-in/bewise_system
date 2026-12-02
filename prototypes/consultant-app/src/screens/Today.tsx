@@ -8,7 +8,7 @@
  */
 import { useMemo, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
-import { Bell, CalendarDays, CalendarPlus, Check, ChevronRight, Droplet, Link2, MapPin, MessageCircle, Phone, Play, Plus, Send, Users, Video, Library, CalendarCheck } from 'lucide-react'
+import { Bell, CalendarDays, CalendarPlus, Check, ChevronRight, Droplet, Link2, MapPin, MessageCircle, Phone, Play, Plus, Send, Users, Video, Library, CalendarCheck, Hourglass } from 'lucide-react'
 import { useIndex, useStore } from '../state/store'
 import { AppHeader, Avatar, CountUp, Empty, MoodFace, Segmented, Sheet, go, softSpring, spring, useMedia, useToast } from '../ui/kit'
 import { TypeBadge } from '../ui/bits'
@@ -138,7 +138,7 @@ function TodayList({ todays, next }: { todays: Appt[]; next?: Appt }) {
   return (
     <section className="block today-list" id="today-list" aria-label="Today's appointments">
       <div className="block-head">
-        <h2>Appointments</h2>
+        <h2><span className="sec-ic c-blue" aria-hidden><CalendarDays size={16} /></span>Appointments</h2>
         <span className="tl-head-acts">
           <button className="link link-ic" onClick={sheets.calendar} aria-label="Calendar"><CalendarDays size={16} aria-hidden /> <span className="hide-xs">Calendar</span></button>
           <button className="btn btn-primary btn-sm new-btn" onClick={() => sheets.newAppt()} aria-label="New appointment"><Plus size={16} aria-hidden /> New</button>
@@ -189,7 +189,7 @@ function Leads() {
   const list = [...s.requests].sort((a, b) => a.at - b.at)
   return (
     <section className="block" id="leads" aria-label="Leads">
-      <div className="block-head"><h2>Leads <span className="count-pill">{list.length}</span></h2><span className="muted small">Asked for an appointment</span></div>
+      <div className="block-head"><h2><span className="sec-ic c-coral" aria-hidden><Users size={16} /></span>Leads <span className="count-pill">{list.length}</span></h2><span className="muted small">Asked for an appointment</span></div>
       {list.length === 0 && <p className="muted small">No one waiting. New requests from the app show here.</p>}
       <ul className="req-list">
         <AnimatePresence initial={false}>
@@ -225,7 +225,7 @@ function MissedStrip({ people }: { people: PersonView[] }) {
   if (!people.length) return null
   return (
     <section className="block" aria-label="Missed their remedy">
-      <div className="block-head"><h2>Missed their remedy</h2><button className="link" onClick={() => go('/people?missing')}>Mood board <ChevronRight size={14} /></button></div>
+      <div className="block-head"><h2><span className="sec-ic c-gold" aria-hidden><Droplet size={16} /></span>Missed their remedy</h2><button className="link" onClick={() => go('/people?missing')}>Mood board <ChevronRight size={14} /></button></div>
       <div className="mood-strip" role="list">
         {people.slice(0, 12).map((v, i) => {
           const a = adherence(v.p, now)
@@ -260,7 +260,7 @@ function EndingSoon({ week, next }: { week: PersonView[]; next: PersonView[] }) 
   const pending = list.filter((v) => !reminded(v.p.id)).length
   return (
     <section className="block" aria-label="Remedy about to end">
-      <div className="block-head"><h2>Remedy about to end</h2>{pending > 1 && <button className="link link-ic" onClick={() => remind(list)}><Send size={15} aria-hidden /> Remind all {pending}</button>}</div>
+      <div className="block-head"><h2><span className="sec-ic c-teal" aria-hidden><Hourglass size={16} /></span>Remedy about to end</h2>{pending > 1 && <button className="link link-ic" onClick={() => remind(list)}><Send size={15} aria-hidden /> Remind all {pending}</button>}</div>
       <div className="mini-seg" role="tablist">
         <button role="tab" aria-selected={tab === 'week'} className={tab === 'week' ? 'on' : ''} onClick={() => setTab('week')}>Within a week <em>{week.length}</em></button>
         <button role="tab" aria-selected={tab === 'next'} className={tab === 'next' ? 'on' : ''} onClick={() => setTab('next')}>In 1–2 weeks <em>{next.length}</em></button>

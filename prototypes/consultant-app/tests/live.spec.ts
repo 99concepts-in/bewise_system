@@ -56,7 +56,7 @@ test.describe('@flows live members', () => {
     await expect(page.getByText('Ravi Patel')).toBeVisible()
 
     // Asha: 15 Aug 1987 → driver 6, conductor 3
-    await page.locator('.board-card', { hasText: 'Asha Mehta' }).click()
+    await page.locator('.client-row', { hasText: 'Asha Mehta' }).locator('.cl-hit').click()
     await page.getByRole('tab', { name: 'Lo Shu' }).click()
     await expect(page.locator('.ls-key').first()).toContainText('6')
     await expect(page.locator('.ls-key').nth(1)).toContainText('3')
@@ -78,7 +78,7 @@ test.describe('@flows live members', () => {
 
     // Ravi has no birthdate yet: add it here
     await page.goto('./#/people')
-    await page.locator('.board-card', { hasText: 'Ravi Patel' }).click()
+    await page.locator('.client-row', { hasText: 'Ravi Patel' }).locator('.cl-hit').click()
     await page.getByRole('tab', { name: 'Lo Shu' }).click()
     await expect(page.getByRole('heading', { name: 'No date of birth yet' })).toBeVisible()
     await page.getByLabel('Date of birth').fill('1990-03-07')
@@ -97,7 +97,7 @@ test.describe('@flows live members', () => {
     await expect(page.locator('.sample-banner')).toContainText("You're looking at sample data")
     await expect(page.locator('.td-card').first()).toBeVisible()
     await page.goto('./#/people')
-    await expect(page.locator('.board-card').first()).toBeVisible()
+    await expect(page.locator('.client-row').first()).toBeVisible()
     await page.locator('.sample-banner').getByRole('button', { name: 'Sign in' }).click()
     await expect(page.getByRole('heading', { name: 'Namaste, Jitendra Khimlani' })).toBeVisible()
   })

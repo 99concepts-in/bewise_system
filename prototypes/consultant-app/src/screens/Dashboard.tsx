@@ -5,7 +5,7 @@
  */
 import { useMemo } from 'react'
 import { m } from 'motion/react'
-import { Check, Droplet, MessageCircle, Sparkles } from 'lucide-react'
+import { Check, Droplet, MessageCircle, Sparkles, CalendarCheck, Award } from 'lucide-react'
 import { useIndex, useStore } from '../state/store'
 import { AppHeader, CountUp, go, softSpring, useToast } from '../ui/kit'
 import { KindWords, Ring } from '../ui/bits'
@@ -36,7 +36,7 @@ export default function Dashboard() {
       <KnowledgeEntry />
 
       <section className="block" aria-label="Your week">
-        <div className="block-head"><h2>Your week</h2></div>
+        <div className="block-head"><h2><span className="sec-ic c-blue" aria-hidden><CalendarCheck size={16} /></span>Your week</h2></div>
         <div className="week card">
           <Ring value={g.thisWeek} goal={WEEK_GOAL} />
           <div className="week-stats">
@@ -50,7 +50,7 @@ export default function Dashboard() {
 
       {/* owner 2026-12-02: the Growth page is gone; these parts of it live here */}
       <section className="block" aria-label="Your impact">
-        <div className="block-head"><h2>Your impact</h2></div>
+        <div className="block-head"><h2><span className="sec-ic c-gold" aria-hidden><Award size={16} /></span>Your impact</h2></div>
         <ImpactStats />
       </section>
       <section className="card chart-card">

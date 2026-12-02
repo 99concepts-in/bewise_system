@@ -116,13 +116,17 @@ test.describe('@flows', () => {
     await expect(page.locator('.tab-sum')).toContainText('To follow up: Suggested a 10-minute walk after lunch.')
   })
 
-  test('mood board: missed remedy first, open details, archive and bring back', async ({ page }) => {
+  test('clients: the full list A to Z; a filtered link opens the Remedy tab; archive and bring back (owner 2026-12-02)', async ({ page }) => {
     await fresh(page, '/people')
-    await expect(page.getByRole('button', { name: /Missed remedy/ })).toHaveAttribute('aria-pressed', 'true')
-    const card = page.locator('.board-card').first()
-    await expect(card.locator('.bc-status')).toContainText(/Missed \d of 7 days/)
-    const name = (await card.locator('b').textContent())!
-    await card.click()
+    const names = await page.locator('.client-row .cl-main b').allTextContents()
+    expect(names.length).toBeGreaterThan(10)
+    expect([...names].sort((a, b) => a.localeCompare(b))).toEqual(names)
+    await expect(page.locator('.cl-filter')).toHaveCount(0)
+    await page.goto('./#/people?missing')
+    await expect(page.locator('.cl-filter')).toContainText('Showing: Missed remedy')
+    const card = page.locator('.client-row').first()
+    const name = (await card.locator('.cl-main b').textContent())!
+    await card.locator('.cl-hit').click()
     await expect(page.getByRole('tab', { name: 'Remedy' })).toHaveAttribute('aria-selected', 'true')
     await expect(page.locator('.adh-pill')).toContainText(/Missed \d of last 7 days/)
     // every part of the profile is one tap away
@@ -130,8 +134,8 @@ test.describe('@flows', () => {
     await page.getByRole('tab', { name: 'About' }).click()
     await page.getByRole('button', { name: new RegExp(`Archive ${name.split(' ')[0]}`) }).click()
     await page.goto('./#/people?archived')
-    await expect(page.locator('.board-card', { hasText: name })).toBeVisible()
-    await page.locator('.board-card', { hasText: name }).click()
+    await expect(page.locator('.client-row', { hasText: name })).toBeVisible()
+    await page.locator('.client-row', { hasText: name }).locator('.cl-hit').click()
     await page.getByRole('tab', { name: 'About' }).click()
     await page.getByRole('button', { name: /Bring back/ }).click()
     expect((await state(page)).people.find((p: { name: string }) => p.name === name).archived).toBe(false)

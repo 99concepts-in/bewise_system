@@ -34,9 +34,10 @@ function prefetchAll() {
 // Owner 2026-11-20: Today · People (mood board) · Messages · Dashboard · Finance · (2026-11-25) Marketing
 const TABS = [
   { path: '/', key: '', label: 'Today', Icon: Home },
+  // owner 2026-12-02: Dashboard second
+  { path: '/dashboard', key: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { path: '/people', key: 'people', label: 'Clients', Icon: Users },
   { path: '/messages', key: 'messages', label: 'Messages', Icon: MessageSquare },
-  { path: '/dashboard', key: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { path: '/finance', key: 'finance', label: 'Finance', Icon: IndianRupee },
   { path: '/marketing', key: 'marketing', label: 'Marketing', Icon: Megaphone },
   // owner 2026-12-01: on tablets and computers the knowledge base has its own place in the menu (phones: the icon on Today)
@@ -101,6 +102,7 @@ function Shell() {
       {/* v5 (HUB 2026-11-20): white tab bar, active = navy icon + label + 4 px dot above; side rail with the official logo on wide screens */}
       <nav className="nav" aria-label="Main">
         <Logo className="nav-logo" />
+        <img className="nav-mark" src="./brand/bewise-mark-white.svg" alt="" width={40} height={40} aria-hidden />
         {TABS.map(({ path, key: k, label, Icon, wideOnly }) => {
           const on = activeTab === k
           const n = k === 'messages' ? unread : 0
@@ -114,7 +116,7 @@ function Shell() {
           )
         })}
       </nav>
-      <main id="main" className={'main' + (top === '' || top === 'messages' || top === 'appt' || top === 'knowledge' || (top === 'people' && parts[1]) ? ' main-wide' : '')}>
+      <main id="main" className={'main' + (top === '' || top === 'messages' || top === 'appt' || top === 'knowledge' || top === 'dashboard' || (top === 'people' && parts[1]) ? ' main-wide' : '')}>
         {/* Enter-only transition: the new screen never waits for the old one to leave (instant, and nothing can stall it). */}
         {/* live site, phase 1 (2026-12-01): People and member pages are live; the other screens still show sample data */}
         {live.status === 'ready' && top !== 'people' && <p className="sample-banner" role="note">Sample data on this screen. Your real clients are in <a href="#/people">Clients</a>.</p>}
