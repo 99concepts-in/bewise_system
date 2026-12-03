@@ -74,18 +74,34 @@ blue `#6C86FF→#3F5EF0`. The page background stays sky-50 `#F3F6FF`; cards are 
 
 From 1000 px wide, In focus sits on the left, with Activity and Revenue on the right.
 
-### Dashboard
-1. **Four tiles**, each opening its own list:
-   - Revenue this month (mint, % vs last month)
-   - Sessions this week (blue, `4/25`)
-   - On a remedy (lilac)
-   - Rating this month (butter)
+### Dashboard (v8, owner 2026-12-03)
+"Keep the live dashboard, then repeat consultations, appointments soon, reviews, top products, top customers. This is
+all the data we keep." Everything else was removed: the old tiles, remedy routine, remedy about to end, sessions per
+week, what people bring, your impact and feelings.
 
-   Each tile has a small bar trend, with the newest bar solid. Tiles sit 2×2 on phones and 4 across from 900 px.
-2. The live activity cloud.
-3. Remedy routine (bars and one WhatsApp CTA) beside **Remedy about to end**. That list moved here from Today; it shows
-   5 people, with "Show all".
-4. Sessions per week beside "What people bring". Then Your impact, What people said they felt, and the Knowledge base entry.
+1. **Right now** (live): the activity cloud, then the latest 3 items with "See all" (the full list, with search, is
+   at `/activity`).
+2. **Five cards**. Each one is a button that opens its data.
+
+   | Card | Tint | Shows | Window |
+   |---|---|---|---|
+   | Coming up soon | blue | count + the next 3 faces with their day | next 7 days |
+   | Repeat consultations | lilac | count, % of all sessions, 8-week bars | last 30 days |
+   | Reviews | butter | average, stars, count, latest quote | last 30 days |
+   | Top products | peach | top 3 with photo, units, ₹ | last 30 days |
+   | Top customers | mint | top 3 with rank, face, sessions, ₹ | last 30 days |
+
+   Phones: Coming up, Products and Customers are full width; Repeat and Reviews sit side by side. From 1000 px:
+   a 3-column bento.
+3. **The data behind a card** (`/dashboard/{upcoming|repeat|reviews|products|customers}`):
+   - Date chips: Today · 7 days · 30 days · 90 days · 1 year (Coming up: Today · Next 7 / 30 / 90 days), plus
+     **Pick dates** with From and To.
+   - Three summary numbers in the card's tint.
+   - **Search** across every column, and **Export** a CSV of exactly the rows shown
+     (`bewise-{metric}-{from}-to-{to}.csv`, UTF-8 with BOM so Excel shows ₹).
+   - Rows: face or product photo, name, one line of detail, value. Appointments open the appointment; customers open
+     the client.
+   - Live: one endpoint per card with `{from, to}`; the rows and CSV columns are in `src/lib/dashdata.ts`.
 
 ### Knowledge base
 - It opens on the **chat**. The welcome card shows five real flower photos overlapping, the question "What would you

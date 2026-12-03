@@ -89,7 +89,7 @@ function Shell() {
   else if (top === 'people') screen = <People initialBucket={(q || undefined) as Bucket | undefined} />
   else if (top === 'growth') screen = <Dashboard /> // the Growth page moved into the Dashboard (owner 2026-12-02)
   else if (top === 'messages') screen = <Messages pid={parts[1]} />
-  else if (top === 'dashboard') screen = <Dashboard />
+  else if (top === 'dashboard') screen = <Dashboard metric={parts[1]} />
   else if (top === 'finance') screen = <Finance />
   else if (top === 'marketing') screen = <Marketing />
   else if (top === 'activity') screen = <ActivityAll />

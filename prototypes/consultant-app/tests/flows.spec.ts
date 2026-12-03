@@ -2,6 +2,7 @@
  * End-to-end flows for the structure Jitendra Khimlani asked for (owner 2026-11-20). Run on phone, small phone, tablet and desktop.
  */
 import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 
 const KEY = 'bewise.consult.v2'
 const fresh = async (page: Page, hash = '/') => {
@@ -46,7 +47,7 @@ test.describe('@flows', () => {
   test('assign a time to a request: call, pick, greet; request disappears', async ({ page }) => {
     await fresh(page)
     const before = (await state(page)).requests.length
-    await page.getByRole('button', { name: /new appointment requests\. Open/ }).click()
+    await page.getByRole('button', { name: /appointment requests waiting\. Open/ }).click()
     await page.locator('.req').first().getByRole('button', { name: 'Assign' }).click()
     const sheet = page.getByRole('dialog', { name: 'New appointment' })
     await expect(sheet.locator('.req-head')).toContainText('Prefers:')
@@ -162,17 +163,6 @@ test.describe('@flows', () => {
     expect((await state(page)).people.find((p: { name: string }) => p.name === name).archived).toBe(false)
   })
 
-  test('remedy ending (on the Dashboard since v7): within a week / 1–2 weeks, WhatsApp reminder (owner 2026-12-01)', async ({ page }) => {
-    await fresh(page, '/dashboard')
-    const sec = page.getByRole('region', { name: 'Remedy about to end' })
-    const first = sec.locator('.end-card').first()
-    await first.getByRole('button', { name: 'WhatsApp reminder' }).click()
-    await expect(first.locator('.end-sent')).toHaveText('Reminded')
-    expect((await state(page)).mkt.nudges[0].kind).toBe('ending')
-    await sec.getByRole('tab', { name: /In 1–2 weeks/ }).click()
-    await expect(sec.locator('.end-card').first()).toBeVisible()
-  })
-
   test('messages: unread badge, open, reply, badge goes down', async ({ page }) => {
     await fresh(page, '/messages')
     const badge = page.locator('.nav-btn .nav-badge')
@@ -185,17 +175,35 @@ test.describe('@flows', () => {
     await expect(page.locator('.bubble.b-me').last()).toContainText('see you on Friday')
   })
 
-  test('dashboard: remedy bar graph, one tap to the clients, one clear reminder (owner 2026-12-02)', async ({ page }) => {
+  test('dashboard v8: five cards; each opens its data by date, searchable, exportable as CSV (owner 2026-12-03)', async ({ page }) => {
     await fresh(page, '/dashboard')
-    await expect(page.locator('.rh-big')).toContainText('on a remedy right now')
-    const [regular, missing, silent] = (await page.locator('.rb-n').allTextContents()).map(Number)
-    await expect(page.locator('.rh-big b')).toHaveText(String(regular + missing + silent)) // count-up settles
-    await expect(page.getByRole('region', { name: 'Message people personally' })).toHaveCount(0)
-    await page.getByRole('button', { name: /^Send a WhatsApp reminder to the \d+ clients missing days/ }).click()
-    await expect(page.locator('.rb-done')).toBeVisible()
-    expect((await state(page)).mkt.nudges.filter((n: { kind: string }) => n.kind === 'drops')).toHaveLength(missing)
-    await page.getByRole('button', { name: /^Missing days: \d+\. See who/ }).click()
-    await expect(page).toHaveURL(/#\/people\?missing/)
+    const cards = page.locator('.d8-card')
+    await expect(cards).toHaveCount(5)
+    await expect(page.locator('.cloud')).toBeVisible() // the live dashboard stays
+    await page.getByRole('button', { name: /^Top customers: .*Open with dates, search and export/ }).click()
+    await expect(page).toHaveURL(/#\/dashboard\/customers/)
+    await expect(page.getByRole('heading', { name: 'Top customers' })).toBeVisible()
+    const rows = page.locator('.d8-row')
+    const in30 = await rows.count()
+    expect(in30).toBeGreaterThan(0)
+    await page.getByRole('radio', { name: '1 year' }).click()
+    await expect(page.getByRole('radio', { name: '1 year' })).toHaveAttribute('aria-checked', 'true')
+    expect(await rows.count()).toBeGreaterThanOrEqual(in30)
+    await page.getByRole('radio', { name: 'Pick dates' }).click()
+    await expect(page.getByLabel('From')).toBeVisible()
+    const first = (await rows.first().locator('.d8-r-main b').textContent())!.trim()
+    await page.getByLabel('Search top customers').fill(first.split(' ')[0])
+    await expect(rows.first()).toContainText(first.split(' ')[0])
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^Export \d+ rows? as CSV/ }).click()])
+    expect(dl.suggestedFilename()).toMatch(/^bewise-customers-\d{4}-\d{2}-\d{2}-to-\d{4}-\d{2}-\d{2}\.csv$/)
+    const csv = readFileSync(await dl.path(), 'utf8')
+    expect(csv.split('\n')[0]).toContain('Rank,Client,Sessions,Spent')
+    expect(csv).toContain(first.split(' ')[0])
+    // upcoming looks ahead; a row opens the appointment
+    await page.goto('./#/dashboard/upcoming')
+    await expect(page.getByRole('radio', { name: 'Next 7 days' })).toHaveAttribute('aria-checked', 'true')
+    await page.locator('.d8-row').first().click()
+    await expect(page).toHaveURL(/#\/appt\//)
   })
 
   test('finance: today, month, products, daily bars', async ({ page }) => {
@@ -327,7 +335,7 @@ test.describe('@flows', () => {
       const cdp = await page.context().newCDPSession(page)
       const y = Math.round(Math.max(160, box.y + 60)), x0 = box.x, tp = (type: string, x: number) => cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
       await tp('touchStart', x0 + box.width - 30); for (let x = x0 + box.width - 50; x > x0 + 60; x -= 30) await tp('touchMove', x); await tp('touchEnd', x0 + 60)
-      await expect(page.getByRole('tab', { name: 'Lo Shu' })).toHaveAttribute('aria-selected', 'true')
+      await expect(page.getByRole('tab', { name: 'Remedy' })).toHaveAttribute('aria-selected', 'true')
     }
   })
 
@@ -422,10 +430,12 @@ test.describe('@flows', () => {
     const sheet2 = page.getByRole('dialog', { name: 'Give remedy' })
     if (await sheet2.locator('.blend-chip').count() === 0) await sheet2.locator('.ftile').first().click()
     await expect(sheet2.getByRole('region', { name: 'From your books' })).toBeVisible()
-    await sheet2.getByRole('button', { name: /Next: review/ }).click()
-    await sheet2.getByRole('button', { name: /Create remedy · ₹/ }).click()
-    const p2 = (await state(page)).people.find((x: { id: string }) => x.id === pid)
-    const last = p2.remedies.at(-1)
+    await sheet2.getByRole('button', { name: /Next: (products|review)/ }).click()
+    if (await sheet2.getByRole('button', { name: 'No products' }).count()) await sheet2.getByRole('button', { name: 'No products' }).click()
+    await sheet2.getByRole('button', { name: /(Create|Give) remedy · ₹/ }).click()
+    const s2 = await state(page)
+    const p2 = s2.people.find((x: { id: string }) => x.id === pid)
+    const last = [...(p2.remedies ?? []), ...s2.appts.filter((a: { personId: string; remedy?: unknown }) => a.personId === pid && a.remedy).map((a: { remedy: unknown }) => a.remedy)].sort((x: { givenAt: number }, y: { givenAt: number }) => x.givenAt - y.givenAt).at(-1)
     expect(last.refs.length).toBeGreaterThan(0)
     expect(last.refs[0].cite).toBeTruthy()
   })

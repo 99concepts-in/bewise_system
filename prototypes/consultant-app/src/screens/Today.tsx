@@ -75,7 +75,7 @@ export default function Today() {
           <b className="t7-tile-n"><CountUp to={sales.total} format={(n) => inr(Math.round(n))} /></b>
           <span className="t7-tile-s">{sales.lines.length} {sales.lines.length === 1 ? 'sale' : 'sales'}</span>
         </m.button>
-        <m.button type="button" className="t7-tile tile-peach" {...rise(2)} onClick={() => setSheet('requests')} aria-label={`${s.requests.length} new appointment requests. Open`}>
+        <m.button type="button" className="t7-tile tile-peach" {...rise(2)} onClick={() => setSheet('requests')} aria-label={`${s.requests.length} appointment requests waiting. Open`}>
           <span className="t7-tile-k">New requests</span>
           <span className="t7-tile-ic" aria-hidden><Inbox size={18} /></span>
           <b className="t7-tile-n"><CountUp to={s.requests.length} /></b>
@@ -146,7 +146,7 @@ function InFocus({ todays, next }: { todays: Appt[]; next?: Appt }) {
           return (
             <m.li key={a.id} layout className={'t7-person' + (isDone ? ' is-done' : '') + (a.status === 'in_session' ? ' is-live' : '')} {...rise(i + 3)}>
               <div className="t7-p-top">
-                <span className="t7-p-photo"><Avatar name={p.name} size={64} />{isDone && a.status === 'completed' && <span className="fn-tick" aria-label="Done"><Check size={12} strokeWidth={3.5} aria-hidden /></span>}</span>
+                <span className="t7-p-photo"><Avatar name={p.name} size={64} />{isDone && a.status === 'completed' && <span className="fn-tick" role="img" aria-label="Done"><Check size={12} strokeWidth={3.5} aria-hidden /></span>}</span>
                 <div className="t7-p-main">
                   <button className="td-card-hit t7-p-name" onClick={() => sheets.session(a.id)} aria-label={`${p.name}. Open the appointment`}>{p.name}</button>
                   <span className="t7-p-meta"><TypeBadge service={a.service} kind={a.kind} />{state && <span className={`state state-${state.cls}`}>{state.cls === 'teal' && <Check size={13} strokeWidth={3} aria-hidden />}{state.text}</span>}</span>

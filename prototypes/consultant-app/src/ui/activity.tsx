@@ -120,7 +120,7 @@ export function ActivityList({ items, onOpen, full }: { items: Activity[]; onOpe
   const [q, setQ] = useState('')
   const ql = q.trim().toLowerCase()
   const list = items.filter((a) => (kind === 'all' || a.kind === kind) && (!ql || a.line.toLowerCase().includes(ql) || (a.text ?? '').toLowerCase().includes(ql)))
-  const shown = full ? list : list.slice(0, 6)
+  const shown = full ? list : list.slice(0, 3)
   const tabs: [typeof kind, string][] = [['all', 'All'], ['chat', 'Chats'], ['mood', 'Feelings'], ['drops', 'Drops']]
   return (
     <div className="act-list">
@@ -152,7 +152,7 @@ export function ActivityList({ items, onOpen, full }: { items: Activity[]; onOpe
         </AnimatePresence>
       </ul>
       {full && list.length === 0 && <p className="muted small act-none">{ql ? `Nothing matches “${q.trim()}”.` : 'Nothing here yet.'}</p>}
-      {!full && list.length > 6 && <button type="button" className="link act-more" onClick={() => go('/activity')}>See all {list.length} <ChevronRight size={14} aria-hidden /></button>}
+      {!full && list.length > 3 && <button type="button" className="link act-more" onClick={() => go('/activity')}>See all {list.length} <ChevronRight size={14} aria-hidden /></button>}
     </div>
   )
 }

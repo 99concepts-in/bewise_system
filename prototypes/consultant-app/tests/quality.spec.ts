@@ -29,7 +29,7 @@ async function routes(page: Page) {
   const scan = s.appts.find((a: { service: string; status: string }) => a.service === 'scanning' && a.status === 'completed')
   const aid = s.appts.find((a: { status: string; start: number }) => a.status === 'confirmed' && a.start > Date.now()).id
   const tid = s.threads[0].personId
-  return ['/', '/people', `/people/${pid}`, `/people/${scan.personId}`, `/appt/${aid}`, `/appt/${aid}?loshu`, `/appt/${aid}?moods`, `/people/${pid}?remedy`, `/people/${pid}?notes`, '/messages', `/messages/${tid}`, '/dashboard', '/finance', '/marketing', '/sessions', `/session/${aid}`, '/activity']
+  return ['/', '/people', `/people/${pid}`, `/people/${scan.personId}`, `/appt/${aid}`, `/appt/${aid}?loshu`, `/appt/${aid}?moods`, `/people/${pid}?remedy`, `/people/${pid}?notes`, '/messages', `/messages/${tid}`, '/dashboard', '/dashboard/upcoming', '/dashboard/customers', '/dashboard/reviews', '/finance', '/marketing', '/sessions', `/session/${aid}`, '/activity']
 }
 
 /** Anything sticking out sideways, except deliberate horizontal scrollers. */
@@ -141,7 +141,7 @@ test.describe('performance budgets', () => {
     const results = {
       people: await timeIt(() => page.getByRole('button', { name: 'Clients' }).first().click(), '.client-row'),
       messages: await timeIt(() => page.getByRole('button', { name: /^Messages/ }).first().click(), '.inbox-list .row'),
-      dashboard: await timeIt(() => page.getByRole('button', { name: 'Dashboard' }).first().click(), '.remedy-hero'),
+      dashboard: await timeIt(() => page.getByRole('button', { name: 'Dashboard' }).first().click(), '.d8-card'),
       finance: await timeIt(() => page.getByRole('button', { name: 'Finance' }).first().click(), '.fin-today'),
       today: await timeIt(() => page.getByRole('button', { name: 'Today' }).first().click(), '.t7-person'),
       calendar: await timeIt(() => page.getByRole('button', { name: 'Calendar' }).first().click(), '.cal-grid'),
