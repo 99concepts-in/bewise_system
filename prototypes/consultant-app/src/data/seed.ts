@@ -298,6 +298,29 @@ export function makeSeed(now: number): Seed {
   const laterFirst = appts.find((a) => startOfDay(a.start) === today && a.kind === 'first' && a.start > now)
   if (laterFirst) laterFirst.safety = true
 
+  // ---- v9 (owner 2026-12-03): the rest of the intake form for today's and upcoming sessions (separate RNG)
+  const ri = mulberry32(9090)
+  const LIFE = ['New job or role', 'Relationship', 'Loss of someone close', 'Moving home', 'Exams', 'Health', 'Money worries', 'New baby', 'Retirement']
+  const BODY = ['Head', 'Neck', 'Shoulders', 'Chest', 'Stomach', 'Lower back']
+  const pickI = (pool: string[], n: number) => { const p2 = [...pool]; return Array.from({ length: n }, () => p2.splice(Math.floor(ri() * p2.length), 1)[0]) }
+  for (const a of appts) {
+    if (!a.feelings) continue
+    const lv = (lo: number) => Math.min(5, lo + Math.floor(ri() * 3))
+    a.intake = {
+      sleep: (1 + Math.floor(ri() * 4)) as 1 | 2 | 3 | 4,
+      hours: 5 + Math.floor(ri() * 4),
+      wakes: ri() < 0.5,
+      energy: lv(1), stress: lv(3),
+      life: ri() < 0.25 ? ['Nothing major'] : pickI(LIFE, 1 + Math.floor(ri() * 2)),
+      body: ri() < 0.45 ? pickI(BODY, 1 + Math.floor(ri() * 2)) : [],
+      doctor: ri() < 0.2,
+      medicines: ri() < 0.3 ? (ri() < 0.5 ? 'Thyroid tablet' : 'Vitamin D') : undefined,
+      pregnant: false,
+      allergies: ri() < 0.2 ? 'Lavender' : undefined,
+      selfHarm: a.safety ? 'Sometimes' : 'No',
+    }
+  }
+
   // ---- "took my drops" log since the current blend was given (separate RNG)
   const rd = mulberry32(4242)
   for (const p of people) {

@@ -63,7 +63,6 @@ function Gate() {
 
 function Shell() {
   const { parts, q } = useRoute()
-  const live = useLive()
   const top = parts[0] ?? ''
   const key = parts.join('/') || 'today'
   const scrolls = useRef(new Map<string, number>())
@@ -118,11 +117,10 @@ function Shell() {
           )
         })}
       </nav>
-      <main id="main" className={'main' + (top === '' || top === 'messages' || top === 'appt' || top === 'knowledge' || top === 'dashboard' || (top === 'people' && parts[1]) ? ' main-wide' : '')}>
+      <main id="main" className={'main' + (top === '' || top === 'messages' || top === 'appt' || top === 'knowledge' || top === 'dashboard' || top === 'session' || (top === 'people' && parts[1]) ? ' main-wide' : '')}>
         {/* Enter-only transition: the new screen never waits for the old one to leave (instant, and nothing can stall it). */}
         {/* live site, phase 1 (2026-12-01): People and member pages are live; the other screens still show sample data */}
-        {live.status === 'ready' && top !== 'people' && <p className="sample-banner" role="note">Sample data on this screen. Your real clients are in <a href="#/people">Clients</a>.</p>}
-        {live.sample && <p className="sample-banner" role="note">You're looking at sample data, not real clients. <button type="button" className="link" onClick={live.leaveSample}>Sign in</button></p>}
+        {/* owner 2026-12-03: "Remove sample data warning for now" (the .sample-banner notes are off; sample mode ends with the tab) */}
         <m.div key={key} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
           <Suspense fallback={<ScreenSkeleton />}>{screen}</Suspense>
         </m.div>

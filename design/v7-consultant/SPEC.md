@@ -109,6 +109,9 @@ week, what people bring, your impact and feelings.
 - **Books** is an icon in the header (library icon with the count badge). It opens a sheet to read or delete books
   and bring back the starter books. **Add a book** is the "+" icon next to it.
 
+### Sample data
+The sample-data warning banners are off for now (owner 2026-12-03). The "See sample data" button on sign-in stays.
+
 ### Client
 The client page used to have 7 tabs, each opening with a summary. It now has 4 tabs plus Lo Shu:
 **Overview · Remedy · Sessions · Notes · Lo Shu**.
@@ -132,30 +135,42 @@ The client page used to have 7 tabs, each opening with a summary. It now has 4 t
 - The current screen lights up as a chip in its colour (a pill above the label on phones and tablets, a square chip
   in a lit row on desktop). Labels are white.
 
-### The session: three stages (v8, owner 2026-12-03: "too much data at once")
-1. **Before**: the client's photo card, then the past in three colour-edged rows: what they picked when booking and
-   their note (pink), last time (blue), the current remedy and how they are taking it (mint). One button:
-   **Start session**. The clock starts here, not when the page opens (`startedAt`).
-2. **During**: the timer and a big lined notes page, nothing else. Above it, one row of colour pills opens what he
-   may need: **Summary** (the same past card, in a sheet), **Feelings today** (tap what's troubling them; it shapes
-   the suggestions), **Add video link / Open video**, **Profile**. **End session** asks for the outcome and the
-   follow-up (`endedAt`).
-3. **After**: "Prepare {name}'s remedy" with the three steps listed and one button, **Prepare remedy**, which opens
-   the remedy sheet below. Once given, a mint card shows "Remedy given", the flowers and the total sent to the
-   office. Scanning sessions end on "Session done"; their notes are saved on the profile.
+### The session: three stages (v9, owner 2026-12-03: "first of all their form")
+1. **Before**: the client's photo card, then two numbered cards.
+   1. **{Name}'s form**: their intake answers from the BeWise app. These cover sleep and hours, energy and stress
+      (5 dots), what is changing in life, physical discomfort, doctor or therapist, medicines, and allergies. The
+      self-harm answer is shown in a peach row when it is not "No".
+   2. **Struggling with**: the feelings they picked when booking, their note in their own words, and one line on last
+      time.
 
-### Giving a remedy: three steps
-A pill stepper runs along the top: done steps are mint with a tick, the current step is blue, and later steps are grey.
-1. **Blend**: **suggested flowers first** (photo tiles, with the reason under each), then "In the bottle", then
+   One button: **Start today's session**. The clock starts here (`startedAt`). A session that is already running
+   without a stamp gets one when it opens, so the timer never counts from the booked time.
+2. **During**: the timer. For Bach flower sessions, "What's troubling them today?" chips sit on the page (they shape
+   the remedy suggestions); scanning has none. A big lined notes page sits below the chips.
+   - **The side panel**, with four tabs: **Form**, **Lo Shu**, **Past sessions** and **Mood board**.
+     - Past sessions shows each visit's emotions, remedy, private notes and the review they gave (stars, words, tags).
+     - From 1100 px wide it is a sticky right column. On phones and tablets the tabs are colour pills that open it in
+       a sheet.
+   - **End session** asks only Completed or "didn't come", plus an optional shared summary. The follow-up is not
+     asked: Bach flower sessions get 25 days on their own, and scanning gets none (there is no fixed next visit, so
+     no "due" date either).
+3. **After**: "Create remedy for {name}?" for every completed session, scanning included. It lists four steps: choose
+   the remedy, add products, price and quantity, send order for making. The buttons are **Not now** and **Create remedy
+   for {name}**. Once sent, a mint card reads "Order sent for making", with the flowers and the total.
+
+### Creating a remedy: three steps, then the order
+A pill stepper runs along the top (Remedy, Products, Review). Done steps are mint with a tick, the current step is blue,
+and later steps are grey.
+1. **Remedy**: **suggested flowers first** (photo tiles, with the reason under each), then "In the bottle", then
    "From your books". All 38 flowers sit behind one button, "Choose from all 38 flowers". "Next: products".
 2. **Products**: "Products for {name}?" The BeWise shop, with product photos and quantity steppers. The buttons are
    "No products" and "Next: review". This step is skipped for a remedy given between sessions.
-3. **Review and prices**: one row per item with an editable ₹ field.
+3. **Price and quantity**: one row per item with an editable ₹ field.
    - The session with its remedy, at the fee (between sessions: the remedy bottle at ₹600).
-   - Each product, at its price per unit.
+   - Each product, with a − / + quantity stepper and its price per unit. − at 1 removes the product.
 
-   A changed price turns butter yellow. The total is shown in display type. The note reads "Goes to the office (Haresh
-   bhai, Shivani di) with the remedy, to bill and pack." The button reads "Give remedy · ₹2,150".
+   A changed price turns butter yellow. The total is shown in display type. The button reads **"Send order for making ·
+   ₹2,150"**, and the toast reads "Order sent for making".
 
 Stored on the appointment: `fee`, and `products[].price` (per unit). A remedy between sessions stores `remedy.price`.
 Today's revenue uses these prices.

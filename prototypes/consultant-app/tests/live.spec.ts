@@ -87,20 +87,19 @@ test.describe('@flows live members', () => {
     await page.getByRole('button', { name: 'Show grid' }).click()
     await expect(page.locator('.ls-key').first()).toContainText('7')
 
-    // other screens say they are sample data
+    // owner 2026-12-03: no sample-data warning on the other screens for now
     await page.goto('./#/')
-    await expect(page.locator('.sample-banner')).toContainText('Sample data on this screen')
+    await expect(page.locator('.t7-person').first()).toBeVisible()
+    await expect(page.locator('.sample-banner')).toHaveCount(0)
   })
 
-  test('temporary: see sample data without signing in, then go back to sign in', async ({ page }) => {
+  test('temporary: see sample data without signing in (no warning banner for now)', async ({ page }) => {
     await mockApi(page)
     await page.goto('./#/')
     await page.getByRole('button', { name: 'See sample data (no sign-in)' }).click()
-    await expect(page.locator('.sample-banner')).toContainText("You're looking at sample data")
     await expect(page.locator('.t7-person').first()).toBeVisible()
+    await expect(page.locator('.sample-banner')).toHaveCount(0)
     await page.goto('./#/people')
     await expect(page.locator('.client-row').first()).toBeVisible()
-    await page.locator('.sample-banner').getByRole('button', { name: 'Sign in' }).click()
-    await expect(page.getByRole('heading', { name: 'Namaste, Jitendra Khimlani' })).toBeVisible()
   })
 })

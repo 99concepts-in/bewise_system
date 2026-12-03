@@ -44,7 +44,7 @@ export function ApptCard({ a, v, api, onRemedy }: { a: Appt; v: PersonView; api:
     {a.status === 'confirmed' && <button className="btn btn-quiet" onClick={() => { dispatch({ type: 'checkIn', apptId: a.id }); toast(`${p.first} ${a.mode === 'online' ? 'has joined' : 'has arrived'}. Start when you're ready.`) }}><UserCheck size={16} /> Check in</button>}
   </>
   else if (a.status === 'in_session') primary = <button className="btn btn-primary" onClick={() => go(`/session/${a.id}`)}><Play size={16} /> Open the live session</button>
-  else if (a.status === 'completed' && a.service === 'bach' && !a.remedy) primary = <button className="btn btn-primary" onClick={onRemedy}><Droplet size={16} /> Give remedy</button>
+  else if (a.status === 'completed' && a.service === 'bach' && !a.remedy) primary = <button className="btn btn-primary" onClick={onRemedy}><Droplet size={16} /> Create remedy</button>
   else if (a.status === 'completed' || a.status === 'no_show') primary = <>
     <button className="btn btn-primary" onClick={() => api.newAppt({ personId: p.id, service: a.service })}><CalendarPlus size={16} /> Book the next one</button>
     {a.status === 'completed' && <button className="btn btn-quiet" onClick={() => setShop(true)}><ShoppingBag size={16} /> Add products</button>}

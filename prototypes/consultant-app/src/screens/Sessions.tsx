@@ -46,7 +46,7 @@ export default function Sessions() {
   const actionFor = (a: Appt): Act | null => {
     const p = person.get(a.personId)!
     if (a.status === 'awaiting_payment') return { label: 'Remind', icon: 'remind', run: () => window.open(waLink(p.phone, reminderText(p.first, a.start, now)), '_blank', 'noopener') }
-    if (a.status === 'completed' && a.service === 'bach' && !a.remedy) return { label: 'Give remedy', icon: 'remedy', run: () => sheets.remedy(a.id) }
+    if (a.status === 'completed' && a.service === 'bach' && !a.remedy) return { label: 'Create remedy', icon: 'remedy', run: () => sheets.remedy(a.id) }
     if (a.status === 'confirmed' || a.status === 'checked_in' || a.status === 'in_session') return { label: a.status === 'in_session' ? 'Open' : 'Start', icon: 'start', run: () => go(`/session/${a.id}`) }
     if (latestDone.has(a.id)) return { label: 'Book', icon: 'book', run: () => sheets.express(a.personId) }
     return null

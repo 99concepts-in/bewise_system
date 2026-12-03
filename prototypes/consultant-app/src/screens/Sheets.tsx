@@ -74,7 +74,7 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
 type Kind_ = NonNullable<Open>['k']
 const KINDS: Kind_[] = ['slots', 'remedy', 'notices', 'add', 'new', 'share', 'calendar']
 const SHEET_LABEL: Record<Kind_, string> = {
-  slots: 'Pick a time', remedy: 'Give remedy', notices: 'Updates',
+  slots: 'Pick a time', remedy: 'Create remedy', notices: 'Updates',
   add: 'Add a client', new: 'New appointment', share: 'Share your booking link', calendar: 'Calendar',
 }
 export const SheetBody = lazyWithPreload(() => import('./SheetBodies'))

@@ -34,7 +34,8 @@ export function personView(p: Person, list: Appt[] = [], now: number): PersonVie
   const between: Appt[] = (p.remedies ?? []).map((r) => ({ id: r.id, personId: p.id, start: r.givenAt, durationMin: 0, service: 'bach', kind: 'followup', mode: 'in_person', status: 'completed', remedy: { flowers: r.flowers, stage: r.stage, givenAt: r.givenAt, weeks: r.weeks, refs: r.refs }, remedyOnly: true }))
   const remedies = [...done.filter((a) => a.remedy), ...between].sort((a, b) => a.remedy!.givenAt - b.remedy!.givenAt)
   const blend = remedies.at(-1)
-  const dueOn = last && !next ? startOfDay(last.start) + Math.round((last.followUpWeeks ?? 25 / 7) * 7) * DAY : undefined
+  // owner 2026-12-03: scanning has no fixed next visit, so no follow-up date unless one was set
+  const dueOn = last && !next && (last.service !== 'scanning' || last.followUpWeeks) ? startOfDay(last.start) + Math.round((last.followUpWeeks ?? 25 / 7) * 7) * DAY : undefined
   const buckets: Bucket[] = ['all']
   const sinceLast = last ? now - last.start : Infinity
   if (next || sinceLast < 60 * DAY) buckets.push('care')
@@ -101,7 +102,7 @@ export function insights(people: Person[], views: Map<string, PersonView>, appts
   for (const a of pending) out.push({
     key: `remedy-${a.id}`, tone: 'rose', title: `Give ${name(a.personId)}'s remedy`,
     why: `Session ended ${relative(a.start + a.durationMin * MIN, now)}. The office can't start preparing until you give it.`,
-    action: { label: 'Give remedy', kind: 'give-remedy', target: a.id },
+    action: { label: 'Create remedy', kind: 'give-remedy', target: a.id },
   })
 
   // 2. awaiting payment holds

@@ -71,6 +71,24 @@ export interface Appt {
   // v5 (HUB 2026-11-20): from the client's intake quiz (client app "Book" flow, API shape unchanged)
   feelings?: string[] // feelings the client chose when booking, up to 3 (shown as coloured chips on Today)
   safety?: boolean // the intake safety question needs his attention before the session (shown as a small dot)
+  /** v9 (owner 2026-12-03: "first of all their form"): the rest of the client's intake answers (apps/client book/intake.tsx) */
+  intake?: Intake
+}
+
+/** The client app's intake form (IntakeAnswers in apps/client/src/lib/store.ts), as the consultant reads it. 1–5 scales. */
+export interface Intake {
+  sleep?: 1 | 2 | 3 | 4 | 5
+  hours?: number
+  wakes?: boolean
+  energy?: number
+  stress?: number
+  life?: string[]
+  body?: string[]
+  doctor?: boolean
+  medicines?: string
+  pregnant?: boolean
+  allergies?: string
+  selfHarm?: 'No' | 'Sometimes' | 'Often'
 }
 
 /** Clients only ask for an appointment; Jitendra Khimlani's timings are never fixed, so Haresh bhai / Shivani di call and assign a time.

@@ -3,7 +3,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
-import { Copy, Share2, ChevronLeft, Check, ArrowLeft, Zap, UserPlus, Search, ChevronRight, MapPin, MessageCircle, MessageSquare, Phone, Star, Video, BellRing, PackageCheck, CalendarPlus, ClipboardCheck, IndianRupee, Repeat, Inbox, Brain, Flower2, Droplet, X, Plus, ShoppingBag, Cake, Megaphone, Pin } from 'lucide-react'
+import { Copy, Share2, ChevronLeft, Check, ArrowLeft, Zap, UserPlus, Search, ChevronRight, MapPin, MessageCircle, MessageSquare, Phone, Star, Video, BellRing, PackageCheck, CalendarPlus, ClipboardCheck, IndianRupee, Repeat, Inbox, Brain, Flower2, X, Plus, ShoppingBag, Cake, Megaphone, Pin, Minus, Send } from 'lucide-react'
 import { durationOf, useIndex, useStore } from '../state/store'
 import { parseDob } from '../lib/loshu'
 import { Avatar, Chip, Segmented, go, softSpring, spring, useToast } from '../ui/kit'
@@ -140,16 +140,17 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
     else {
       dispatch({ type: 'giveRemedyBetween', personId: p.id, id: `rm${Date.now()}`, flowers: picked, now: Date.now(), refs, price: fee })
     }
-    toast(`${a ? 'Remedy given' : 'Remedy created'}. ${inr(total)} sent to the office to bill ${p.first}; they're preparing the bottle.`)
+    toast(`Order sent for making. ${inr(total)} to bill ${p.first}; the office prepares and packs it.`)
     close()
   }
-  const steps: { k: Step; label: string }[] = [{ k: 'blend', label: 'Blend' }, ...(a ? [{ k: 'products' as Step, label: 'Products' }] : []), { k: 'review', label: 'Review' }]
+  const steps: { k: Step; label: string }[] = [{ k: 'blend', label: 'Remedy' }, ...(a ? [{ k: 'products' as Step, label: 'Products' }] : []), { k: 'review', label: 'Review' }]
+  const setQty = (key: string, q: number) => setCart((c) => ({ ...c, [key]: Math.max(0, Math.min(20, q)) }))
   const at = steps.findIndex((x) => x.k === step)
   const root = useRef<HTMLDivElement>(null)
   const goStep = (k: Step) => { setStep(k); root.current?.closest('.sheet-body')?.scrollTo({ top: 0 }) }
   return (
     <div className="remedy" ref={root}>
-      <h3 className="sheet-title">{step === 'products' ? `Products for ${p.first}?` : step === 'review' ? 'Review and prices' : a ? `Give ${p.first}'s remedy` : `New remedy for ${p.first}`}</h3>
+      <h3 className="sheet-title">{step === 'products' ? `Products for ${p.first}?` : step === 'review' ? 'Price and quantity' : `Create remedy for ${p.first}`}</h3>
       <ol className="rm-steps" aria-label="Steps">
         {steps.map((x, i) => (
           <li key={x.k} className={i < at ? 'is-done' : i === at ? 'is-on' : ''} aria-current={i === at ? 'step' : undefined}>
@@ -211,7 +212,7 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
       </>}
 
       {step === 'review' && <>
-        <p className="muted small">Check the prices. You can change any of them; what you set here goes to the office to bill {p.first}.</p>
+        <p className="muted small">Change any price or quantity. What you set here goes to the office to make the order and bill {p.first}.</p>
         <ul className="rv-list">
           <li className="rv-row rv-remedy">
             <span className="rv-img"><FlowerStack flowers={picked} size={30} max={3} /></span>
@@ -219,19 +220,27 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
             <PriceInput value={fee} onChange={setFee} label={a ? 'Session price' : 'Remedy price'} list={listFee} />
           </li>
           {items.map((x) => (
-            <li key={x.key} className="rv-row">
+            <li key={x.key} className="rv-row has-qty">
               <span className="rv-img rv-prod">{PRODUCT_IMG[x.key] ? <img src={PRODUCT_IMG[x.key]} alt="" /> : <ShoppingBag size={18} aria-hidden />}</span>
-              <span className="rv-main"><b>{x.name}</b><small>{x.qty} × {inr(x.price)}</small></span>
-              <PriceInput value={x.price} onChange={(v) => setPrices((pr) => ({ ...pr, [x.key]: v }))} label={`${x.name} price each`} list={SHOP_BY_KEY.get(x.key)!.price} />
+              <span className="rv-main"><b>{x.name}</b><small>{x.qty} × {inr(x.price)} = {inr(x.qty * x.price)}</small></span>
+              <span className="rv-edit">
+                {/* v9 (owner 2026-12-03): "edit pricing or quantity" */}
+                <span className="rv-qty" role="group" aria-label={`${x.name} quantity`}>
+                  <button type="button" onClick={() => setQty(x.key, x.qty - 1)} aria-label={x.qty === 1 ? `Remove ${x.name}` : `One less ${x.name}`}>{x.qty === 1 ? <X size={15} aria-hidden /> : <Minus size={15} aria-hidden />}</button>
+                  <b aria-live="polite">{x.qty}</b>
+                  <button type="button" onClick={() => setQty(x.key, x.qty + 1)} aria-label={`One more ${x.name}`} disabled={x.qty >= 20}><Plus size={15} aria-hidden /></button>
+                </span>
+                <PriceInput value={x.price} onChange={(v) => setPrices((pr) => ({ ...pr, [x.key]: v }))} label={`${x.name} price each`} list={SHOP_BY_KEY.get(x.key)!.price} />
+              </span>
             </li>
           ))}
         </ul>
         {a && !items.length && <button type="button" className="prod-open" onClick={() => goStep('products')}><ShoppingBag size={18} aria-hidden /><span><b>Add products</b><small>Oils, sprays, salts. They go with the bottle.</small></span><Plus size={18} aria-hidden /></button>}
         <p className="rv-total"><span>Total for {p.first}</span><b>{inr(total)}</b></p>
-        <p className="rv-note"><IndianRupee size={14} aria-hidden /> Goes to the office (Haresh bhai, Shivani di) with the remedy, to bill and pack.</p>
+        <p className="rv-note"><IndianRupee size={14} aria-hidden /> Goes to the office (Haresh bhai, Shivani di) to make, bill and pack.</p>
         <div className="sheet-fab">
           <m.button type="button" className="fab" onClick={give} whileTap={{ scale: 0.97 }}>
-            <Droplet size={20} aria-hidden /> {a ? 'Give remedy' : 'Create remedy'} · {inr(total)}
+            <Send size={20} aria-hidden /> Send order for making · {inr(total)}
           </m.button>
         </div>
       </>}
