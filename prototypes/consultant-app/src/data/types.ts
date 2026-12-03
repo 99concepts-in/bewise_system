@@ -59,6 +59,8 @@ export interface Appt {
   benefits?: string[] // what the client said they felt after the session (feedback tags, client's words)
   followUpWeeks?: number
   privateNote?: string // 🔒 only him
+  startedAt?: number // when he tapped Start session (the clock counts from here)
+  endedAt?: number
   sharedSummary?: string // optional summary shared with the client (D-26)
   greeting?: string // the WhatsApp greeting he sent when booking
   remedyOnly?: boolean // synthetic: a remedy given between sessions (never stored in appts)

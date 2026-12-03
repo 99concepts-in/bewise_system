@@ -12,7 +12,7 @@ import { freeTimes, nextDays, nextFreeAny } from '../lib/slots'
 import { FLOWERS, startOfDay } from '../data/seed'
 import { suggestFlowers } from '../lib/derive'
 import { FlowerTile, Suggestions } from '../ui/care'
-import { FeelingChips, FlowerArt, FlowerStack } from '../ui/art'
+import { FlowerArt, FlowerStack } from '../ui/art'
 import { TypeBadge } from '../ui/bits'
 import { ProductPicker, cartList, type Cart } from '../ui/products'
 import { PRODUCTS, PRODUCT_IMG } from '../data/finance'
@@ -109,6 +109,7 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
   const lastFlowers = [...all.filter((x) => x.remedy && x.id !== a?.id).map((x) => x.remedy!), ...(p.remedies ?? [])].sort((x, y) => x.givenAt - y.givenAt).at(-1)?.flowers
   const [picked, setPicked] = useState<string[]>((lastFlowers ?? []).slice(0, MAX_FLOWERS))
   const [q, setQ] = useState('')
+  const [allOpen, setAllOpen] = useState(false)
   const [cart, setCart] = useState<Cart>({})
   const [step, setStep] = useState<Step>('blend')
   const listFee = a ? feeOf(a.service, a.kind) : REORDER_PRICE
@@ -144,7 +145,6 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
   const at = steps.findIndex((x) => x.k === step)
   const root = useRef<HTMLDivElement>(null)
   const goStep = (k: Step) => { setStep(k); root.current?.closest('.sheet-body')?.scrollTo({ top: 0 }) }
-  const feel = a?.troubling ?? a?.feelings
   return (
     <div className="remedy" ref={root}>
       <h3 className="sheet-title">{step === 'products' ? `Products for ${p.first}?` : step === 'review' ? 'Review and prices' : a ? `Give ${p.first}'s remedy` : `New remedy for ${p.first}`}</h3>
@@ -157,26 +157,28 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
       </ol>
 
       {step === 'blend' && <>
-        <p className="muted small">{a ? `Session ${dayLabel(a.start, now).toLowerCase()}.` : 'Between sessions: a refill or a changed blend. The office prepares and sends it.'}{lastFlowers ? ' Started from the last blend.' : ''}</p>
-        {feel && <div className="remedy-feel"><FeelingChips items={feel} max={6} size="sm" /></div>}
+        {/* v8 (owner 2026-12-03): "see the remedy suggested and then select": suggestions first, every flower one tap away */}
+        <p className="muted small">{a ? `Session ${dayLabel(a.start, now).toLowerCase()}.` : 'Between sessions: a refill or a changed blend. The office prepares and sends it.'}{lastFlowers ? ' Started from the last blend; tap a flower to remove it.' : ''}</p>
+        {!ql && <Suggestions first={p.first} items={suggestions} picked={picked} onToggle={toggle} full={full} limit={7}
+          onAddAll={() => setPicked((x) => [...new Set([...x, ...suggestions.map((sg) => sg.flower)])].slice(0, MAX_FLOWERS))} />}
         <section className="blend-box" aria-label={`${p.first}'s blend`}>
-          <div className="blend-head"><h4>{p.first}'s blend</h4><span className="blend-count" aria-live="polite">{picked.length}/{MAX_FLOWERS} flowers</span></div>
+          <div className="blend-head"><h4>In the bottle</h4><span className="blend-count" aria-live="polite">{picked.length}/{MAX_FLOWERS} flowers</span></div>
           <div className="blend">
             <AnimatePresence initial={false}>
               {picked.map((f) => (
-                <m.button layout key={f} type="button" className="blend-chip" onClick={() => toggle(f)} initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.7, opacity: 0 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} aria-label={`Remove ${f}`}>
+                <m.button layout key={f} type="button" className="blend-chip" onClick={() => toggle(f)} initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.7, opacity: 0 }} transition={{ duration: 0.18 }} aria-label={`Remove ${f}`}>
                   <FlowerArt name={f} decorative /><span>{f}</span><X size={14} aria-hidden />
                 </m.button>
               ))}
             </AnimatePresence>
-            {picked.length === 0 && <span className="muted small">Tap flowers below to add them.</span>}
+            {picked.length === 0 && <span className="muted small">Tap a suggested flower to add it.</span>}
           </div>
           <p className="dosage"><b>4 drops, 4 times a day</b> for 3 weeks, 30 ml bottle</p>
         </section>
-        {!ql && <Suggestions first={p.first} items={suggestions} picked={picked} onToggle={toggle} full={full} limit={7}
-          onAddAll={() => setPicked((x) => [...new Set([...x, ...suggestions.map((sg) => sg.flower)])].slice(0, MAX_FLOWERS))} />}
         {!ql && <BookRefs flowers={picked.length ? picked : suggestions.slice(0, 4).map((sg) => sg.flower)} feelings={feelWords} first={p.first} />}
-        <section className="all-flowers">
+        {!allOpen && !ql && suggestions.length > 0
+          ? <button type="button" className="btn btn-quiet btn-block rm-all-open" onClick={() => setAllOpen(true)}>Choose from all {FLOWERS.length} flowers</button>
+          : <section className="all-flowers">
           <h4 className="sugg-title">{ql ? `Flowers matching “${q.trim()}”` : suggestions.length ? 'All other flowers' : 'All flowers'}</h4>
           <div className="search-wrap search-in-sheet">
             <Search size={18} aria-hidden />
@@ -187,7 +189,7 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
           <ul className="ftile-grid">
             {list.map((f) => <li key={f}><FlowerTile name={f} on={picked.includes(f)} onToggle={toggle} full={full} /></li>)}
           </ul>
-        </section>
+        </section>}
         <div className="sheet-fab">
           <m.button type="button" className="fab" disabled={!picked.length} onClick={() => goStep(a ? 'products' : 'review')} whileTap={{ scale: 0.97 }}>
             {picked.length ? <>Next: {a ? 'products' : 'review'} <ChevronRight size={20} aria-hidden /></> : 'Pick at least one flower'}

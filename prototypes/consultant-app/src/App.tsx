@@ -10,7 +10,6 @@ import { LiveError, LiveWait, SignIn } from './screens/SignIn'
 import Today from './screens/Today'
 import { SheetBody } from './screens/Sheets'
 import { lazyWithPreload } from './ui/lazy'
-import { Logo } from './ui/art'
 import type { Bucket } from './lib/derive'
 
 // Today ships in the first bundle; everything else is split and prefetched while idle, so taps stay instant.
@@ -101,17 +100,17 @@ function Shell() {
   return (
     <div className={'app' + (top === 'session' ? ' is-focus' : '')}>
       <a className="skip" href="#main">Skip to content</a>
-      {/* v5 (HUB 2026-11-20): white tab bar, active = navy icon + label + 4 px dot above; side rail with the official logo on wide screens */}
+      {/* v8 (owner 2026-12-03: "menu items in a contrast colour, WOW"): navy bar, rail and sidebar; each item has its own colour; the current one is a lit chip */}
       <nav className="nav" aria-label="Main">
-        <Logo className="nav-logo" />
+        <img className="nav-logo" src="./brand/bewise-logo-horizontal-white.svg" alt="BeWise" width={132} height={36} />
         <img className="nav-mark" src="./brand/bewise-mark-white.svg" alt="" width={40} height={40} aria-hidden />
         {TABS.map(({ path, key: k, label, Icon, wideOnly }) => {
           const on = activeTab === k
           const n = k === 'messages' ? unread : 0
           return (
-            <button key={path} className={'nav-btn' + (on ? ' is-on' : '') + (wideOnly ? ' nav-wide-only' : '')} onClick={() => go(path)} aria-current={on ? 'page' : undefined} aria-label={n ? `${label}, ${n} unread` : undefined}>
+            <button key={path} className={`nav-btn nav-k-${k || 'today'}` + (on ? ' is-on' : '') + (wideOnly ? ' nav-wide-only' : '')} onClick={() => go(path)} aria-current={on ? 'page' : undefined} aria-label={n ? `${label}, ${n} unread` : undefined}>
               {on && <m.span layoutId="nav-dot" className="nav-dot" transition={spring} />}
-              <Icon size={22} strokeWidth={on ? 2.2 : 1.75} aria-hidden />
+              <span className="nav-ic" aria-hidden><Icon size={22} strokeWidth={on ? 2.2 : 1.75} /></span>
               <span className="nav-label">{label}</span>
               {n > 0 && <span className="nav-badge" aria-hidden>{n}</span>}
             </button>

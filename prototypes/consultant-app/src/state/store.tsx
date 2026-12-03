@@ -40,7 +40,7 @@ export type Action =
   | { type: 'setDob'; personId: string; dob: string }
   | { type: 'send'; personId: string; text: string; now: number }
   | { type: 'readThread'; personId: string; now: number }
-  | { type: 'start'; apptId: string }
+  | { type: 'start'; apptId: string; now?: number }
   | { type: 'checkIn'; apptId: string }
   | { type: 'dismiss'; key: string }
   | { type: 'readAll'; now: number }
@@ -48,7 +48,7 @@ export type Action =
   | { type: 'addPerson'; person: Person }
   | { type: 'setTroubling'; apptId: string; troubling: string[] }
   | { type: 'setNote'; apptId: string; note: string }
-  | { type: 'endSession'; apptId: string; outcome: 'completed' | 'no_show'; followUpWeeks?: number; shareSummary?: string }
+  | { type: 'endSession'; apptId: string; outcome: 'completed' | 'no_show'; followUpWeeks?: number; shareSummary?: string; now?: number }
   | { type: 'reset'; now: number }
   | { type: 'giveRemedyBetween'; personId: string; id: string; flowers: string[]; now: number; refs?: RemedyRef[]; price?: number }
   | { type: 'nudge'; personIds: string[]; kind: NudgeKind; now: number }
@@ -138,7 +138,7 @@ export function reducer(s: State, a: Action): State {
     case 'readThread':
       return { ...s, threads: s.threads.map((t) => t.personId === a.personId ? { ...t, readAt: Math.max(t.readAt, a.now) } : t) }
     case 'start':
-      return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, status: 'in_session' } : x) }
+      return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, status: 'in_session', startedAt: x.startedAt ?? a.now } : x) }
     case 'checkIn':
       return { ...s, appts: s.appts.map((x) => x.id === a.apptId && x.status === 'confirmed' ? { ...x, status: 'checked_in' } : x) }
     case 'dismiss':
@@ -152,7 +152,7 @@ export function reducer(s: State, a: Action): State {
     case 'setNote':
       return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, privateNote: a.note } : x) }
     case 'endSession':
-      return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, status: a.outcome, followUpWeeks: a.followUpWeeks, sharedSummary: a.shareSummary } : x) }
+      return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, status: a.outcome, followUpWeeks: a.followUpWeeks, sharedSummary: a.shareSummary, endedAt: a.now } : x) }
     case 'addPerson':
       return { ...s, people: [a.person, ...s.people], notices: [{ id: `n${a.person.id}`, at: a.person.joinedAt, kind: 'booked', text: `You added ${a.person.first}`, personId: a.person.id, seen: true }, ...s.notices] }
     case 'reset':
