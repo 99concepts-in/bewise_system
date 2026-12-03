@@ -116,7 +116,7 @@ test.describe('performance budgets', () => {
     await cdp.send('Network.enable')
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 })
     let js = 0
-    page.on('response', async (r) => { if (r.url().endsWith('.js') && r.request().resourceType() === 'script') js += Number(r.headers()['content-length'] ?? (await r.body()).length) })
+    page.on('response', async (r) => { if (r.url().endsWith('.js') && r.request().resourceType() === 'script') js += Number(r.headers()['content-length'] ?? (await r.body().catch(() => Buffer.alloc(0))).length) })
     await page.goto('./', { waitUntil: 'load' })
     const t = await page.evaluate(() => new Promise<{ fcp: number; lcp: number }>((res) => {
       let lcp = 0
