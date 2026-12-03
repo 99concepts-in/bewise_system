@@ -1,0 +1,10 @@
+const { chromium, devices } = require('playwright')
+;(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7'] }); const page = await ctx.newPage()
+  await page.route('**/assets/*.js', r => r.abort())
+  await page.goto('http://localhost:4179/'); await page.waitForTimeout(800)
+  console.log('boot', await page.evaluate(() => { const r = document.querySelector('.boot h1').getBoundingClientRect(); return [r.width, r.height, getComputedStyle(document.querySelector('.boot h1')).fontFamily] }))
+  await page.unroute('**/assets/*.js'); await page.reload(); await page.waitForTimeout(2000)
+  console.log('app', await page.evaluate(() => { const r = document.querySelector('h1.hello').getBoundingClientRect(); return [r.width, r.height] }))
+  await b.close()
+})()

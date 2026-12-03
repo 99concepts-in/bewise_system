@@ -33,7 +33,7 @@ export default function Knowledge({ initial }: { initial?: string }) {
         <div className="kb-hero-n"><span><b>{books.length}</b><small>{books.length === 1 ? 'book' : 'books'}</small></span><span><b>{passages}</b><small>passages</small></span><span><b>{flowers}</b><small>flowers covered</small></span></div>
         <p>Remedy suggestions use these books, and every suggestion shows the passage it comes from.</p>
       </m.section>
-      <Segmented id="kb-tabs" value={tab} onChange={setTab} options={[{ value: 'books', label: 'Books', count: books.length }, { value: 'ask', label: 'Ask your books' }]} />
+      <Segmented id="kb-tabs" value={tab} onChange={setTab} options={[{ value: 'books', label: 'Books', count: books.length }, { value: 'ask', label: 'Ask your knowledge base' }]} />
       <div className="kb-body">{tab === 'books' ? <Books /> : <Ask />}</div>
     </div>
   )
@@ -163,7 +163,7 @@ function AddBook({ close }: { close: () => void }) {
   )
 }
 
-// ---------------------------------------------------------------- ask your books
+// ---------------------------------------------------------------- ask your knowledge base
 interface Turn { id: number; q: string; a: Answer }
 const STARTERS = ["Someone who can't say no", 'Fear of something known or unknown?', 'Flowers for grief and shock', "Can't sleep, thoughts going round", 'How many flowers in one blend?']
 
@@ -182,11 +182,11 @@ function Ask() {
     setTimeout(() => { setTurns((x) => [...x, { id: ++seq.current, q: t, a: answer(index, t) }]); setThinking(false) }, 450)
   }
   return (
-    <section className="kb-ask" aria-label="Ask your books">
+    <section className="kb-ask" aria-label="Ask your knowledge base">
       {turns.length === 0 && (
         <div className="kb-ask-hello">
           <Sparkles size={22} aria-hidden />
-          <p><b>Ask anything about the flowers.</b> Answers come only from your {books.length} {books.length === 1 ? 'book' : 'books'}, with the reference for each part.</p>
+          <p><b>Ask anything about the flowers.</b> Answers come only from your knowledge base ({books.length} {books.length === 1 ? 'book' : 'books'}), with the reference for each part.</p>
           <div className="kb-starters">{STARTERS.map((s) => <button key={s} type="button" className="chip" onClick={() => ask(s)}>{s}</button>)}</div>
         </div>
       )}
@@ -202,14 +202,14 @@ function Ask() {
             </m.div>
           </div>
         ))}
-        {thinking && <div className="kb-a kb-typing" aria-label="Looking in your books"><i /><i /><i /></div>}
+        {thinking && <div className="kb-a kb-typing" aria-label="Looking in your knowledge base"><i /><i /><i /></div>}
         <div ref={endRef} />
       </div>
       <form className="composer kb-composer" onSubmit={(e) => { e.preventDefault(); ask(q) }}>
-        <textarea rows={1} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(q) } }} placeholder="Ask your books…" aria-label="Your question" />
+        <textarea rows={1} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(q) } }} placeholder="Ask your knowledge base…" aria-label="Your question" />
         <button className="send" type="submit" disabled={!q.trim() || thinking} aria-label="Ask"><Send size={18} /></button>
       </form>
-      {turns.length > 0 && <p className="muted small kb-note">Answers quote your books only. Your judgement decides.</p>}
+      {turns.length > 0 && <p className="muted small kb-note">Answers quote your knowledge base only. Your judgement decides.</p>}
       <PassageSheet hit={open} onClose={() => setOpen(null)} />
     </section>
   )

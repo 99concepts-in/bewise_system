@@ -20,12 +20,14 @@
     <link rel="preload" as="image" href="./brand/bewise-logo-horizontal.svg" />
     <style>
       /* critical shell (v5 Blue Bloom): paints instantly, before any JavaScript */
+      /* the boot greeting waits briefly for the display font, so the app's identical heading is not a second, larger paint */
+      @font-face{font-family:'Fraunces Boot';font-style:normal;font-weight:400 800;font-display:block;src:url('./fonts/fraunces-latin-full-normal.woff2') format('woff2')}
       html,body{margin:0;background:#F3F6FF;color:#17214A;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
       .boot{position:relative;max-width:560px;margin:0 auto;padding:max(8px,env(safe-area-inset-top)) 20px 0}
       .boot::before{content:'';position:absolute;z-index:-1;top:0;left:calc(50% - 50vw);width:100vw;height:280px;background:linear-gradient(180deg,#E6EDFF 0,#F3F6FF 280px)}
       .boot-top{display:flex;align-items:center;height:60px;margin-bottom:4px}
       .boot-top img{height:28px;width:auto}
-      .boot h1{font-family:Fraunces,Georgia,serif;font-size:32px;font-weight:650;line-height:38px;margin:26px 0 34px}
+      .boot h1{font-family:'Fraunces Boot',Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100,"WONK" 0;font-size:32px;font-weight:650;line-height:38px;margin:26px 0 34px}
       .boot i{display:block;border-radius:24px;background:#fff;box-shadow:0 6px 20px rgba(23,33,74,.06);margin-bottom:12px}
       .boot i.a{height:112px;border-radius:32px;background:#243D91}.boot i.b{height:150px}
       @media (max-width:360px){.boot h1{font-size:27px;line-height:32px}}

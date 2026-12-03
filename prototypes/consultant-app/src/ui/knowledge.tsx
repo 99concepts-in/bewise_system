@@ -100,7 +100,7 @@ export function KnowledgeEntry() {
   return (
     <button type="button" className="kb-entry" onClick={() => go('/knowledge')}>
       <span className="kb-entry-ic"><Library size={20} aria-hidden /></span>
-      <span><b>Knowledge base</b><small>{books.length} books · {index.docs.length} passages · ask your books</small></span>
+      <span><b>Knowledge base</b><small>{books.length} books · {index.docs.length} passages · ask your knowledge base</small></span>
       <ChevronRight size={18} aria-hidden />
     </button>
   )

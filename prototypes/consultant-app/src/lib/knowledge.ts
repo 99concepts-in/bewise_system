@@ -104,10 +104,10 @@ export function bookSuggestions(ix: KbIndex, feelings: string[], limit = 6): { f
 export interface Answer { lead: string; parts: { text: string; n: number }[]; refs: { n: number; hit: Hit }[]; flowers: string[] }
 export function answer(ix: KbIndex, question: string): Answer {
   const hits = search(ix, question, { limit: 4 }).filter((h, i, all) => i === 0 || h.score >= all[0].score * 0.35).slice(0, 3)
-  if (!hits.length) return { lead: "I couldn't find this in your books. Try other words, or add a book that covers it.", parts: [], refs: [], flowers: [] }
+  if (!hits.length) return { lead: "I couldn't find this in your knowledge base. Try other words, or add a book that covers it.", parts: [], refs: [], flowers: [] }
   const refs = hits.map((hit, i) => ({ n: i + 1, hit }))
   const flowers = [...new Set(hits.flatMap((h) => h.passage.flowers))].filter((f) => f !== 'Rescue Remedy').slice(0, 5)
-  const lead = flowers.length ? `Your books point to ${list(flowers)}.` : 'Here is what your books say.'
+  const lead = flowers.length ? `Your knowledge base points to ${list(flowers)}.` : 'Here is what your knowledge base says.'
   return { lead, parts: refs.map(({ n, hit }) => ({ n, text: hit.passage.text })), refs, flowers }
 }
 const list = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`

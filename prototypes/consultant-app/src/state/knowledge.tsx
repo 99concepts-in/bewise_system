@@ -2,7 +2,7 @@
  * @module   prototype/consultant-app/state/knowledge
  * @owner    CONSULTANT
  * Purpose:  The knowledge base's books (owner 2026-12-01): the starter books plus the ones Jitendra Khimlani adds, and the
- *           search index everything else reads (the library, Ask your books, references on remedy suggestions).
+ *           search index everything else reads (the library, Ask your knowledge base, references on remedy suggestions).
  *           Prototype: added books stay on this device (IndexedDB, books can be large); deleted starter books are remembered
  *           in localStorage. Live: books are stored on the server so every device and the AI use the same library.
  */
