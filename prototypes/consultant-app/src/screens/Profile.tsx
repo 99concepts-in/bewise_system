@@ -2,8 +2,7 @@
  * @screens CN-13 Person + CN-09 Appointment (owner 2026-11-25): one screen, two ways in.
  *   /people/:id      → person header + actions, then sliding tabs
  *   /appt/:apptId    → the appointment card, then the same sliding tabs
- * Tabs (swipe left / right, or tap; remembered in the URL): Overview · Lo Shu · Moods · Notes · Remedy · Sessions · About.
- * Every tab opens with a short summary.
+ * Tabs (swipe left / right, or tap; remembered in the URL), v7: Overview · Remedy · Sessions · Notes · Lo Shu.
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { m, useDragControls, type PanInfo } from 'motion/react'
@@ -15,10 +14,10 @@ import { Avatar, Empty, go, softSpring, spring, useToast } from '../ui/kit'
 import { TypeBadge } from '../ui/bits'
 import { LoShuPanel } from '../ui/loshu'
 import { OverviewV6 } from '../ui/overview'
-import { ConcernsCard, JourneyTag, LastSeen } from '../ui/console'
+import { JourneyTag, LastSeen } from '../ui/console'
 import { ApptCard } from '../ui/apptcard'
 import { RefChip } from '../ui/ref'
-import { LoShuReading, MoodsTab, NotesTab, RemedyTab, SessionsList, TabSummary } from '../ui/persontabs'
+import { LoShuReading, NotesTab, RemedyTab, SessionsList, TabSummary } from '../ui/persontabs'
 import { useSheets, waLink } from './Sheets'
 import { personView, type PersonView } from '../lib/derive'
 import { ageOn, parseDob } from '../lib/loshu'
@@ -27,10 +26,12 @@ import { dayLabel, fmtLong, relative } from '../lib/time'
 import { DAY, MIN } from '../data/seed'
 import type { Person } from '../data/types'
 
-const TABS: PersonTab[] = ['overview', 'loshu', 'moods', 'notes', 'remedy', 'sessions', 'about']
+// v7 (owner 2026-12-03: "the people data is too much"): four tabs. Moods live on the Overview (the mood board), and the
+// contact details fold away at its end.
+const TABS: PersonTab[] = ['overview', 'remedy', 'sessions', 'notes', 'loshu']
 const LABEL: Record<PersonTab, string> = { overview: 'Overview', loshu: 'Lo Shu', moods: 'Moods', notes: 'Notes', remedy: 'Remedy', sessions: 'Sessions', about: 'About' }
 /** old links (?care) still land somewhere sensible */
-const ALIAS: Record<string, PersonTab> = { care: 'remedy' }
+const ALIAS: Record<string, PersonTab> = { care: 'remedy', moods: 'overview', about: 'overview' }
 
 export default function Profile({ id, apptId, tab: initialTab }: { id?: string; apptId?: string; tab?: string }) {
   const { s, now } = useStore()
@@ -119,13 +120,11 @@ export default function Profile({ id, apptId, tab: initialTab }: { id?: string; 
       <m.div key={tab} role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="pf-panel"
         drag="x" dragControls={drag} dragListener={false} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.22} dragDirectionLock dragSnapToOrigin onDragEnd={onDragEnd} onPointerDown={onPointerDown}
         initial={{ opacity: 0, x: dir * 36 }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 38 }}>
-        {tab === 'overview' && <OverviewV6 v={v} now={now} open={setTab} onOpen={src.live ? undefined : (aid) => go(`/appt/${aid}`)} />}
+        {tab === 'overview' && <><OverviewV6 v={v} now={now} open={setTab} onOpen={src.live ? undefined : (aid) => go(`/appt/${aid}`)} /><AboutTab p={p} now={now} live={src.live} /></>}
         {tab === 'loshu' && <><TabSummary tab="loshu" v={v} now={now} /><LoShuPanel p={p} now={now} after={<LoShuReading v={v} now={now} />} /></>}
-        {tab === 'moods' && <><TabSummary tab="moods" v={v} now={now} /><MoodsTab v={v} now={now} /><ConcernsCard v={v} /></>}
         {tab === 'notes' && <><TabSummary tab="notes" v={v} now={now} title="Summary of all notes" /><NotesTab v={v} readOnly={src.live} /></>}
-        {tab === 'remedy' && <><TabSummary tab="remedy" v={v} now={now} /><RemedyTab v={v} now={now} onCreate={src.live ? undefined : createRemedy} createLabel={target.label} /></>}
-        {tab === 'sessions' && <><TabSummary tab="sessions" v={v} now={now} /><SessionsList v={v} now={now} onOpen={src.live ? undefined : (aid) => go(`/appt/${aid}`)} /></>}
-        {tab === 'about' && <><TabSummary tab="about" v={v} now={now} /><AboutTab p={p} now={now} live={src.live} /></>}
+        {tab === 'remedy' && <><RemedyTab v={v} now={now} onCreate={src.live ? undefined : createRemedy} createLabel={target.label} /></>}
+        {tab === 'sessions' && <><SessionsList v={v} now={now} onOpen={src.live ? undefined : (aid) => go(`/appt/${aid}`)} /></>}
       </m.div>
       <p className="swipe-hint" aria-hidden>Swipe left or right for more</p>
       </div>
@@ -179,17 +178,16 @@ function AboutTab({ p, now, live }: { p: Person; now: number; live?: boolean }) 
     ['With you since', fmtLong(p.joinedAt)],
   ]
   return (
-    <>
-      <section className="card pf-card">
-        <dl className="about-list">{rows.map(([k, val]) => <div key={k}><dt>{k}</dt><dd>{val}</dd></div>)}</dl>
-      </section>
+    <details className="card pf-card pf-details">
+      <summary><span>Contact and details</span><small>{p.phone}</small></summary>
+      <dl className="about-list">{rows.map(([k, val]) => <div key={k}><dt>{k}</dt><dd>{val}</dd></div>)}</dl>
       {!live && <div className="pf-archive">
         <button className="btn btn-quiet btn-block" onClick={() => { dispatch({ type: 'archive', personId: p.id, on: !p.archived }); toast(p.archived ? `${p.first} is back on the mood board` : `${p.first} archived. Find them under Clients, Archived.`) }}>
           {p.archived ? <><ArchiveRestore size={16} /> Bring back to the mood board</> : <><Archive size={16} /> Archive {p.first}</>}
         </button>
         <p className="muted small">Archiving hides {p.first} from the mood board and remedy lists. Nothing is deleted.</p>
       </div>}
-    </>
+    </details>
   )
 }
 

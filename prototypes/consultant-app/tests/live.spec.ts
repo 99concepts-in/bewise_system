@@ -95,7 +95,7 @@ test.describe('@flows live members', () => {
     await page.goto('./#/')
     await page.getByRole('button', { name: 'See sample data (no sign-in)' }).click()
     await expect(page.locator('.sample-banner')).toContainText("You're looking at sample data")
-    await expect(page.locator('.td-card').first()).toBeVisible()
+    await expect(page.locator('.t7-person').first()).toBeVisible()
     await page.goto('./#/people')
     await expect(page.locator('.client-row').first()).toBeVisible()
     await page.locator('.sample-banner').getByRole('button', { name: 'Sign in' }).click()

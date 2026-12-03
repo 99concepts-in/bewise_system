@@ -20,20 +20,33 @@ test.beforeEach(({ page }) => {
 test.afterEach(() => expect(errors, 'no console errors').toEqual([]))
 
 test.describe('@flows', () => {
-  test('Today in the asked order: appointments, requests, missed remedy, remedy ending', async ({ page }) => {
+  test('Today v7: three squares, in focus, activity today, revenue today (owner 2026-12-03)', async ({ page }) => {
     await fresh(page)
     const order = await page.evaluate(() => [...document.querySelectorAll('.today section[aria-label]')].map((x) => x.getAttribute('aria-label')))
-    expect(order).toEqual(["Today's progress", 'Today in focus', "Today's appointments", 'Leads', 'Missed their remedy', 'Remedy about to end'])
+    expect(order).toEqual(['Today in numbers', 'In focus today', 'Activity today', 'Revenue today'])
+    await expect(page.locator('.t7-tile')).toHaveCount(3)
     await expect(page.locator('.fab')).toHaveCount(0) // owner 2026-11-25: no floating pill on Today
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Jitendra Khimlani')
-    await expect(page.locator('.td-card')).toHaveCount(5)
-    await expect(page.locator('.td-card .type-scanning').first()).toBeVisible()
-    await expect(page.locator('.td-card .type-bach').first()).toBeVisible()
+    await expect(page.locator('.t7-person')).toHaveCount(5)
+    await expect(page.locator('.t7-person .type-scanning').first()).toBeVisible()
+    await expect(page.locator('.t7-person .type-bach').first()).toBeVisible()
+    // done people sink to the end, with their review or a WhatsApp review request
+    const done = await page.locator('.t7-person').evaluateAll((els) => els.map((e) => e.classList.contains('is-done')))
+    expect(done.indexOf(true) === -1 || done.slice(done.indexOf(true)).every(Boolean)).toBe(true)
+    const ask = page.locator('.t7-ask').first()
+    if (await ask.count()) {
+      await ask.click()
+      await expect(page.locator('.t7-asked').first()).toBeVisible()
+      expect((await state(page)).mkt.nudges[0].kind).toBe('review')
+    }
+    await expect(page.locator('.t7-act-row')).toHaveCount(3)
+    await expect(page.locator('.t7-rev-total')).toContainText('₹')
   })
 
   test('assign a time to a request: call, pick, greet; request disappears', async ({ page }) => {
     await fresh(page)
     const before = (await state(page)).requests.length
+    await page.getByRole('button', { name: /new appointment requests\. Open/ }).click()
     await page.locator('.req').first().getByRole('button', { name: 'Assign' }).click()
     const sheet = page.getByRole('dialog', { name: 'New appointment' })
     await expect(sheet.locator('.req-head')).toContainText('Prefers:')
@@ -94,8 +107,16 @@ test.describe('@flows', () => {
     await page.getByRole('button', { name: 'End and give remedy' }).click()
     const remedy = page.getByRole('dialog', { name: 'Give remedy' })
     await remedy.getByRole('button', { name: /Add all/ }).click()
-    await remedy.getByRole('button', { name: /Give remedy · \d+\/7 flowers/ }).click()
+    // v7 (owner 2026-12-03): blend → which products → review with prices he can change
+    await remedy.getByRole('button', { name: /Next: products/ }).click()
+    await remedy.getByRole('button', { name: 'Add Sleep Oil' }).click()
+    await remedy.getByRole('button', { name: /Next: review/ }).click()
+    await remedy.getByLabel(/^Sleep Oil price each/).fill('600')
+    await remedy.getByRole('button', { name: /Give remedy · ₹/ }).click()
     await expect(page.locator('.toast').last()).toContainText('Remedy given')
+    const after = (await state(page)).appts.find((x: { id: string }) => x.id === a.id)
+    expect(after.products[0]).toMatchObject({ key: 'sleep_oil', qty: 1, price: 600 })
+    expect(after.fee).toBeGreaterThan(0)
   })
 
   test('scanning session: notes only, no remedy step', async ({ page }) => {
@@ -130,19 +151,19 @@ test.describe('@flows', () => {
     await expect(page.getByRole('tab', { name: 'Remedy' })).toHaveAttribute('aria-selected', 'true')
     await expect(page.locator('.adh-pill')).toContainText(/Missed \d of last 7 days/)
     // every part of the profile is one tap away
-    for (const t of ['Overview', 'Lo Shu', 'Sessions']) { await page.getByRole('tab', { name: new RegExp('^' + t) }).click(); await expect(page.getByRole('tab', { name: new RegExp('^' + t) })).toHaveAttribute('aria-selected', 'true') }
-    await page.getByRole('tab', { name: 'About' }).click()
+    for (const t of ['Lo Shu', 'Sessions', 'Overview']) { await page.getByRole('tab', { name: new RegExp('^' + t) }).click(); await expect(page.getByRole('tab', { name: new RegExp('^' + t) })).toHaveAttribute('aria-selected', 'true') }
+    await page.locator('.pf-details summary').click()
     await page.getByRole('button', { name: new RegExp(`Archive ${name.split(' ')[0]}`) }).click()
     await page.goto('./#/people?archived')
     await expect(page.locator('.client-row', { hasText: name })).toBeVisible()
     await page.locator('.client-row', { hasText: name }).locator('.cl-hit').click()
-    await page.getByRole('tab', { name: 'About' }).click()
+    await page.locator('.pf-details summary').click()
     await page.getByRole('button', { name: /Bring back/ }).click()
     expect((await state(page)).people.find((p: { name: string }) => p.name === name).archived).toBe(false)
   })
 
-  test('remedy ending: within a week / 1–2 weeks, WhatsApp reminder (owner 2026-12-01)', async ({ page }) => {
-    await fresh(page)
+  test('remedy ending (on the Dashboard since v7): within a week / 1–2 weeks, WhatsApp reminder (owner 2026-12-01)', async ({ page }) => {
+    await fresh(page, '/dashboard')
     const sec = page.getByRole('region', { name: 'Remedy about to end' })
     const first = sec.locator('.end-card').first()
     await first.getByRole('button', { name: 'WhatsApp reminder' }).click()
@@ -272,10 +293,12 @@ test.describe('@flows', () => {
     await expect(page.getByRole('region', { name: 'Appointment' })).toBeVisible()
     await expect(page.getByRole('region', { name: 'At a glance' })).toBeVisible()
     await expect(page.locator('.ovp')).toHaveCount(4) // remedy, emotions, Lo Shu, appointments (owner 2026-12-02: just pointers)
-    for (const t of ['Lo Shu', 'Moods', 'Notes', 'Remedy', 'Sessions', 'About']) {
+    // v7 (owner 2026-12-03: "too much data"): five tabs; Notes and Lo Shu open with a summary
+    await expect(page.getByRole('tab')).toHaveCount(5)
+    for (const t of ['Remedy', 'Sessions', 'Notes', 'Lo Shu']) {
       await page.getByRole('tab', { name: new RegExp('^' + t) }).click()
       await expect(page.getByRole('tab', { name: new RegExp('^' + t) })).toHaveAttribute('aria-selected', 'true')
-      await expect(page.locator('.tab-sum')).toBeVisible()
+      if (t === 'Notes' || t === 'Lo Shu') await expect(page.locator('.tab-sum')).toBeVisible()
     }
     // notes: add one
     await page.getByRole('tab', { name: 'Notes' }).click()
@@ -291,7 +314,9 @@ test.describe('@flows', () => {
     if (await sheet.locator('.blend-chip').count() >= 7) await sheet.locator('.blend-chip').first().click()
     await sheet.getByLabel('Search flowers').fill('Hornb')
     await sheet.locator('.ftile', { hasText: 'Hornbeam' }).click()
-    await sheet.getByRole('button', { name: /(Create|Give) remedy · \d+\/7 flowers/ }).click()
+    await sheet.getByRole('button', { name: /Next: (products|review)/ }).click()
+    if (await sheet.getByRole('button', { name: 'No products' }).count()) await sheet.getByRole('button', { name: 'No products' }).click()
+    await sheet.getByRole('button', { name: /(Create|Give) remedy · ₹/ }).click()
     await expect(page.locator('.toast').last()).toContainText(/Remedy (given|created)/)
     await expect(page.locator('.rm-current')).toContainText('Hornbeam')
     // swipe between tabs on touch screens
@@ -354,27 +379,29 @@ test.describe('@flows', () => {
     expect((await state(page)).appts.find((a: { id: string }) => a.id === later.id).status).toBe('in_session')
     // every upcoming session on Today has a Start button too
     await page.goto('./#/')
-    const upcoming = page.locator('.td-card:not(.is-fin)')
+    const upcoming = page.locator('.t7-person:not(.is-done)')
     const n = await upcoming.count()
     for (let i = 0; i < n; i++) await expect(upcoming.nth(i).locator('.td-card-acts').getByRole('button', { name: /^(Start|Open)/ })).toBeVisible()
   })
   test('knowledge base: add a book, ask it, see references on the remedy, delete it (owner 2026-12-01)', async ({ page }) => {
     await fresh(page, '/knowledge')
+    // v7 (owner 2026-12-03): the knowledge base opens on the chat; books are behind an icon
+    await expect(page.getByLabel('Your question')).toBeVisible()
     await page.getByRole('button', { name: 'Add a book' }).click()
     const sheet = page.getByRole('dialog', { name: 'Add a book' })
     await sheet.getByRole('tab', { name: 'Paste text' }).click()
     await sheet.getByLabel('Text').fill('Exam nerves\n\nFor exam nerves in a student who knows exactly what scares them, Mimulus is the first flower to consider.')
     await sheet.getByLabel('Title').fill('My case notes')
     await sheet.getByRole('button', { name: 'Add to the knowledge base' }).click()
-    await expect(page.locator('.kb-book', { hasText: 'My case notes' })).toBeVisible()
-    await page.getByRole('tab', { name: 'Ask your knowledge base' }).click()
+    await expect(page.locator('.toast').last()).toContainText('My case notes')
     await page.getByLabel('Your question').fill('student with exam nerves')
     await page.getByRole('button', { name: 'Ask' }).click()
     await expect(page.locator('.kb-a-lead')).toContainText('Mimulus')
     await page.locator('.kb-ref').first().click()
     await expect(page.getByRole('dialog', { name: 'Reference' })).toContainText('My case notes')
     await page.keyboard.press('Escape')
-    await page.getByRole('tab', { name: /^Books/ }).click()
+    await page.getByRole('button', { name: /^Manage books/ }).click()
+    await expect(page.locator('.kb-book', { hasText: 'My case notes' })).toBeVisible()
     await page.getByRole('button', { name: 'Delete My case notes' }).click()
     await page.getByRole('button', { name: /^Delete$/ }).click()
     await expect(page.locator('.kb-book', { hasText: 'My case notes' })).toHaveCount(0)
@@ -382,10 +409,11 @@ test.describe('@flows', () => {
     const maker = await page.context().newPage()
     await maker.setContent('<p>For grief after a sudden loss, Star of Bethlehem eases the shock.</p><div style="page-break-before:always"></div><p>Honeysuckle helps when the mind keeps going back to the past.</p>')
     const pdf = await maker.pdf(); await maker.close()
-    await page.getByRole('button', { name: 'Add a book' }).click()
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Add a book' }).first().click()
     await page.getByTestId('kb-file').setInputFiles({ name: 'grief-notes.pdf', mimeType: 'application/pdf', buffer: pdf })
     await page.getByRole('dialog', { name: 'Add a book' }).getByRole('button', { name: 'Add to the knowledge base' }).click()
-    await expect(page.locator('.kb-book', { hasText: 'Grief notes' })).toContainText('2 passages')
+    await expect(page.locator('.toast').last()).toContainText('2 passages')
     // a remedy carries the references of its flowers (created from a client's Remedy tab, works on any day's sample data)
     const s = await state(page)
     const pid = s.people.find((p: { archived?: boolean; dob?: string }) => !p.archived)!.id
@@ -394,7 +422,8 @@ test.describe('@flows', () => {
     const sheet2 = page.getByRole('dialog', { name: 'Give remedy' })
     if (await sheet2.locator('.blend-chip').count() === 0) await sheet2.locator('.ftile').first().click()
     await expect(sheet2.getByRole('region', { name: 'From your books' })).toBeVisible()
-    await sheet2.locator('.sheet-fab .fab').click()
+    await sheet2.getByRole('button', { name: /Next: review/ }).click()
+    await sheet2.getByRole('button', { name: /Create remedy · ₹/ }).click()
     const p2 = (await state(page)).people.find((x: { id: string }) => x.id === pid)
     const last = p2.remedies.at(-1)
     expect(last.refs.length).toBeGreaterThan(0)

@@ -29,7 +29,7 @@ export interface Person {
   drops?: { day: number; taken: boolean }[] // client ticks "took my drops" in their app (CL-26); missing day = not logged
   notes?: { id: string; at: number; text: string }[] // his notes added from the profile (not tied to a session)
   /** remedies he gives between sessions (refills, a changed blend) — sessions keep their own on Appt.remedy */
-  remedies?: { id: string; flowers: string[]; givenAt: number; stage: RemedyStage; weeks?: number; refs?: RemedyRef[] }[]
+  remedies?: { id: string; flowers: string[]; givenAt: number; stage: RemedyStage; weeks?: number; refs?: RemedyRef[]; price?: number }[]
   /** BeWise app usage (from the client app): not installed, or the last time it was opened */
   app?: { installed: boolean; lastOpen?: number }
   archived?: boolean // hidden from the mood board and remedy lists; restorable
@@ -53,7 +53,7 @@ export interface Appt {
   status: ApptStatus
   note?: string
   troubling?: string[]
-  remedy?: { flowers: string[]; stage: RemedyStage; givenAt: number; weeks?: number; refs?: RemedyRef[] }
+  remedy?: { flowers: string[]; stage: RemedyStage; givenAt: number; weeks?: number; refs?: RemedyRef[]; price?: number }
   rating?: number
   feedback?: string
   benefits?: string[] // what the client said they felt after the session (feedback tags, client's words)
@@ -63,7 +63,9 @@ export interface Appt {
   greeting?: string // the WhatsApp greeting he sent when booking
   remedyOnly?: boolean // synthetic: a remedy given between sessions (never stored in appts)
   /** owner 2026-12-01: products added with the remedy after the session (shop items, billed with it) */
-  products?: { key: string; qty: number; at: number }[]
+  products?: { key: string; qty: number; at: number; price?: number }[]
+  /** v7 (owner 2026-12-03): the fee he confirmed on the remedy review screen (sent to the manager); default is the list price */
+  fee?: number
   // v5 (HUB 2026-11-20): from the client's intake quiz (client app "Book" flow, API shape unchanged)
   feelings?: string[] // feelings the client chose when booking, up to 3 (shown as coloured chips on Today)
   safety?: boolean // the intake safety question needs his attention before the session (shown as a small dot)

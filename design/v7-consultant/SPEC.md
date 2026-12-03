@@ -1,0 +1,147 @@
+# Consultant app v7 "Bloom Pop": design specification
+
+Owner request, 2026-12-03: "Keep it a little on our theme but use colours, make it vibrant and more pleasant to look at.
+Use real Bach flower images." References: colour stat tiles with big numbers (clinic, jewellery, pharmacy and
+"Crowz" dashboards). This spec builds on v5 "Blue Bloom" (`design/v5-blue/DESIGN-SYSTEM.md`). Fonts, navy, logo and
+motion stay the same; v7 adds colour tiles, bigger numbers and photos.
+
+Code: `prototypes/consultant-app` (tokens and components under "v7" in `src/styles.css`).
+
+---
+
+## 1. Principles
+
+1. **Numbers first, in colour.** Every screen opens with 3–4 colour tiles. Each tile has one big number and one line of
+   context, and opens the list behind it.
+2. **People are pictures.** Client photos are large: 64 px, as rounded squares on Today. A name is never shown without its face.
+3. **Real flowers.** Bach flowers appear as real photographs (37 of 38). Rock Water and Rescue Remedy keep their
+   illustrations.
+4. **One action per card.** A card shows who and what, plus one button. Detail is one tap away.
+5. **Done sinks.** Finished items move to the end and fade to 62%. They are never struck through.
+6. **Calm colour.** Tiles use soft tints with dark ink of the same hue, and only the deep blue carries white text.
+   Every pair passes WCAG AA.
+
+## 2. Colour
+
+| Token | Tint (background) | Ink (text on tint) | Used for |
+|---|---|---|---|
+| Blue | `#6C86FF → #3F5EF0` gradient | `#FFFFFF` | the hero tile (appointments, sessions), current step, live card ring |
+| Mint | `#D5F5E8` | `#0E6447` | revenue, remedy, "done" |
+| Peach | `#FFE2D6` | `#9A3A17` | requests, products |
+| Lilac | `#E9E2FF` | `#4B36A0` | clients on a remedy, Lo Shu, knowledge base |
+| Butter | `#FFF1C7` | `#6F4C00` | ratings, reviews, changed prices |
+| Pink | `#FFE0EC` | `#962657` | feelings, moods |
+| Sky | `#E0ECFF` | `#23409B` | appointments, sessions |
+| WhatsApp | `#E2F7EA` | `#0F6A37` | every "send on WhatsApp" button |
+
+Bars use gradient fills: teal `#4FD1B0→#1FA885`, rose `#FF9CC2→#E2558B`, gold `#FFD46B→#F2A93B`, coral `#FFA587→#F2734F`,
+blue `#6C86FF→#3F5EF0`. The page background stays sky-50 `#F3F6FF`; cards are white.
+
+## 3. Type and numbers
+
+- Display (Fraunces 650) for names, headings and every big number. Body text is Inter.
+- Tile number: 28 px on phones (19 px at 320 px), 32 px on tablets. Revenue total: 34 px. Review total: 30 px.
+- A count over a total is written `2/5`: the total sits in smaller body text at 75% opacity.
+- Use tabular figures for all money.
+
+## 4. Shape and depth
+
+- Tiles: 24 px radius (phones), 28 px (tablets). Cards: 26 px. Inputs: 14 px. Pills: fully rounded.
+- One soft shadow: `0 8px 22px rgba(23,33,74,.08)`. Tiles carry a faint circle in their own ink at 8% opacity in the
+  bottom-right corner, echoing the reference dashboards.
+- Icon chips: a white circle at 85% opacity, 30 px, sitting on the tint.
+
+## 5. Screens
+
+### Today (only these four parts)
+1. **Three squares**
+   - **Appointments** (blue): a ring of done ÷ total with `2/5` in the middle, and "3 to go" beneath.
+   - **Revenue today** (mint): ₹ total and the number of sales.
+   - **New requests** (peach): the count; it opens the requests sheet (call, WhatsApp, assign a time).
+2. **In focus**: the people with an appointment today.
+   - Each card shows a 64 px photo, the name in display type, the type badge and one action (Start, Open or Remedy).
+   - Cards rotate through soft tints. A live session gets a blue ring.
+   - Done people sink to the end with a green tick. They show their **stars and review**, or a full-width WhatsApp
+     button: "Ask {name} for a review on WhatsApp". Once sent it reads "Review asked on WhatsApp".
+3. **Activity today**: three rows. Each has an icon chip, `8/10` in display type, a label, a gradient bar and up to 3 faces.
+   - took their drops: clients on a remedy
+   - logged a feeling: app users
+   - left a review: sessions done today
+4. **Revenue today**
+   - the total, a split bar (Sessions blue, Remedies teal, Products coral) with a legend
+   - the top 4 items, each with its product photo, units × price and the amount
+   - "By client" opens the full breakdown.
+
+From 1000 px wide, In focus sits on the left, with Activity and Revenue on the right.
+
+### Dashboard
+1. **Four tiles**, each opening its own list:
+   - Revenue this month (mint, % vs last month)
+   - Sessions this week (blue, `4/25`)
+   - On a remedy (lilac)
+   - Rating this month (butter)
+
+   Each tile has a small bar trend, with the newest bar solid. Tiles sit 2×2 on phones and 4 across from 900 px.
+2. The live activity cloud.
+3. Remedy routine (bars and one WhatsApp CTA) beside **Remedy about to end**. That list moved here from Today; it shows
+   5 people, with "Show all".
+4. Sessions per week beside "What people bring". Then Your impact, What people said they felt, and the Knowledge base entry.
+
+### Knowledge base
+- It opens on the **chat**. The welcome card shows five real flower photos overlapping, the question "What would you
+  like to know?" and starter chips. The composer stays above the tab bar.
+- **Books** is an icon in the header (library icon with the count badge). It opens a sheet to read or delete books
+  and bring back the starter books. **Add a book** is the "+" icon next to it.
+
+### Client
+The client page used to have 7 tabs, each opening with a summary. It now has 4 tabs plus Lo Shu:
+**Overview · Remedy · Sessions · Notes · Lo Shu**.
+- **Right now**: a peach-to-pink card with the latest mood face, "Feeling calm, 2 days ago", and the feelings they
+  picked when booking or found harder at check-in.
+- **At a glance**: a 2×2 grid of colour tiles.
+  - Remedy (mint): taking it regularly, or not
+  - Most picked emotions (pink)
+  - Lo Shu driver and conductor (lilac)
+  - Appointments done (sky)
+- The 4-week mood board and the last 3 sessions.
+- **Contact and details** is folded at the end: phone, city, date of birth, app use and Archive.
+- Old links still work: `?moods` and `?about` open the Overview. The Moods and About tabs are gone, and Remedy and
+  Sessions no longer open with a summary.
+
+### Giving a remedy: three steps
+A pill stepper runs along the top: done steps are mint with a tick, the current step is blue, and later steps are grey.
+1. **Blend**: chosen flowers, suggestions and all flowers, all as **real photo tiles**. "Next: products".
+2. **Products**: "Products for {name}?" The BeWise shop, with product photos and quantity steppers. The buttons are
+   "No products" and "Next: review". This step is skipped for a remedy given between sessions.
+3. **Review and prices**: one row per item with an editable ₹ field.
+   - The session with its remedy, at the fee (between sessions: the remedy bottle at ₹600).
+   - Each product, at its price per unit.
+
+   A changed price turns butter yellow. The total is shown in display type. The note reads "Goes to the office (Haresh
+   bhai, Shivani di) with the remedy, to bill and pack." The button reads "Give remedy · ₹2,150".
+
+Stored on the appointment: `fee`, and `products[].price` (per unit). A remedy between sessions stores `remedy.price`.
+Today's revenue uses these prices.
+
+## 6. Photos and credits
+
+- **Flowers**: `public/img/bach/{flower-id}.webp`, 360×360, about 18 KB each. They come from research-grade
+  iNaturalist observations licensed CC BY, CC BY-SA or CC0; non-commercial licences were left out. The photographer,
+  licence and source link for each are in `public/img/bach/credits.json`, and must appear on a credits page before
+  launch. The aspen photo is the American aspen (*Populus tremuloides*); replace it with *P. tremula* when one is found.
+- **Products**: `public/img/products/{key}.webp`, from the BeWise shop images (`apps/client/public/img/products`).
+- **People**: the demo model photos (unchanged).
+
+## 7. Accessibility
+
+- Every tile is a button with a full spoken label, e.g. "2 of 5 appointments done today. See who". Decorative trend
+  bars and faces are hidden from screen readers.
+- Price fields are labelled with the item and its list price ("Sleep Oil price each, list price ₹650").
+- Touch targets are at least 44 px (48 px on tablets). There is no horizontal scroll from 320 px up.
+
+## 8. Handoffs
+
+- **Manager**: the confirmed prices arrive with each remedy (`fee`, `products[].price`, `remedy.price`). See
+  `docs/coordination/requests/20261203-consultant-to-manager-remedy-prices.md`.
+- **Client app**: the review request is sent on WhatsApp ("Thank you for today 🙏 How did you feel? Tap to leave a
+  review."), and the link opens the review screen.

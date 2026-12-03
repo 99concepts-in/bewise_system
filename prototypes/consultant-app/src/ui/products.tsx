@@ -9,7 +9,7 @@ import { AnimatePresence, m } from 'motion/react'
 import { Minus, Plus, ShoppingBag } from 'lucide-react'
 import { useIndex, useStore } from '../state/store'
 import { useToast } from './kit'
-import { PRODUCTS } from '../data/finance'
+import { PRODUCTS, PRODUCT_IMG } from '../data/finance'
 import { inr } from '../lib/time'
 
 const SHOP = PRODUCTS.filter((p) => p.source === 'shop')
@@ -30,6 +30,7 @@ export function ProductPicker({ cart, onChange, title = 'Add products' }: { cart
           const q = cart[p.key] ?? 0
           return (
             <li key={p.key} className={'prod-row' + (q ? ' is-on' : '')}>
+              <span className="prod-img" aria-hidden>{PRODUCT_IMG[p.key] && <img src={PRODUCT_IMG[p.key]} alt="" loading="lazy" />}</span>
               <span className="prod-name"><b>{p.name}</b><small>{inr(p.price)}</small></span>
               {q === 0
                 ? <button type="button" className="prod-add" onClick={() => set(p.key, 1)} aria-label={`Add ${p.name}`}><Plus size={16} aria-hidden /> Add</button>

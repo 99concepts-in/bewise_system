@@ -39,8 +39,21 @@ export function OverviewV6({ v, now, open, onOpen }: { v: PersonView; now: numbe
   const done = v.past.filter((a) => a.status === 'completed')
   const recent = [...done].reverse().slice(0, 3)
   const blend = v.blend?.remedy
+  // v7: what helps him most before a session: how they feel right now
+  const nowFeel = [...(v.next?.feelings ?? []), ...(p.checkin?.harder ?? [])].map((f) => cap(feelingWord(f))).filter((f, i, a) => a.indexOf(f) === i).slice(0, 4)
+  const lastMood = p.moods.at(-1)
   return (
     <div className="ov">
+      {(nowFeel.length > 0 || lastMood) && (
+        <m.section className="ov-now" {...tile(0)} aria-label="Right now">
+          {lastMood && <span className="ov-now-face"><MoodFace mood={lastMood.mood} size={56} /></span>}
+          <span className="ov-now-main">
+            <small>Right now</small>
+            <b>{lastMood ? `Feeling ${MOOD_LABEL[lastMood.mood].toLowerCase()}` : `${p.first} is coming with`}<span className="ov-now-when">{lastMood ? `, ${recency(lastMood.day, now)?.label ?? ''}` : ''}</span></b>
+            {nowFeel.length > 0 && <FeelingChips items={nowFeel} max={4} size="sm" />}
+          </span>
+        </m.section>
+      )}
       {/* owner 2026-12-02: just pointers. Remedy routine, most picked emotions, Lo Shu driver, appointments done; each opens its tab */}
       <m.section className="ov-points" {...tile(0)} aria-label="At a glance">
         <h2>At a glance</h2>

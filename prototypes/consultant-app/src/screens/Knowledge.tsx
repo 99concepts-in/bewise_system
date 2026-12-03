@@ -1,54 +1,56 @@
 /**
  * @module   prototype/consultant-app/screens/Knowledge
  * @owner    CONSULTANT
- * Purpose:  The knowledge base (owner 2026-12-01): the books our remedy suggestions rest on. Add a book (PDF, text or pasted
+ * Purpose:  The knowledge base (owner 2026-12-01; v7 2026-12-03: opens on the chat, books behind an icon): the books our remedy suggestions rest on. Add a book (PDF, text or pasted
  *           notes), read it, delete it; ask the books a question and get an answer with references.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
-import { BookOpen, FileText, Library, Plus, RotateCcw, Search, Send, Sparkles, Trash2, Upload, X } from 'lucide-react'
+import { BookOpen, FileText, Library, Plus, RotateCcw, Search, Send, Trash2, Upload, X } from 'lucide-react'
 import { useKnowledge } from '../state/knowledge'
 import { answer, cutIntoPassages, type Answer, type Hit } from '../lib/knowledge'
 import { readBook, titleFromFile } from '../lib/readbook'
 import { BookCover, PassageSheet, PassageView, RefChip } from '../ui/knowledge'
 import { FlowerArt } from '../ui/art'
-import { AppHeader, Segmented, Sheet, softSpring, useToast } from '../ui/kit'
+import { AppHeader, Segmented, Sheet, useToast } from '../ui/kit'
 import type { Book } from '../data/books'
 import { fmtLong } from '../lib/time'
 
-type Tab = 'books' | 'ask'
 const EASE = [0.22, 1, 0.36, 1] as const
 
+/** v7 (owner 2026-12-03): the knowledge base opens on the chat; adding and managing books is one icon away. */
 export default function Knowledge({ initial }: { initial?: string }) {
   const { books, index } = useKnowledge()
-  const [tab, setTab] = useState<Tab>(initial === 'ask' ? 'ask' : 'books')
-  const passages = index.docs.length
-  const flowers = useMemo(() => new Set(index.docs.flatMap((d) => d.passage.flowers)).size, [index])
+  const [shelf, setShelf] = useState(initial === 'books')
+  const [adding, setAdding] = useState(false)
   return (
-    <div className="screen kb">
-      <AppHeader />
+    <div className="screen kb kb7">
+      <AppHeader>
+        <m.button type="button" className="icon-btn kb-shelf-btn" whileTap={{ scale: 0.94 }} onClick={() => setShelf(true)} aria-label={`Manage books, ${books.length} in the knowledge base`}>
+          <Library size={20} aria-hidden /><span className="badge kb-count">{books.length}</span>
+        </m.button>
+        <m.button type="button" className="icon-btn" whileTap={{ scale: 0.94 }} onClick={() => setAdding(true)} aria-label="Add a book"><Plus size={20} aria-hidden /></m.button>
+      </AppHeader>
       <div className="title-row"><h1 className="page-title">Knowledge base</h1></div>
-      <m.section className="kb-hero" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={softSpring} aria-label="Your library">
-        <Library size={22} aria-hidden />
-        <div className="kb-hero-n"><span><b>{books.length}</b><small>{books.length === 1 ? 'book' : 'books'}</small></span><span><b>{passages}</b><small>passages</small></span><span><b>{flowers}</b><small>flowers covered</small></span></div>
-        <p>Remedy suggestions use these books, and every suggestion shows the passage it comes from.</p>
-      </m.section>
-      <Segmented id="kb-tabs" value={tab} onChange={setTab} options={[{ value: 'books', label: 'Books', count: books.length }, { value: 'ask', label: 'Ask your knowledge base' }]} />
-      <div className="kb-body">{tab === 'books' ? <Books /> : <Ask />}</div>
+      <p className="kb7-sub">{books.length} {books.length === 1 ? 'book' : 'books'} · {index.docs.length} passages. Ask anything; every answer shows its reference.</p>
+      <Ask />
+      <Sheet open={shelf} onClose={() => setShelf(false)} label="Your books">{shelf && <Books onAdd={() => setAdding(true)} />}</Sheet>
+      <Sheet open={adding} onClose={() => setAdding(false)} label="Add a book">{adding && <AddBook close={() => setAdding(false)} />}</Sheet>
     </div>
   )
 }
 
 // ---------------------------------------------------------------- books
-function Books() {
+function Books({ onAdd }: { onAdd: () => void }) {
   const { books, remove, restoreStarters, hiddenStarters } = useKnowledge()
   const toast = useToast()
-  const [adding, setAdding] = useState(false)
   const [open, setOpen] = useState<Book | null>(null)
   const [del, setDel] = useState<Book | null>(null)
   return (
-    <section aria-label="Books">
-      <button type="button" className="kb-add" onClick={() => setAdding(true)}><span className="kb-add-ic"><Plus size={22} aria-hidden /></span><span><b>Add a book</b><small>PDF, text file, or paste your notes</small></span></button>
+    <section aria-label="Books" className="kb-shelf">
+      <h3 className="sheet-title">Your books <span className="count-pill">{books.length}</span></h3>
+      <p className="muted small">Remedy suggestions and answers use these books, and show the passage they come from.</p>
+      <button type="button" className="kb-add" onClick={onAdd}><span className="kb-add-ic"><Plus size={22} aria-hidden /></span><span><b>Add a book</b><small>PDF, text file, or paste your notes</small></span></button>
       <ul className="kb-books">
         <AnimatePresence initial={false}>
           {books.map((b, i) => (
@@ -71,7 +73,6 @@ function Books() {
       {books.length === 0 && <p className="muted kb-empty">No books yet. Add one so suggestions have something to rest on.</p>}
       {hiddenStarters > 0 && <button type="button" className="link kb-restore" onClick={() => { restoreStarters(); toast('Starter books are back') }}><RotateCcw size={14} aria-hidden /> Bring back the {hiddenStarters} starter {hiddenStarters === 1 ? 'book' : 'books'}</button>}
 
-      <Sheet open={adding} onClose={() => setAdding(false)} label="Add a book">{adding && <AddBook close={() => setAdding(false)} />}</Sheet>
       <Sheet open={!!open} onClose={() => setOpen(null)} label="Book">{open && <BookBody b={open} />}</Sheet>
       <Sheet open={!!del} onClose={() => setDel(null)} label="Delete book">
         {del && <div className="kb-confirm">
@@ -165,6 +166,7 @@ function AddBook({ close }: { close: () => void }) {
 
 // ---------------------------------------------------------------- ask your knowledge base
 interface Turn { id: number; q: string; a: Answer }
+const HERO_FLOWERS = ['Mimulus', 'Wild Rose', 'Chicory', 'Gorse', 'Impatiens']
 const STARTERS = ["Someone who can't say no", 'Fear of something known or unknown?', 'Flowers for grief and shock', "Can't sleep, thoughts going round", 'How many flowers in one blend?']
 
 function Ask() {
@@ -185,8 +187,8 @@ function Ask() {
     <section className="kb-ask" aria-label="Ask your knowledge base">
       {turns.length === 0 && (
         <div className="kb-ask-hello">
-          <Sparkles size={22} aria-hidden />
-          <p><b>Ask anything about the flowers.</b> Answers come only from your knowledge base ({books.length} {books.length === 1 ? 'book' : 'books'}), with the reference for each part.</p>
+          <div className="kb7-hero" aria-hidden>{HERO_FLOWERS.map((f, i) => <m.span key={f} initial={{ opacity: 0, scale: 0.6, rotate: -8 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} transition={{ delay: 0.05 + i * 0.07, type: 'spring', stiffness: 300, damping: 20 }}><FlowerArt name={f} decorative /></m.span>)}</div>
+          <p><b>What would you like to know?</b> Answers come only from your knowledge base ({books.length} {books.length === 1 ? 'book' : 'books'}), with the reference for each part.</p>
           <div className="kb-starters">{STARTERS.map((s) => <button key={s} type="button" className="chip" onClick={() => ask(s)}>{s}</button>)}</div>
         </div>
       )}

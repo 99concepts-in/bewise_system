@@ -1,0 +1,224 @@
+{
+ "agrimony": {
+  "by": "(c) Gianni Del Bufalo bygdb, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/252046768",
+  "taxon": "Agrimonia eupatoria"
+ },
+ "aspen": {
+  "by": "(c) Rob Foster, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/74270784",
+  "taxon": "Populus tremuloides"
+ },
+ "beech": {
+  "by": "(c) ahabo, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/160154856",
+  "taxon": "Fagus sylvatica"
+ },
+ "centaury": {
+  "by": "(c) Saryu Mae \u524d \u671d\u7409, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/259330387",
+  "taxon": "Centaurium erythraea"
+ },
+ "cerato": {
+  "by": "(c) Wang.QG, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/298384810",
+  "taxon": "Ceratostigma willmottianum"
+ },
+ "cherry-plum": {
+  "by": "(c) J\u00f6rg Hempel, some rights reserved (CC BY-SA)",
+  "license": "CC BY-SA",
+  "source": "http://www.inaturalist.org/observations/1407112",
+  "taxon": "Prunus cerasifera"
+ },
+ "chestnut-bud": {
+  "by": "no rights reserved",
+  "license": "CC0",
+  "source": "https://www.inaturalist.org/observations/250487842",
+  "taxon": "Aesculus hippocastanum"
+ },
+ "chicory": {
+  "by": "(c) Karim Haddad, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/123952397",
+  "taxon": "Cichorium intybus"
+ },
+ "clematis": {
+  "by": "(c) Aaron Liston, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/234205018",
+  "taxon": "Clematis vitalba"
+ },
+ "crab-apple": {
+  "by": "no rights reserved",
+  "license": "CC0",
+  "source": "https://www.inaturalist.org/observations/163092067",
+  "taxon": "Malus domestica"
+ },
+ "elm": {
+  "by": "(c) Patrick Hacker, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/103101238",
+  "taxon": "Ulmus minor"
+ },
+ "gentian": {
+  "by": "(c) Robert Webster, some rights reserved (CC BY-SA)",
+  "license": "CC BY-SA",
+  "source": "https://www.inaturalist.org/observations/39523120",
+  "taxon": "Gentianella amarella"
+ },
+ "gorse": {
+  "by": "(c) B. Phalan, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/15455521",
+  "taxon": "Ulex europaeus"
+ },
+ "heather": {
+  "by": "(c) Sylvain Montagner, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/197419264",
+  "taxon": "Calluna vulgaris"
+ },
+ "holly": {
+  "by": "(c) Jon Sullivan, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "http://naturewatch.org.nz/observations/373285",
+  "taxon": "Ilex aquifolium"
+ },
+ "honeysuckle": {
+  "by": "(c) mnauky, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/80715087",
+  "taxon": "Lonicera caprifolium"
+ },
+ "hornbeam": {
+  "by": "(c) Eva-Maria, some rights reserved (CC BY-SA)",
+  "license": "CC BY-SA",
+  "source": "https://www.inaturalist.org/observations/42391885",
+  "taxon": "Carpinus betulus"
+ },
+ "impatiens": {
+  "by": "(c) Michael Andresek, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/101943600",
+  "taxon": "Impatiens glandulifera"
+ },
+ "larch": {
+  "by": "no rights reserved",
+  "license": "CC0",
+  "source": "https://www.inaturalist.org/observations/157279920",
+  "taxon": "Larix decidua"
+ },
+ "mimulus": {
+  "by": "(c) Duncan Cunningham, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/191564139",
+  "taxon": "Erythranthe guttata"
+ },
+ "mustard": {
+  "by": "(c) Denis Ibaev, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/177826969",
+  "taxon": "Mutarda arvensis"
+ },
+ "oak": {
+  "by": "(c) Sigitas Juz\u0117nas, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/321015479",
+  "taxon": "Quercus robur"
+ },
+ "olive": {
+  "by": "(c) \u00c1ngela Mar\u00eda G\u00f3mez M, some rights reserved (CC BY-SA)",
+  "license": "CC BY-SA",
+  "source": "https://www.inaturalist.org/observations/213870085",
+  "taxon": "Olea europaea"
+ },
+ "pine": {
+  "by": "(c) Patrick Cox, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/41926754",
+  "taxon": "Pinus sylvestris"
+ },
+ "red-chestnut": {
+  "by": "no rights reserved",
+  "license": "CC0",
+  "source": "https://www.inaturalist.org/observations/213132352",
+  "taxon": "Aesculus \u00d7 carnea"
+ },
+ "rock-rose": {
+  "by": "(c) Wolfgang Jauch, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/56130621",
+  "taxon": "Helianthemum nummularium"
+ },
+ "scleranthus": {
+  "by": "(c) Sandy Wolkenberg, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/168592106",
+  "taxon": "Scleranthus annuus"
+ },
+ "star-of-bethlehem": {
+  "by": "(c) Dan Vickers, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/267563431",
+  "taxon": "Ornithogalum umbellatum"
+ },
+ "sweet-chestnut": {
+  "by": "(c) Carlos Franquinho, some rights reserved (CC BY-SA)",
+  "license": "CC BY-SA",
+  "source": "https://www.inaturalist.org/observations/35219961",
+  "taxon": "Castanea sativa"
+ },
+ "vervain": {
+  "by": "no rights reserved",
+  "license": "CC0",
+  "source": "https://www.inaturalist.org/observations/18554061",
+  "taxon": "Verbena officinalis"
+ },
+ "vine": {
+  "by": "(c) olrett, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/119716964",
+  "taxon": "Vitis vinifera"
+ },
+ "walnut": {
+  "by": "(c) olrett, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/74778385",
+  "taxon": "Juglans regia"
+ },
+ "water-violet": {
+  "by": "(c) Roland Gromes, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/358029260",
+  "taxon": "Hottonia palustris"
+ },
+ "white-chestnut": {
+  "by": "(c) Hannah Z., some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/120778816",
+  "taxon": "Aesculus hippocastanum"
+ },
+ "wild-oat": {
+  "by": "(c) Fyodor Pudovikov, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/295122385",
+  "taxon": "Bromus benekenii"
+ },
+ "wild-rose": {
+  "by": "(c) Patrick Hacker, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/48467812",
+  "taxon": "Rosa canina"
+ },
+ "willow": {
+  "by": "(c) Karim Haddad, some rights reserved (CC BY)",
+  "license": "CC BY",
+  "source": "https://www.inaturalist.org/observations/108449777",
+  "taxon": "Salix alba"
+ }
+}

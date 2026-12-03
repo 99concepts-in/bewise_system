@@ -1,7 +1,7 @@
 /**
  * @screens CN-09 CN-10 CN-14 CN-15 CN-19 CN-28 — every bottom-sheet body, loaded lazily (and prefetched on idle).
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import { Copy, Share2, ChevronLeft, Check, ArrowLeft, Zap, UserPlus, Search, ChevronRight, MapPin, MessageCircle, MessageSquare, Phone, Star, Video, BellRing, PackageCheck, CalendarPlus, ClipboardCheck, IndianRupee, Repeat, Inbox, Brain, Flower2, Droplet, X, Plus, ShoppingBag } from 'lucide-react'
 import { durationOf, useIndex, useStore } from '../state/store'
@@ -12,16 +12,20 @@ import { freeTimes, nextDays, nextFreeAny } from '../lib/slots'
 import { FLOWERS, startOfDay } from '../data/seed'
 import { suggestFlowers } from '../lib/derive'
 import { FlowerTile, Suggestions } from '../ui/care'
-import { FeelingChips, FlowerArt } from '../ui/art'
+import { FeelingChips, FlowerArt, FlowerStack } from '../ui/art'
 import { TypeBadge } from '../ui/bits'
-import { ProductPicker, cartList, cartTotal, type Cart } from '../ui/products'
+import { ProductPicker, cartList, type Cart } from '../ui/products'
+import { PRODUCTS, PRODUCT_IMG } from '../data/finance'
 import { BookRefs } from '../ui/knowledge'
 import { useKnowledge } from '../state/knowledge'
 import { bookSuggestions, citeOf, refFor } from '../lib/knowledge'
 import { type Appt, type Kind, type Mode, type Person, type Service } from '../data/types'
 
-import { DEFAULT_MEET, FEE, MAX_FLOWERS, STATUS_LABEL, feeOf, typeLabel, BOOKING_LINK, waLink } from '../lib/labels'
+import { DEFAULT_MEET, MAX_FLOWERS, STATUS_LABEL, feeOf, typeLabel, BOOKING_LINK, waLink } from '../lib/labels'
 import type { Api, Open } from './Sheets'
+
+const SHOP_BY_KEY = new Map(PRODUCTS.map((x) => [x.key, x]))
+const REORDER_PRICE = PRODUCTS.find((x) => x.key === 'reorder')!.price
 
 // ---------------------------------------------------------------- time picker (his timings are never fixed: any time 7 AM–10 PM, clashes blocked)
 function TimePicker({ duration, value, onChange, ignoreId }: { duration: number; value: number | null; onChange: (t: number) => void; ignoreId?: string }) {
@@ -91,7 +95,10 @@ function SlotBody({ o, close }: { o: Extract<Open, { k: 'slots' }>; close: () =>
   )
 }
 
-// ---------------------------------------------------------------- give remedy
+// ---------------------------------------------------------------- give remedy: 1 blend → 2 products → 3 review with prices
+// v7 (owner 2026-12-03): "after the remedy ask which products he'd like to add" and "edit the price of each in the final
+// review screen; that price goes to the manager".
+type Step = 'blend' | 'products' | 'review'
 function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: string; close: () => void }) {
   const { s, dispatch, now } = useStore()
   const { person, byPerson } = useIndex()
@@ -103,7 +110,10 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
   const [picked, setPicked] = useState<string[]>((lastFlowers ?? []).slice(0, MAX_FLOWERS))
   const [q, setQ] = useState('')
   const [cart, setCart] = useState<Cart>({})
-  const [showShop, setShowShop] = useState(false)
+  const [step, setStep] = useState<Step>('blend')
+  const listFee = a ? feeOf(a.service, a.kind) : REORDER_PRICE
+  const [fee, setFee] = useState<number>(a?.fee ?? listFee)
+  const [prices, setPrices] = useState<Record<string, number>>({})
   const history = all.filter((x) => x.id !== a?.id && x.start < (a?.start ?? now))
   const { index: kb } = useKnowledge()
   const feelWords = useMemo(() => [...(a?.troubling ?? a?.feelings ?? []), ...(p.checkin?.harder ?? [])], [a?.troubling, a?.feelings, p.checkin])
@@ -111,7 +121,6 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
   const suggestions = useMemo(() => suggestFlowers(p, history, a?.troubling ?? [], [], fromBooks), [p, history.length, a?.troubling, fromBooks]) // eslint-disable-line react-hooks/exhaustive-deps
   const suggested = new Set(suggestions.map((x) => x.flower))
   const ql = q.trim().toLowerCase()
-  // all 38 + Rescue: while searching show every match; otherwise the ones not already offered above
   const list = FLOWERS.filter((f) => (ql ? f.toLowerCase().includes(ql) : !suggested.has(f)))
   const full = picked.length >= MAX_FLOWERS
   const toggle = (f: string) => {
@@ -119,62 +128,120 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
     if (full) { toast(`A blend holds up to ${MAX_FLOWERS} flowers. Remove one to add ${f}.`); return }
     setPicked((x) => [...x, f])
   }
+  const items = cartList(cart).map((x) => { const pr = SHOP_BY_KEY.get(x.key)!; return { ...x, name: pr.name, price: prices[x.key] ?? pr.price } })
+  const total = fee + items.reduce((t, x) => t + x.qty * x.price, 0)
   const give = () => {
     const refs = picked.map((f) => ({ f, h: refFor(kb, f, feelWords) })).filter((x) => x.h).map(({ f, h }) => ({ flower: f, bookId: h!.book.id, passageId: h!.passage.id, cite: citeOf(h!.book, h!.passage), text: h!.passage.text }))
-    if (a) dispatch({ type: 'giveRemedy', apptId: a.id, flowers: picked, now: Date.now(), products: cartList(cart), refs })
-    else dispatch({ type: 'giveRemedyBetween', personId: p.id, id: `rm${Date.now()}`, flowers: picked, now: Date.now(), refs })
-    toast(`${a ? 'Remedy given' : 'Remedy created'}. The office is preparing ${p.first}'s bottle.`)
+    const products = items.map((x) => ({ key: x.key, qty: x.qty, price: x.price }))
+    if (a) dispatch({ type: 'giveRemedy', apptId: a.id, flowers: picked, now: Date.now(), products, refs, fee })
+    else {
+      dispatch({ type: 'giveRemedyBetween', personId: p.id, id: `rm${Date.now()}`, flowers: picked, now: Date.now(), refs, price: fee })
+    }
+    toast(`${a ? 'Remedy given' : 'Remedy created'}. ${inr(total)} sent to the office to bill ${p.first}; they're preparing the bottle.`)
     close()
   }
+  const steps: { k: Step; label: string }[] = [{ k: 'blend', label: 'Blend' }, ...(a ? [{ k: 'products' as Step, label: 'Products' }] : []), { k: 'review', label: 'Review' }]
+  const at = steps.findIndex((x) => x.k === step)
+  const root = useRef<HTMLDivElement>(null)
+  const goStep = (k: Step) => { setStep(k); root.current?.closest('.sheet-body')?.scrollTo({ top: 0 }) }
   const feel = a?.troubling ?? a?.feelings
   return (
-    <div className="remedy">
-      <h3 className="sheet-title">{a ? `Give ${p.first}'s remedy` : `New remedy for ${p.first}`}</h3>
-      <p className="muted small">{a ? `Session ${dayLabel(a.start, now).toLowerCase()}. Included in the ${inr(FEE[a.kind])} fee.` : 'Between sessions: a refill or a changed blend. The office prepares and sends it.'}{lastFlowers ? ' Started from the last blend.' : ''}</p>
-      {feel && <div className="remedy-feel"><FeelingChips items={feel} max={6} size="sm" /></div>}
+    <div className="remedy" ref={root}>
+      <h3 className="sheet-title">{step === 'products' ? `Products for ${p.first}?` : step === 'review' ? 'Review and prices' : a ? `Give ${p.first}'s remedy` : `New remedy for ${p.first}`}</h3>
+      <ol className="rm-steps" aria-label="Steps">
+        {steps.map((x, i) => (
+          <li key={x.k} className={i < at ? 'is-done' : i === at ? 'is-on' : ''} aria-current={i === at ? 'step' : undefined}>
+            <button type="button" disabled={i > at} onClick={() => goStep(x.k)}><em>{i < at ? <Check size={12} strokeWidth={3.5} aria-hidden /> : i + 1}</em>{x.label}</button>
+          </li>
+        ))}
+      </ol>
 
-      <section className="blend-box" aria-label={`${p.first}'s blend`}>
-        <div className="blend-head"><h4>{p.first}'s blend</h4><span className="blend-count" aria-live="polite">{picked.length}/{MAX_FLOWERS} flowers</span></div>
-        <div className="blend">
-          <AnimatePresence initial={false}>
-            {picked.map((f) => (
-              <m.button layout key={f} type="button" className="blend-chip" onClick={() => toggle(f)} initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.7, opacity: 0 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} aria-label={`Remove ${f}`}>
-                <FlowerArt name={f} decorative /><span>{f}</span><X size={14} aria-hidden />
-              </m.button>
-            ))}
-          </AnimatePresence>
-          {picked.length === 0 && <span className="muted small">Tap flowers below to add them.</span>}
+      {step === 'blend' && <>
+        <p className="muted small">{a ? `Session ${dayLabel(a.start, now).toLowerCase()}.` : 'Between sessions: a refill or a changed blend. The office prepares and sends it.'}{lastFlowers ? ' Started from the last blend.' : ''}</p>
+        {feel && <div className="remedy-feel"><FeelingChips items={feel} max={6} size="sm" /></div>}
+        <section className="blend-box" aria-label={`${p.first}'s blend`}>
+          <div className="blend-head"><h4>{p.first}'s blend</h4><span className="blend-count" aria-live="polite">{picked.length}/{MAX_FLOWERS} flowers</span></div>
+          <div className="blend">
+            <AnimatePresence initial={false}>
+              {picked.map((f) => (
+                <m.button layout key={f} type="button" className="blend-chip" onClick={() => toggle(f)} initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.7, opacity: 0 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} aria-label={`Remove ${f}`}>
+                  <FlowerArt name={f} decorative /><span>{f}</span><X size={14} aria-hidden />
+                </m.button>
+              ))}
+            </AnimatePresence>
+            {picked.length === 0 && <span className="muted small">Tap flowers below to add them.</span>}
+          </div>
+          <p className="dosage"><b>4 drops, 4 times a day</b> for 3 weeks, 30 ml bottle</p>
+        </section>
+        {!ql && <Suggestions first={p.first} items={suggestions} picked={picked} onToggle={toggle} full={full} limit={7}
+          onAddAll={() => setPicked((x) => [...new Set([...x, ...suggestions.map((sg) => sg.flower)])].slice(0, MAX_FLOWERS))} />}
+        {!ql && <BookRefs flowers={picked.length ? picked : suggestions.slice(0, 4).map((sg) => sg.flower)} feelings={feelWords} first={p.first} />}
+        <section className="all-flowers">
+          <h4 className="sugg-title">{ql ? `Flowers matching “${q.trim()}”` : suggestions.length ? 'All other flowers' : 'All flowers'}</h4>
+          <div className="search-wrap search-in-sheet">
+            <Search size={18} aria-hidden />
+            <input className="search" placeholder="Search by flower name" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search flowers" />
+            {q && <button type="button" className="icon-btn sm" onClick={() => setQ('')} aria-label="Clear search"><X size={16} /></button>}
+          </div>
+          {list.length === 0 && <p className="muted small">No flower matches “{q.trim()}”.</p>}
+          <ul className="ftile-grid">
+            {list.map((f) => <li key={f}><FlowerTile name={f} on={picked.includes(f)} onToggle={toggle} full={full} /></li>)}
+          </ul>
+        </section>
+        <div className="sheet-fab">
+          <m.button type="button" className="fab" disabled={!picked.length} onClick={() => goStep(a ? 'products' : 'review')} whileTap={{ scale: 0.97 }}>
+            {picked.length ? <>Next: {a ? 'products' : 'review'} <ChevronRight size={20} aria-hidden /></> : 'Pick at least one flower'}
+          </m.button>
         </div>
-        <p className="dosage"><b>4 drops, 4 times a day</b> for 3 weeks, 30 ml bottle</p>
-      </section>
+      </>}
 
-      {a && (showShop || cartList(cart).length
-        ? <ProductPicker cart={cart} onChange={setCart} title="Add products with the remedy" />
-        : <button type="button" className="prod-open" onClick={() => setShowShop(true)}><ShoppingBag size={18} aria-hidden /><span><b>Add products</b><small>Oils, sprays, salts. They go with the bottle.</small></span><Plus size={18} aria-hidden /></button>)}
-
-      {!ql && <Suggestions first={p.first} items={suggestions} picked={picked} onToggle={toggle} full={full} limit={7}
-        onAddAll={() => setPicked((x) => [...new Set([...x, ...suggestions.map((sg) => sg.flower)])].slice(0, MAX_FLOWERS))} />}
-      {!ql && <BookRefs flowers={picked.length ? picked : suggestions.slice(0, 4).map((sg) => sg.flower)} feelings={feelWords} first={p.first} />}
-
-      <section className="all-flowers">
-        <h4 className="sugg-title">{ql ? `Flowers matching “${q.trim()}”` : suggestions.length ? 'All other flowers' : 'All flowers'}</h4>
-        <div className="search-wrap search-in-sheet">
-          <Search size={18} aria-hidden />
-          <input className="search" placeholder="Search by flower name" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search flowers" />
-          {q && <button type="button" className="icon-btn sm" onClick={() => setQ('')} aria-label="Clear search"><X size={16} /></button>}
+      {step === 'products' && <>
+        <p className="muted small">Would {p.first} like anything with the remedy? Oils, sprays and salts go in the same parcel.</p>
+        <ProductPicker cart={cart} onChange={setCart} title="BeWise shop" />
+        <div className="sheet-fab rm-fab2">
+          <button type="button" className="btn btn-quiet" onClick={() => { setCart({}); goStep('review') }}>No products</button>
+          <m.button type="button" className="fab" disabled={!cartList(cart).length} onClick={() => goStep('review')} whileTap={{ scale: 0.97 }}>
+            {cartList(cart).length ? <>Next: review <ChevronRight size={20} aria-hidden /></> : 'Pick a product'}
+          </m.button>
         </div>
-        {list.length === 0 && <p className="muted small">No flower matches “{q.trim()}”.</p>}
-        <ul className="ftile-grid">
-          {list.map((f) => <li key={f}><FlowerTile name={f} on={picked.includes(f)} onToggle={toggle} full={full} /></li>)}
+      </>}
+
+      {step === 'review' && <>
+        <p className="muted small">Check the prices. You can change any of them; what you set here goes to the office to bill {p.first}.</p>
+        <ul className="rv-list">
+          <li className="rv-row rv-remedy">
+            <span className="rv-img"><FlowerStack flowers={picked} size={30} max={3} /></span>
+            <span className="rv-main"><b>{a ? `${typeLabel(a)} with remedy` : 'Remedy bottle'}</b><small>{picked.join(', ')}</small></span>
+            <PriceInput value={fee} onChange={setFee} label={a ? 'Session price' : 'Remedy price'} list={listFee} />
+          </li>
+          {items.map((x) => (
+            <li key={x.key} className="rv-row">
+              <span className="rv-img rv-prod">{PRODUCT_IMG[x.key] ? <img src={PRODUCT_IMG[x.key]} alt="" /> : <ShoppingBag size={18} aria-hidden />}</span>
+              <span className="rv-main"><b>{x.name}</b><small>{x.qty} × {inr(x.price)}</small></span>
+              <PriceInput value={x.price} onChange={(v) => setPrices((pr) => ({ ...pr, [x.key]: v }))} label={`${x.name} price each`} list={SHOP_BY_KEY.get(x.key)!.price} />
+            </li>
+          ))}
         </ul>
-      </section>
-
-      <div className="sheet-fab">
-        <m.button type="button" className="fab" disabled={!picked.length} onClick={give} whileTap={{ scale: 0.97 }}>
-          <Droplet size={20} aria-hidden /> {a ? 'Give remedy' : 'Create remedy'} · {picked.length}/{MAX_FLOWERS} flowers{cartList(cart).length ? ` + ${inr(cartTotal(cart))}` : ''}
-        </m.button>
-      </div>
+        {a && !items.length && <button type="button" className="prod-open" onClick={() => goStep('products')}><ShoppingBag size={18} aria-hidden /><span><b>Add products</b><small>Oils, sprays, salts. They go with the bottle.</small></span><Plus size={18} aria-hidden /></button>}
+        <p className="rv-total"><span>Total for {p.first}</span><b>{inr(total)}</b></p>
+        <p className="rv-note"><IndianRupee size={14} aria-hidden /> Goes to the office (Haresh bhai, Shivani di) with the remedy, to bill and pack.</p>
+        <div className="sheet-fab">
+          <m.button type="button" className="fab" onClick={give} whileTap={{ scale: 0.97 }}>
+            <Droplet size={20} aria-hidden /> {a ? 'Give remedy' : 'Create remedy'} · {inr(total)}
+          </m.button>
+        </div>
+      </>}
     </div>
+  )
+}
+
+function PriceInput({ value, onChange, label, list }: { value: number; onChange: (v: number) => void; label: string; list: number }) {
+  return (
+    <label className={'rv-price' + (value !== list ? ' is-changed' : '')}>
+      <span aria-hidden>₹</span>
+      <input type="number" inputMode="numeric" min={0} step={10} value={Number.isFinite(value) ? value : ''} aria-label={`${label}, list price ${inr(list)}`}
+        onChange={(e) => onChange(Math.max(0, Math.round(Number(e.target.value) || 0)))} />
+    </label>
   )
 }
 

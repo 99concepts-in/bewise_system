@@ -4,4 +4,5 @@
 declare module 'virtual:art-index' {
   export const flowers: string[]
   export const feelings: string[]
+  export const photos: string[]
 }

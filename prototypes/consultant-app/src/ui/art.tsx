@@ -6,11 +6,14 @@
  */
 import { useState } from 'react'
 import { EmoFace, emotionColor } from './emoface'
-import { flowers as FLOWER_FILES } from 'virtual:art-index'
+import { flowers as FLOWER_FILES, photos as PHOTO_FILES } from 'virtual:art-index'
 import { flowerId } from './tone'
 import type { Mood } from '../data/types'
 
 const FLOWER_SET = new Set(FLOWER_FILES)
+/** v7 (owner 2026-12-03): real photos of the Bach flowers (iNaturalist, CC BY / CC BY-SA / CC0, credits in img/bach/credits.json) */
+const PHOTO_SET = new Set(PHOTO_FILES)
+export const hasPhoto = (name: string) => PHOTO_SET.has(flowerId(name))
 
 // ---------------------------------------------------------------- logo: the official kit, never redrawn (spec §1)
 const LOGO_RATIO = { horizontal: 5913 / 2072, stacked: 2492 / 3320, mark: 1 }
@@ -32,11 +35,13 @@ export function Logo({ variant = 'horizontal', white, height = 28, className }: 
  * it shows a sky-100 circle with the initial instead (and an onError guard covers anything else).
  * `decorative` when the flower's name is already visible next to it (avoids reading the name twice).
  */
-export function FlowerArt({ name, size, decorative, className }: { name: string; size?: number; decorative?: boolean; className?: string }) {
+export function FlowerArt({ name, size, decorative, className, art }: { name: string; size?: number; decorative?: boolean; className?: string; art?: boolean }) {
   const id = flowerId(name)
   const [broken, setBroken] = useState(false)
-  const cls = 'flower-art' + (className ? ' ' + className : '')
+  const photo = !art && PHOTO_SET.has(id) && !broken
+  const cls = 'flower-art' + (photo ? ' is-photo' : '') + (className ? ' ' + className : '')
   const style = size ? { width: size, height: size } : undefined
+  if (photo) return <img className={cls} style={style} src={`./img/bach/${id}.webp`} alt={decorative ? '' : name} loading="lazy" decoding="async" onError={() => setBroken(true)} />
   if (!FLOWER_SET.has(id) || broken) {
     return <span className={cls + ' flower-ph'} style={style} role={decorative ? undefined : 'img'} aria-label={decorative ? undefined : name} aria-hidden={decorative || undefined}><span>{name.charAt(0)}</span></span>
   }

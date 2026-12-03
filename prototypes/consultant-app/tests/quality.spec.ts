@@ -22,7 +22,7 @@ async function routes(page: Page) {
   await page.goto('./#/')
   await page.evaluate(() => localStorage.clear())
   await page.reload()
-  await page.waitForSelector('.td-card')
+  await page.waitForSelector('.t7-person')
   await page.waitForFunction(() => localStorage.getItem('bewise.consult.v2'))
   const s = await page.evaluate(() => JSON.parse(localStorage.getItem('bewise.consult.v2') || '{}'))
   const pid = s.people.find((p: { drops?: unknown[] }) => p.drops)?.id ?? s.people[0].id
@@ -143,7 +143,7 @@ test.describe('performance budgets', () => {
       messages: await timeIt(() => page.getByRole('button', { name: /^Messages/ }).first().click(), '.inbox-list .row'),
       dashboard: await timeIt(() => page.getByRole('button', { name: 'Dashboard' }).first().click(), '.remedy-hero'),
       finance: await timeIt(() => page.getByRole('button', { name: 'Finance' }).first().click(), '.fin-today'),
-      today: await timeIt(() => page.getByRole('button', { name: 'Today' }).first().click(), '.td-card'),
+      today: await timeIt(() => page.getByRole('button', { name: 'Today' }).first().click(), '.t7-person'),
       calendar: await timeIt(() => page.getByRole('button', { name: 'Calendar' }).first().click(), '.cal-grid'),
     }
     console.log('interaction ms', Object.fromEntries(Object.entries(results).map(([k, v]) => [k, Math.round(v)])))
@@ -156,14 +156,14 @@ test.describe('offline & repeat visits', () => {
   test.use({ serviceWorkers: 'allow' })
   test('after one visit the app opens with no network, and static files come from cache', async ({ page, context }) => {
     await page.goto('./#/')
-    await page.waitForSelector('.td-card')
+    await page.waitForSelector('.t7-person')
     await page.evaluate(() => navigator.serviceWorker.ready)
     await page.reload() // second load is controlled by the service worker and fills the cache
-    await page.waitForSelector('.td-card')
+    await page.waitForSelector('.t7-person')
     await page.waitForTimeout(1500) // idle prefetch of the other screens
     await context.setOffline(true)
     await page.reload()
-    await expect(page.locator('.td-card').first()).toBeVisible()
+    await expect(page.locator('.t7-person').first()).toBeVisible()
     await page.getByRole('button', { name: 'Clients' }).first().click()
     await expect(page.locator('.client-row').first()).toBeVisible()
     await context.setOffline(false)

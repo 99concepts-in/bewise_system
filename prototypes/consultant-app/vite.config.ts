@@ -8,14 +8,14 @@ import { fileURLToPath } from 'node:url'
 // Lets <FlowerArt> fall back to a calm placeholder without ever requesting a missing file (no 404s, no console noise).
 function artIndex(): Plugin {
   const id = 'virtual:art-index', rid = '\0' + id
-  const list = (dir: string) => {
-    try { return readdirSync(fileURLToPath(new URL(`./public/img/${dir}`, import.meta.url))).filter((f) => f.endsWith('.svg')).map((f) => f.slice(0, -4)).sort() }
+  const list = (dir: string, ext = '.svg') => {
+    try { return readdirSync(fileURLToPath(new URL(`./public/img/${dir}`, import.meta.url))).filter((f) => f.endsWith(ext)).map((f) => f.slice(0, -ext.length)).sort() }
     catch { return [] }
   }
   return {
     name: 'bewise-art-index',
     resolveId: (s) => (s === id ? rid : undefined),
-    load: (s) => (s === rid ? `export const flowers = ${JSON.stringify(list('flowers'))}\nexport const feelings = ${JSON.stringify(list('feelings'))}\n` : undefined),
+    load: (s) => (s === rid ? `export const flowers = ${JSON.stringify(list('flowers'))}\nexport const feelings = ${JSON.stringify(list('feelings'))}\nexport const photos = ${JSON.stringify(list('bach', '.webp'))}\n` : undefined),
   }
 }
 

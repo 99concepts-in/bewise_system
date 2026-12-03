@@ -22,6 +22,9 @@ export const PRODUCTS: Product[] = [
   { key: 'bath_salt', name: 'Bath Salt', source: 'shop', price: 450, cost: 120 },
   { key: 'aura_salt', name: 'Aura Salt', source: 'shop', price: 480, cost: 130 },
 ]
+/** v7 (owner 2026-12-03): product photos (the BeWise shop's own pictures) */
+export const PRODUCT_IMG: Record<string, string> = Object.fromEntries(['sleep_oil', 'abundance_oil', 'abundance_spray', 'aura_spray', 'bath_salt', 'aura_salt', 'reorder'].map((k) => [k, `./img/products/${k}.webp`]))
+
 const BY_KEY = new Map(PRODUCTS.map((p) => [p.key, p]))
 
 function rng(seed: number) {
@@ -90,12 +93,12 @@ export function todaySales(appts: Appt[], people: { id: string }[], now: number)
   for (const a of appts.filter((x) => x.status === 'completed' && startOfDay(x.start) === today)) {
     const key = a.service === 'scanning' ? 'scanning' : a.kind === 'first' ? 'bach_first' : 'bach_followup'
     const p = BY_KEY.get(key)!
-    lines.push({ id: `s-${a.id}`, key, name: p.name, source: p.source, personId: a.personId, units: 1, amount: p.price })
+    lines.push({ id: `s-${a.id}`, key, name: p.name, source: p.source, personId: a.personId, units: 1, amount: a.fee ?? p.price }) // a.fee: the price he set on the review screen
   }
   for (const a of appts) for (const [i, pr] of (a.products ?? []).entries()) {
     if (startOfDay(pr.at) !== today) continue
     const p = BY_KEY.get(pr.key); if (!p) continue
-    lines.push({ id: `p-${a.id}-${i}`, key: pr.key, name: p.name, source: p.source, personId: a.personId, units: pr.qty, amount: pr.qty * p.price })
+    lines.push({ id: `p-${a.id}-${i}`, key: pr.key, name: p.name, source: p.source, personId: a.personId, units: pr.qty, amount: pr.qty * (pr.price ?? p.price) })
   }
   const recent = [...new Set(appts.filter((a) => a.status === 'completed' && today - a.start < 60 * DAY).map((a) => a.personId))].filter((id) => people.some((p) => p.id === id))
   const r = rng(today % 100000)
