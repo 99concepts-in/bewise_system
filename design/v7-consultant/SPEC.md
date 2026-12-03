@@ -124,9 +124,30 @@ The client page used to have 7 tabs, each opening with a summary. It now has 4 t
 - Old links still work: `?moods` and `?about` open the Overview. The Moods and About tabs are gone, and Remedy and
   Sessions no longer open with a summary.
 
+### Menu (v8, owner 2026-12-03: "menu items in a contrast colour, not bland")
+- Navy on every size: the phone tab bar, the tablet rail and the desktop sidebar (`#263C86 → #142254`), with the
+  white logo on desktop.
+- Each item has its own colour, the same hues as the tiles: Today blue, Dashboard lilac, Clients mint, Messages pink,
+  Finance butter, Marketing peach, Knowledge sky. Resting icons use a light version of that colour on navy.
+- The current screen lights up as a chip in its colour (a pill above the label on phones and tablets, a square chip
+  in a lit row on desktop). Labels are white.
+
+### The session: three stages (v8, owner 2026-12-03: "too much data at once")
+1. **Before**: the client's photo card, then the past in three colour-edged rows: what they picked when booking and
+   their note (pink), last time (blue), the current remedy and how they are taking it (mint). One button:
+   **Start session**. The clock starts here, not when the page opens (`startedAt`).
+2. **During**: the timer and a big lined notes page, nothing else. Above it, one row of colour pills opens what he
+   may need: **Summary** (the same past card, in a sheet), **Feelings today** (tap what's troubling them; it shapes
+   the suggestions), **Add video link / Open video**, **Profile**. **End session** asks for the outcome and the
+   follow-up (`endedAt`).
+3. **After**: "Prepare {name}'s remedy" with the three steps listed and one button, **Prepare remedy**, which opens
+   the remedy sheet below. Once given, a mint card shows "Remedy given", the flowers and the total sent to the
+   office. Scanning sessions end on "Session done"; their notes are saved on the profile.
+
 ### Giving a remedy: three steps
 A pill stepper runs along the top: done steps are mint with a tick, the current step is blue, and later steps are grey.
-1. **Blend**: chosen flowers, suggestions and all flowers, all as **real photo tiles**. "Next: products".
+1. **Blend**: **suggested flowers first** (photo tiles, with the reason under each), then "In the bottle", then
+   "From your books". All 38 flowers sit behind one button, "Choose from all 38 flowers". "Next: products".
 2. **Products**: "Products for {name}?" The BeWise shop, with product photos and quantity steppers. The buttons are
    "No products" and "Next: review". This step is skipped for a remedy given between sessions.
 3. **Review and prices**: one row per item with an editable ₹ field.
