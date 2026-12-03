@@ -38,10 +38,11 @@ const TABS = [
   { path: '/dashboard', key: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { path: '/people', key: 'people', label: 'Clients', Icon: Users },
   { path: '/messages', key: 'messages', label: 'Messages', Icon: MessageSquare },
-  { path: '/finance', key: 'finance', label: 'Finance', Icon: IndianRupee },
   { path: '/marketing', key: 'marketing', label: 'Marketing', Icon: Megaphone },
   // owner 2026-12-01: on tablets and computers the knowledge base has its own place in the menu (phones: the icon on Today)
   { path: '/knowledge', key: 'knowledge', label: 'Knowledge', Icon: Library, wideOnly: true },
+  // owner 2026-12-03: Finance last
+  { path: '/finance', key: 'finance', label: 'Finance', Icon: IndianRupee },
 ]
 const TAB_OF: Record<string, string> = { sessions: '', session: '', appt: '', growth: 'dashboard', activity: 'dashboard' }
 

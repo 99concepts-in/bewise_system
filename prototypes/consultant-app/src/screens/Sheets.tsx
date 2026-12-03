@@ -11,12 +11,12 @@ import type { Service } from '../data/types'
 
 export type Open =
   | { k: 'slots'; mode: 'reschedule'; apptId: string }
-  | { k: 'new'; personId?: string; requestId?: string; service?: Service }
+  | { k: 'new'; personId?: string; requestId?: string; service?: Service; day?: number }
   | { k: 'remedy'; apptId?: string; personId: string }
   | { k: 'notices' }
   | { k: 'add'; then: 'profile' | 'express' }
   | { k: 'share' }
-  | { k: 'calendar' }
+  | { k: 'calendar'; day?: number }
   | null
 
 export interface Api {
@@ -29,11 +29,12 @@ export interface Api {
   notices: () => void
   addPerson: (then?: 'profile' | 'express') => void
   /** New appointment by Jitendra Khimlani or the team — any time of day; `express` jumps straight to the next free times */
-  newAppt: (o?: { personId?: string; requestId?: string; service?: Service }) => void
+  newAppt: (o?: { personId?: string; requestId?: string; service?: Service; day?: number }) => void
   assign: (requestId: string) => void
   express: (personId?: string) => void
   share: () => void
-  calendar: () => void
+  /** the calendar, optionally opened on a day */
+  calendar: (day?: number) => void
 }
 const C = createContext<Api | null>(null)
 export const useSheets = () => useContext(C)!
@@ -56,7 +57,7 @@ export function SheetsProvider({ children }: { children: ReactNode }) {
     newAppt: (o = {}) => setOpen({ k: 'new', ...o }),
     assign: (requestId) => setOpen({ k: 'new', requestId }),
     share: () => setOpen({ k: 'share' }),
-    calendar: () => setOpen({ k: 'calendar' }),
+    calendar: (day?: number) => setOpen({ k: 'calendar', day }),
   }), [])
   return (
     <C.Provider value={api}>

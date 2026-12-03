@@ -3,10 +3,10 @@
  * localStorage is a convenience only; every read/write is guarded so the app works without it.
  */
 import { createContext, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from 'react'
-import { makeSeed, startOfDay, MIN } from '../data/seed'
+import { makeSeed, startOfDay, DAY, MIN } from '../data/seed'
 import type { RemedyRef } from '../data/types'
 import { notePeople } from '../ui/portrait'
-import type { Appt, ApptRequest, Kind, Mode, Notice, Person, Service, Staff, Thread } from '../data/types'
+import type { Appt, ApptRequest, CalEvent, Kind, Mode, Notice, Person, Service, Staff, Thread } from '../data/types'
 
 export interface State {
   day: number
@@ -20,6 +20,8 @@ export interface State {
   saturdayMorning: boolean
   /** marketing: what he shared, nudged and broadcast (owner 2026-11-25) */
   mkt: Mkt
+  /** his own calendar entries: talks, workshops, personal (owner 2026-12-03) */
+  events: CalEvent[]
 }
 export interface Mkt {
   nudges: { id: string; personId: string; at: number; kind: NudgeKind }[]
@@ -33,6 +35,8 @@ export type Action =
   | { type: 'giveRemedy'; apptId: string; flowers: string[]; now: number; products?: { key: string; qty: number; price?: number }[]; refs?: RemedyRef[]; fee?: number }
   | { type: 'addProducts'; apptId: string; products: { key: string; qty: number }[]; now: number }
   | { type: 'reschedule'; apptId: string; start: number }
+  | { type: 'addEvent'; event: CalEvent }
+  | { type: 'removeEvent'; id: string }
   | { type: 'book'; personId: string; start: number; service: Service; kind: Kind; mode: Mode; id: string; now: number; greeting: string; meetingUrl?: string; by: Staff; requestId?: string }
   | { type: 'setLink'; apptId: string; url: string }
   | { type: 'archive'; personId: string; on: boolean }
@@ -57,9 +61,19 @@ export type Action =
 
 const KEY = 'bewise.consult.v2' // v2: services, requests, chat (2026-11-20)
 
+/** sample entries: the Sunday talk from the marketing templates, and a personal day */
+function seedEvents(now: number): CalEvent[] {
+  const t0 = startOfDay(now)
+  const sunday = t0 + (((7 - new Date(t0).getDay()) % 7) || 7) * DAY
+  return [
+    { id: 'ev-talk', day: sunday, time: '11:00', title: 'Free talk: calming an anxious mind (online)', kind: 'talk' },
+    { id: 'ev-off', day: t0 + 9 * DAY, title: 'Family function, no sessions', kind: 'personal' },
+  ]
+}
+
 export function fresh(now: number): State {
   const s = makeSeed(now)
-  return { day: startOfDay(now), ...s, readUpTo: 0, dismissed: [], saturdayMorning: false, mkt: MKT0 }
+  return { day: startOfDay(now), ...s, readUpTo: 0, dismissed: [], saturdayMorning: false, mkt: MKT0, events: seedEvents(now) }
 }
 
 function load(now: number): State {
@@ -67,7 +81,7 @@ function load(now: number): State {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const s = JSON.parse(raw) as State
-      if (s.day === startOfDay(now)) return { ...s, mkt: s.mkt ?? MKT0 }
+      if (s.day === startOfDay(now)) return { ...s, mkt: s.mkt ?? MKT0, events: s.events ?? seedEvents(now) }
     }
   } catch { /* storage unavailable — start fresh */ }
   return fresh(now)
@@ -139,6 +153,10 @@ export function reducer(s: State, a: Action): State {
       return { ...s, threads: s.threads.map((t) => t.personId === a.personId ? { ...t, readAt: Math.max(t.readAt, a.now) } : t) }
     case 'start':
       return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, status: 'in_session', startedAt: x.startedAt ?? a.now } : x) }
+    case 'addEvent':
+      return { ...s, events: [...(s.events ?? []), a.event] }
+    case 'removeEvent':
+      return { ...s, events: (s.events ?? []).filter((e) => e.id !== a.id) }
     case 'checkIn':
       return { ...s, appts: s.appts.map((x) => x.id === a.apptId && x.status === 'confirmed' ? { ...x, status: 'checked_in' } : x) }
     case 'dismiss':

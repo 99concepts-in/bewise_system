@@ -3,13 +3,13 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
-import { Copy, Share2, ChevronLeft, Check, ArrowLeft, Zap, UserPlus, Search, ChevronRight, MapPin, MessageCircle, MessageSquare, Phone, Star, Video, BellRing, PackageCheck, CalendarPlus, ClipboardCheck, IndianRupee, Repeat, Inbox, Brain, Flower2, Droplet, X, Plus, ShoppingBag } from 'lucide-react'
+import { Copy, Share2, ChevronLeft, Check, ArrowLeft, Zap, UserPlus, Search, ChevronRight, MapPin, MessageCircle, MessageSquare, Phone, Star, Video, BellRing, PackageCheck, CalendarPlus, ClipboardCheck, IndianRupee, Repeat, Inbox, Brain, Flower2, Droplet, X, Plus, ShoppingBag, Cake, Megaphone, Pin } from 'lucide-react'
 import { durationOf, useIndex, useStore } from '../state/store'
 import { parseDob } from '../lib/loshu'
 import { Avatar, Chip, Segmented, go, softSpring, spring, useToast } from '../ui/kit'
 import { dayLabel, fmtDay, fmtShort, fmtTime, relative, inr } from '../lib/time'
 import { freeTimes, nextDays, nextFreeAny } from '../lib/slots'
-import { FLOWERS, startOfDay } from '../data/seed'
+import { DAY, FLOWERS, startOfDay } from '../data/seed'
 import { suggestFlowers } from '../lib/derive'
 import { FlowerTile, Suggestions } from '../ui/care'
 import { FlowerArt, FlowerStack } from '../ui/art'
@@ -28,11 +28,13 @@ const SHOP_BY_KEY = new Map(PRODUCTS.map((x) => [x.key, x]))
 const REORDER_PRICE = PRODUCTS.find((x) => x.key === 'reorder')!.price
 
 // ---------------------------------------------------------------- time picker (his timings are never fixed: any time 7 AM–10 PM, clashes blocked)
-function TimePicker({ duration, value, onChange, ignoreId }: { duration: number; value: number | null; onChange: (t: number) => void; ignoreId?: string }) {
+function TimePicker({ duration, value, onChange, ignoreId, startDay }: { duration: number; value: number | null; onChange: (t: number) => void; ignoreId?: string; startDay?: number }) {
   const { s, now } = useStore()
-  const days = useMemo(() => nextDays(now, 15), [now])
+  // owner 2026-12-03: booking from a day in the calendar opens on that day (the strip reaches it)
+  const reach = startDay ? Math.ceil((startDay - startOfDay(now)) / DAY) + 3 : 0
+  const days = useMemo(() => nextDays(now, Math.max(15, reach)), [now, reach])
   const counts = useMemo(() => days.map((d) => freeTimes(d, duration, s.appts, now, ignoreId).filter((x) => x.free).length), [days, duration, s.appts, now, ignoreId])
-  const [day, setDay] = useState(() => value ? startOfDay(value) : days[Math.max(0, counts.findIndex((c) => c > 0))])
+  const [day, setDay] = useState(() => value ? startOfDay(value) : startDay && days.includes(startDay) ? startDay : days[Math.max(0, counts.findIndex((c) => c > 0))])
   const times = useMemo(() => freeTimes(day, duration, s.appts, now, ignoreId), [day, duration, s.appts, now, ignoreId])
   const quick = useMemo(() => nextFreeAny(duration, s.appts.filter((a) => a.id !== ignoreId), now, 3), [duration, s.appts, now, ignoreId])
   const groups: [string, number, number][] = [['Morning', 7, 12], ['Afternoon', 12, 17], ['Evening', 17, 22]]
@@ -470,7 +472,7 @@ function NewApptBody({ o, close, api }: { o: Extract<Open, { k: 'new' }>; close:
           <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste a Google Meet or Zoom link" inputMode="url" />
         </label>
       )}
-      <TimePicker duration={duration} value={start} onChange={setStart} />
+      <TimePicker duration={duration} value={start} onChange={setStart} startDay={o.day} />
       <button className="btn btn-primary btn-block" disabled={start === null} onClick={() => setConfirm(true)}>
         {start === null ? 'Pick a time' : `Continue with ${dayLabel(start, now).toLowerCase()}, ${fmtTime(start)}`}
       </button>
@@ -525,30 +527,129 @@ function ShareBody() {
 }
 
 // ---------------------------------------------------------------- calendar (month view of all appointments)
-function CalendarBody({ api }: { api: Api }) {
-  const { s, now } = useStore()
+// owner 2026-12-03: "a calendar where he can see the number of appointments on upcoming days, select a day, view its
+// appointments and events, and book a new appointment there"
+function CalendarBody({ api, initial }: { api: Api; initial?: number }) {
+  const { s, dispatch, now } = useStore()
   const { person } = useIndex()
+  const toast = useToast()
   const today = startOfDay(now)
-  const [month, setMonth] = useState(() => { const d = new Date(now); d.setDate(1); d.setHours(0, 0, 0, 0); return d.getTime() })
+  const [sel, setSel] = useState(initial ?? today)
+  const [month, setMonth] = useState(() => { const d = new Date(initial ?? now); d.setDate(1); d.setHours(0, 0, 0, 0); return d.getTime() })
   const [dir, setDir] = useState(0)
-  const [sel, setSel] = useState(today)
+  const [adding, setAdding] = useState(false)
+  const [title, setTitle] = useState('')
+  const [time, setTime] = useState('')
   const byDay = useMemo(() => {
     const mp = new Map<number, Appt[]>()
     for (const a of s.appts) { if (a.status === 'no_show') continue; const d = startOfDay(a.start); const l = mp.get(d); if (l) l.push(a); else mp.set(d, [a]) }
+    for (const l of mp.values()) l.sort((x, y) => x.start - y.start)
     return mp
   }, [s.appts])
+  // birthdays by month-day and his own entries by day, worked out once (the grid asks for ~56 days)
+  type Ev = { id: string; title: string; time?: string; kind: 'talk' | 'personal' | 'birthday'; own: boolean; personId?: string }
+  const bdays = useMemo(() => {
+    const mp = new Map<string, Ev[]>()
+    for (const p of s.people) {
+      if (p.archived || !p.dob) continue
+      const k = `${Number(p.dob.slice(5, 7))}-${Number(p.dob.slice(8, 10))}`
+      const l = mp.get(k) ?? []; l.push({ id: 'b' + p.id, title: `${p.first}'s birthday`, kind: 'birthday', own: false, personId: p.id }); mp.set(k, l)
+    }
+    return mp
+  }, [s.people])
+  const ownByDay = useMemo(() => {
+    const mp = new Map<number, Ev[]>()
+    for (const e of s.events ?? []) { const l = mp.get(e.day) ?? []; l.push({ id: e.id, title: e.title, time: e.time, kind: e.kind, own: true }); mp.set(e.day, l) }
+    return mp
+  }, [s.events])
+  const eventsOn = (d: number): Ev[] => { const dt = new Date(d); return [...(ownByDay.get(d) ?? []), ...(bdays.get(`${dt.getMonth() + 1}-${dt.getDate()}`) ?? [])] }
   const md = new Date(month)
   const lead = (md.getDay() + 6) % 7
   const daysIn = new Date(md.getFullYear(), md.getMonth() + 1, 0).getDate()
   const cells = Array.from({ length: Math.ceil((lead + daysIn) / 7) * 7 }, (_, i) => i - lead + 1)
   const shift = (n: number) => { const d = new Date(month); d.setMonth(d.getMonth() + n); setDir(n); setMonth(d.getTime()) }
+  const strip = Array.from({ length: 14 }, (_, i) => today + i * DAY)
+  const pick = (d: number) => { setSel(d); setAdding(false); const m0 = new Date(d); m0.setDate(1); m0.setHours(0, 0, 0, 0); if (m0.getTime() !== month) { setDir(m0.getTime() > month ? 1 : -1); setMonth(m0.getTime()) } }
   const list = byDay.get(sel) ?? []
-  const max = Math.max(1, ...[...byDay.values()].map((l) => l.length))
+  const evs = eventsOn(sel)
+  const dayName = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).format(sel)
+  const addEvent = () => {
+    if (!title.trim()) return
+    dispatch({ type: 'addEvent', event: { id: `ev${Date.now()}`, day: sel, time: time || undefined, title: title.trim(), kind: 'personal' } })
+    toast(`Added to ${dayLabel(sel, now).toLowerCase()}`)
+    setTitle(''); setTime(''); setAdding(false)
+  }
   return (
-    <div className="cal">
+    <div className="cal cal8">
+      <h3 className="sheet-title">Calendar</h3>
+      <div className="cal8-strip" role="listbox" aria-label="Next 14 days">
+        {strip.map((d) => {
+          const n = (byDay.get(d) ?? []).filter((a) => a.status !== 'completed' || d === today).length
+          const ev = eventsOn(d).length
+          return (
+            <button key={d} type="button" role="option" aria-selected={d === sel} className={'cal8-day' + (d === sel ? ' is-sel' : '') + (d === today ? ' is-today' : '')} onClick={() => pick(d)}
+              aria-label={`${dayLabel(d, now)}: ${n} ${n === 1 ? 'appointment' : 'appointments'}${ev ? `, ${ev} ${ev === 1 ? 'event' : 'events'}` : ''}`}>
+              <small>{d === today ? 'Today' : new Intl.DateTimeFormat('en-IN', { weekday: 'short' }).format(d)}</small>
+              <b>{new Date(d).getDate()}</b>
+              <span className={'cal8-n' + (n ? '' : ' is-zero')}>{n}</span>
+              {ev > 0 && <i className="cal8-ev" aria-hidden />}
+            </button>
+          )
+        })}
+      </div>
+
+      <section className="cal8-day-panel" aria-label={dayName}>
+        <div className="cal8-dh">
+          <h4>{dayName}</h4>
+          <span className="muted small">{list.length} {list.length === 1 ? 'appointment' : 'appointments'}{evs.length ? `, ${evs.length} ${evs.length === 1 ? 'event' : 'events'}` : ''}</span>
+        </div>
+        {list.length === 0 && evs.length === 0 && <p className="muted small cal8-empty">Nothing on this day yet.</p>}
+        {list.length > 0 && (
+          <ul className="cal8-list">
+            {list.map((a) => {
+              const p = person.get(a.personId)!
+              return (
+                <li key={a.id}><button type="button" className="cal8-row" onClick={() => api.session(a.id)}>
+                  <span className="cal8-time">{fmtTime(a.start)}</span>
+                  <Avatar name={p.name} size={38} />
+                  <span className="cal8-main"><b>{p.name}</b><small>{typeLabel(a)}{a.status !== 'confirmed' ? ` · ${STATUS_LABEL[a.status].toLowerCase()}` : ''}</small></span>
+                  <span className="mode-ic" aria-label={a.mode === 'online' ? 'Online' : 'In person'}>{a.mode === 'online' ? <Video size={15} /> : <MapPin size={15} />}</span>
+                </button></li>
+              )
+            })}
+          </ul>
+        )}
+        {evs.length > 0 && (
+          <ul className="cal8-list">
+            {evs.map((e) => (
+              <li key={e.id} className={`cal8-evrow ev-${e.kind}`}>
+                <span className="cal8-time">{e.time ?? 'All day'}</span>
+                <span className="cal8-evic" aria-hidden>{e.kind === 'birthday' ? <Cake size={18} /> : e.kind === 'talk' ? <Megaphone size={18} /> : <Pin size={18} />}</span>
+                <span className="cal8-main"><b>{e.title}</b><small>{e.kind === 'birthday' ? 'Send a wish on WhatsApp' : e.kind === 'talk' ? 'Talk or workshop' : 'Your note'}</small></span>
+                {e.kind === 'birthday' && e.personId
+                  ? <a className="icon-btn sm wa-ic" href={waLink(person.get(e.personId)!.phone, `Happy birthday ${person.get(e.personId)!.first} 🌸 Wishing you a calm and joyful year ahead. Jitendra Khimlani, BeWise`)} target="_blank" rel="noreferrer" aria-label={`Wish ${person.get(e.personId)!.first} on WhatsApp`}><MessageCircle size={16} /></a>
+                  : e.own && <button type="button" className="icon-btn sm" onClick={() => dispatch({ type: 'removeEvent', id: e.id })} aria-label={`Remove ${e.title}`}><X size={16} /></button>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {adding ? (
+          <div className="cal8-add">
+            <label className="field"><span>What is it?</span><input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Workshop, talk, a day off…" onKeyDown={(e) => { if (e.key === 'Enter') addEvent() }} /></label>
+            <label className="field"><span>Time (optional)</span><input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
+            <div className="form-actions"><button type="button" className="btn btn-quiet" onClick={() => setAdding(false)}>Cancel</button><button type="button" className="btn btn-primary" disabled={!title.trim()} onClick={addEvent}>Add event</button></div>
+          </div>
+        ) : (
+          <div className="cal8-acts">
+            {sel >= today && <button type="button" className="btn btn-primary" onClick={() => api.newAppt({ day: sel })}><CalendarPlus size={17} aria-hidden /> Book on {sel === today ? 'today' : dayLabel(sel, now)}</button>}
+            <button type="button" className="btn btn-quiet" onClick={() => setAdding(true)}><Plus size={17} aria-hidden /> Add event</button>
+          </div>
+        )}
+      </section>
+
       <div className="cal-head">
         <button className="icon-btn sm" onClick={() => shift(-1)} aria-label="Previous month"><ChevronLeft size={18} /></button>
-        <h3 className="sheet-title">{new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }).format(month)}</h3>
+        <h4 className="cal8-month">{new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }).format(month)}</h4>
         <button className="icon-btn sm" onClick={() => shift(1)} aria-label="Next month"><ChevronRight size={18} /></button>
       </div>
       <div className="cal-wd">{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((w, i) => <span key={i}>{w}</span>)}</div>
@@ -558,32 +659,17 @@ function CalendarBody({ api }: { api: Api }) {
             if (n < 1 || n > daysIn) return <span key={i} />
             const d = new Date(md.getFullYear(), md.getMonth(), n).getTime()
             const l = byDay.get(d) ?? []
-            const unpaid = l.some((a) => a.status === 'awaiting_payment')
+            const ev = eventsOn(d).length
             return (
-              <button key={i} className={'cal-d' + (d === sel ? ' is-sel' : '') + (d === today ? ' is-today' : '') + (d < today ? ' is-past' : '')} onClick={() => setSel(d)} aria-label={`${n}: ${l.length} sessions`} aria-pressed={d === sel}>
+              <button key={i} className={'cal-d' + (d === sel ? ' is-sel' : '') + (d === today ? ' is-today' : '') + (d < today ? ' is-past' : '')} onClick={() => pick(d)} aria-label={`${n}: ${l.length} appointments${ev ? `, ${ev} events` : ''}`} aria-pressed={d === sel}>
                 <span className="cal-n">{n}</span>
-                {l.length > 0 && <span className="cal-bar" style={{ opacity: 0.35 + 0.65 * (l.length / max) }}>{l.length}</span>}
-                {unpaid && <i className="cal-unpaid" aria-hidden />}
+                {l.length > 0 && <span className="cal-bar">{l.length}</span>}
+                {ev > 0 && <i className="cal8-ev" aria-hidden />}
               </button>
             )
           })}
         </m.div>
       </AnimatePresence>
-      <p className="cal-legend"><span className="cal-bar demo">3</span> sessions that day <i className="cal-unpaid" /> awaiting payment</p>
-      <h4 className="x-head">{dayLabel(sel, now)}{list.length ? `, ${list.length} ${list.length === 1 ? 'session' : 'sessions'}` : ''}</h4>
-      {list.length === 0 ? <p className="muted small">Nothing booked.</p> : (
-        <ul className="rows cal-list">
-          {list.map((a) => {
-            const p = person.get(a.personId)!
-            return (
-              <li key={a.id}><button className="row" onClick={() => api.session(a.id)}>
-                <span className="row-main"><b>{p.name}</b><small>{typeLabel(a)}{a.status !== 'confirmed' ? `, ${STATUS_LABEL[a.status].toLowerCase()}` : ''}</small></span>
-                <span className="mode-ic">{a.mode === 'online' ? <Video size={15} /> : <MapPin size={15} />}</span>
-              </button></li>
-            )
-          })}
-        </ul>
-      )}
     </div>
   )
 }
@@ -596,8 +682,8 @@ export default function SheetBody({ open, close, api }: { open: NonNullable<Open
     case 'remedy': return <RemedyBody apptId={open.apptId} personId={open.personId} close={close} />
     case 'notices': return <NoticesBody close={close} />
     case 'add': return <AddPersonBody then={open.then} close={close} api={api} />
-    case 'new': return <NewApptBody key={(open.requestId ?? '') + (open.personId ?? '') + (open.service ?? '')} o={open} close={close} api={api} />
+    case 'new': return <NewApptBody key={(open.requestId ?? '') + (open.personId ?? '') + (open.service ?? '') + (open.day ?? '')} o={open} close={close} api={api} />
     case 'share': return <ShareBody />
-    case 'calendar': return <CalendarBody api={api} />
+    case 'calendar': return <CalendarBody api={api} initial={open.day} />
   }
 }

@@ -17,7 +17,7 @@ import { useSheets, waLink } from './Sheets'
 import { personView, remedyBoard } from '../lib/derive'
 import { todaySales, PRODUCT_IMG } from '../data/finance'
 import { fmtDay, greeting, relative, inr } from '../lib/time'
-import { startOfDay } from '../data/seed'
+import { DAY, startOfDay } from '../data/seed'
 import type { Appt } from '../data/types'
 
 const EASE = [0.22, 1, 0.36, 1] as const
@@ -49,18 +49,22 @@ export default function Today() {
   const side = <><ActivityToday /><RevenueToday sales={sales} onAll={() => setSheet('revenue')} /></>
   return (
     <div className="screen today t7">
-      <AppHeader>
-        <m.button className="icon-btn td-kb-btn" onClick={() => go('/knowledge')} whileTap={{ scale: 0.94 }} aria-label="Knowledge base"><Library size={20} /></m.button>
-        <m.button className="icon-btn" onClick={sheets.share} whileTap={{ scale: 0.94 }} aria-label="Share my link"><Link2 size={20} /></m.button>
-        <button className="icon-btn" aria-label={`Updates${unread ? `, ${unread} new` : ''}`} onClick={sheets.notices}>
-          <Bell size={20} />
-          <AnimatePresence>{unread > 0 && <m.span className="badge" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={spring}>{unread}</m.span>}</AnimatePresence>
-        </button>
-      </AppHeader>
+      <div className="t7-head">
+        <AppHeader>
+          <m.button className="icon-btn td-kb-btn" onClick={() => go('/knowledge')} whileTap={{ scale: 0.94 }} aria-label="Knowledge base"><Library size={20} /></m.button>
+          <m.button className="icon-btn" onClick={sheets.share} whileTap={{ scale: 0.94 }} aria-label="Share my link"><Link2 size={20} /></m.button>
+          <button className="icon-btn" aria-label={`Updates${unread ? `, ${unread} new` : ''}`} onClick={sheets.notices}>
+            <Bell size={20} />
+            <AnimatePresence>{unread > 0 && <m.span className="badge" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={spring}>{unread}</m.span>}</AnimatePresence>
+          </button>
+        </AppHeader>
 
-      <p className="eyebrow">{fmtDay(now)}</p>
-      <h1 className="hello">{greeting(now)}, Jitendra Khimlani</h1>
-      <p className="hello-sub">{sub}</p>
+        <div className="t7-hello">
+          <p className="eyebrow">{fmtDay(now)}</p>
+          <h1 className="hello">{greeting(now)}, Jitendra Khimlani</h1>
+          <p className="hello-sub">{sub}</p>
+        </div>
+      </div>
 
       {/* 1. three squares */}
       <section className="t7-stats" aria-label="Today in numbers">
@@ -69,13 +73,14 @@ export default function Today() {
           <DoneRing done={done} total={todays.length} />
           <span className="t7-tile-s">{todays.length === 0 ? 'none today' : done === todays.length ? 'all done' : `${todays.length - done} to go`}</span>
         </m.button>
-        <m.button type="button" className="t7-tile tile-mint" {...rise(1)} onClick={() => scrollTo('revenue-today')} aria-label={`Revenue today ${inr(sales.total)}. See what brought it`}>
+        <CalTile />
+        <m.button type="button" className="t7-tile tile-mint" {...rise(2)} onClick={() => scrollTo('revenue-today')} aria-label={`Revenue today ${inr(sales.total)}. See what brought it`}>
           <span className="t7-tile-k">Revenue today</span>
           <span className="t7-tile-ic" aria-hidden><IndianRupee size={18} /></span>
           <b className="t7-tile-n"><CountUp to={sales.total} format={(n) => inr(Math.round(n))} /></b>
           <span className="t7-tile-s">{sales.lines.length} {sales.lines.length === 1 ? 'sale' : 'sales'}</span>
         </m.button>
-        <m.button type="button" className="t7-tile tile-peach" {...rise(2)} onClick={() => setSheet('requests')} aria-label={`${s.requests.length} appointment requests waiting. Open`}>
+        <m.button type="button" className="t7-tile tile-peach" {...rise(3)} onClick={() => setSheet('requests')} aria-label={`${s.requests.length} appointment requests waiting. Open`}>
           <span className="t7-tile-k">New requests</span>
           <span className="t7-tile-ic" aria-hidden><Inbox size={18} /></span>
           <b className="t7-tile-n"><CountUp to={s.requests.length} /></b>
@@ -88,6 +93,32 @@ export default function Today() {
       <Sheet open={sheet === 'revenue'} onClose={() => setSheet(null)} label="Revenue today">{sheet === 'revenue' && <RevenueBody sales={sales} />}</Sheet>
       <Sheet open={sheet === 'requests'} onClose={() => setSheet(null)} label="New requests">{sheet === 'requests' && <Requests />}</Sheet>
     </div>
+  )
+}
+
+/** owner 2026-12-03: "Calendar beside today's appointments: the number of appointments on the coming days". */
+function CalTile() {
+  const { s, now } = useStore()
+  const sheets = useSheets()
+  const t0 = startOfDay(now)
+  const days = Array.from({ length: 5 }, (_, i) => t0 + (i + 1) * DAY)
+  const counts = days.map((d) => s.appts.filter((a) => a.start >= d && a.start < d + DAY && a.status !== 'no_show').length)
+  const week = s.appts.filter((a) => a.start >= t0 + DAY && a.start < t0 + 8 * DAY && a.status !== 'no_show').length
+  const max = Math.max(1, ...counts)
+  return (
+    <m.button type="button" className="t7-tile tile-lilac t7-cal" {...rise(1)} onClick={() => sheets.calendar()} aria-label={`Calendar: ${week} appointments in the next 7 days. Open`}>
+      <span className="t7-tile-k">Calendar</span>
+      <span className="t7-cal-days" aria-hidden>
+        {days.map((d, i) => (
+          <span key={d} className="t7-cal-d">
+            <small>{new Intl.DateTimeFormat('en-IN', { weekday: 'narrow' }).format(d)}</small>
+            <i style={{ height: `${counts[i] ? 22 + 78 * (counts[i] / max) : 10}%` }} className={counts[i] ? '' : 'is-zero'} />
+            <b>{counts[i]}</b>
+          </span>
+        ))}
+      </span>
+      <span className="t7-tile-s">{week} in the next 7 days</span>
+    </m.button>
   )
 }
 
@@ -126,7 +157,6 @@ function InFocus({ todays, next }: { todays: Appt[]; next?: Appt }) {
       <div className="block-head">
         <h2>In focus</h2>
         <span className="tl-head-acts">
-          <button className="link link-ic" onClick={sheets.calendar} aria-label="Calendar"><CalendarDays size={16} aria-hidden /> <span className="hide-xs">Calendar</span></button>
           <button className="btn btn-primary btn-sm new-btn" onClick={() => sheets.newAppt()} aria-label="New appointment"><Plus size={16} aria-hidden /> New</button>
         </span>
       </div>

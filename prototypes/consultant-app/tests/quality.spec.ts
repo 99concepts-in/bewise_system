@@ -144,7 +144,8 @@ test.describe('performance budgets', () => {
       dashboard: await timeIt(() => page.getByRole('button', { name: 'Dashboard' }).first().click(), '.d8-card'),
       finance: await timeIt(() => page.getByRole('button', { name: 'Finance' }).first().click(), '.fin-today'),
       today: await timeIt(() => page.getByRole('button', { name: 'Today' }).first().click(), '.t7-person'),
-      calendar: await timeIt(() => page.getByRole('button', { name: 'Calendar' }).first().click(), '.cal-grid'),
+      // the Calendar tile rises in with Today's other tiles; let it settle so the clock measures the sheet, not the entrance
+      calendar: await page.waitForTimeout(700).then(() => timeIt(() => page.locator('.t7-cal').click(), '.cal-grid')),
     }
     console.log('interaction ms', Object.fromEntries(Object.entries(results).map(([k, v]) => [k, Math.round(v)])))
     // the month calendar renders every appointment of the month inside a 280 ms v5 sheet: allow it a little more

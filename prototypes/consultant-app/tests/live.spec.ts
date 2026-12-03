@@ -49,11 +49,13 @@ test.describe('@flows live members', () => {
     await page.getByLabel('Password').fill('right-password')
     await page.getByRole('button', { name: 'Sign in' }).click()
 
-    // People = the two real members, no demo people
+    // People = the two real members first; the sample clients follow under their own heading (owner 2026-12-03)
     await expect(page.locator('.live-note')).toContainText('Live clients, signed in as Jitendra Khimlani')
     await expect(page.locator('.title-count')).toHaveText('2 registered')
     await expect(page.getByText('Asha Mehta')).toBeVisible()
     await expect(page.getByText('Ravi Patel')).toBeVisible()
+    await expect(page.locator('.cl-sample-head')).toContainText('Sample clients')
+    expect(await page.locator('.client-row').nth(0).textContent()).toMatch(/Asha Mehta|Ravi Patel/)
 
     // Asha: 15 Aug 1987 → driver 6, conductor 3
     await page.locator('.client-row', { hasText: 'Asha Mehta' }).locator('.cl-hit').click()

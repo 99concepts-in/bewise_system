@@ -105,7 +105,7 @@ export default function Sessions() {
     <div className="screen sessions">
       <AppHeader>
         <button className="icon-btn" aria-label={searching ? 'Close search' : 'Search'} aria-expanded={searching} onClick={() => { setSearching((x) => !x); setQ('') }}>{searching ? <X size={20} /> : <Search size={20} />}</button>
-        <button className="icon-btn" aria-label="Calendar" onClick={sheets.calendar}><CalendarDays size={20} /></button>
+        <button className="icon-btn" aria-label="Calendar" onClick={() => sheets.calendar()}><CalendarDays size={20} /></button>
       </AppHeader>
       <div className="title-row">
         <h1 className="page-title">Sessions</h1>

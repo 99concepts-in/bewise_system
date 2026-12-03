@@ -25,7 +25,7 @@ test.describe('@flows', () => {
     await fresh(page)
     const order = await page.evaluate(() => [...document.querySelectorAll('.today section[aria-label]')].map((x) => x.getAttribute('aria-label')))
     expect(order).toEqual(['Today in numbers', 'In focus today', 'Activity today', 'Revenue today'])
-    await expect(page.locator('.t7-tile')).toHaveCount(3)
+    await expect(page.locator('.t7-tile')).toHaveCount(4) // owner 2026-12-03: the Calendar tile sits beside Appointments
     await expect(page.locator('.fab')).toHaveCount(0) // owner 2026-11-25: no floating pill on Today
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Jitendra Khimlani')
     await expect(page.locator('.t7-person')).toHaveCount(5)
@@ -278,6 +278,26 @@ test.describe('@flows', () => {
     const sheet = page.getByRole('dialog', { name: 'New appointment' })
     await sheet.getByRole('button', { name: /Bach flower remedy/ }).click()
     await expect(sheet.getByRole('heading', { name: 'Book Someone' })).toBeVisible()
+  })
+
+  test("calendar tile: counts for the coming days, each day's appointments and events, book on that day, add an event (owner 2026-12-03)", async ({ page }) => {
+    await fresh(page)
+    await expect(page.locator('#in-focus').getByRole('button', { name: 'Calendar' })).toHaveCount(0) // moved out of In focus
+    await page.getByRole('button', { name: /^Calendar: \d+ appointments in the next 7 days/ }).click()
+    const cal = page.getByRole('dialog', { name: 'Calendar' })
+    await expect(cal.locator('.cal8-day')).toHaveCount(14)
+    const day = cal.locator('.cal8-day').nth(2)
+    const n = Number(await day.locator('.cal8-n').textContent())
+    await day.click()
+    await expect(day).toHaveAttribute('aria-selected', 'true')
+    await expect(cal.locator('.cal8-row')).toHaveCount(n)
+    await cal.getByRole('button', { name: 'Add event' }).click()
+    await cal.getByLabel('What is it?').fill('Workshop at the Ashram')
+    await cal.getByRole('button', { name: 'Add event' }).click()
+    await expect(cal.locator('.cal8-evrow', { hasText: 'Workshop at the Ashram' })).toBeVisible()
+    expect((await state(page)).events.some((e: { title: string }) => e.title === 'Workshop at the Ashram')).toBe(true)
+    await cal.getByRole('button', { name: /^Book on / }).click()
+    await expect(page.getByRole('dialog', { name: 'New appointment' })).toBeVisible()
   })
 
   test('keyboard: Escape closes sheets, focus is visible', async ({ page, isMobile }) => {

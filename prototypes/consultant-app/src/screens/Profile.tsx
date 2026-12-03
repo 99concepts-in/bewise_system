@@ -35,7 +35,9 @@ const ALIAS: Record<string, PersonTab> = { care: 'remedy', moods: 'overview', ab
 
 export default function Profile({ id, apptId, tab: initialTab }: { id?: string; apptId?: string; tab?: string }) {
   const { s, now } = useStore()
-  const src = usePeople()
+  const src0 = usePeople()
+  // signed in: real members are live; the sample clients listed after them behave as demo data
+  const src = { ...src0, live: src0.live && !!id && src0.isLive(id) }
   const live = useLive()
   const { person, byPerson } = src
   const sheets = useSheets()
@@ -100,7 +102,9 @@ export default function Profile({ id, apptId, tab: initialTab }: { id?: string; 
       </header>
 
       {/* tablet landscape and wider (owner 2026-12-01): the appointment or the person on the left, the tabs on the right */}
-      <div className="pf-split">
+      {/* owner 2026-12-03: a person's page has the photo and name on top and all the data below, full width;
+          an appointment keeps the card beside the tabs on wide screens */}
+      <div className={'pf-split' + (appt ? '' : ' is-person')}>
       <div className="pf-side">{appt ? <ApptCard a={appt} v={v} api={sheets} onRemedy={createRemedy} /> : <PersonHead p={p} v={v} now={now} live={src.live} />}</div>
       <div className="pf-content">
 
@@ -142,7 +146,7 @@ function PersonHead({ p, v, now, live }: { p: Person; v: PersonView; now: number
         <Avatar name={p.name} size={88} mood={v.latestMood} layoutId={`av-${p.id}`} />
         <m.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ ...softSpring, delay: 0.08 }}>
           <h1>{p.name}</h1>
-          <p className="muted">{p.city}{age != null ? `, ${age}` : ''}, with you since {fmtLong(p.joinedAt)}</p>
+          <p className="muted">{[p.city, age != null ? `${age}` : '', `with you since ${fmtLong(p.joinedAt)}`].filter(Boolean).join(', ')}</p>
           <span className="pf-badges"><TypeBadge service={v.service} /><JourneyTag v={v} now={now} /><RefChip p={p} />{p.archived && <span className="tag">Archived</span>}</span>
           <LastSeen v={v} now={now} />
         </m.div>

@@ -91,3 +91,6 @@ export interface Notice {
 
 /** Why a flower is in the blend: the knowledge-base passage it rests on (owner 2026-12-01). Sent with the remedy so the client can read it too. */
 export interface RemedyRef { flower: string; bookId: string; passageId: string; cite: string; text: string }
+
+/** A calendar entry that is not a session (owner 2026-12-03: "see appointments and events on those days"). */
+export interface CalEvent { id: string; day: number; time?: string; title: string; kind: 'talk' | 'personal' }
