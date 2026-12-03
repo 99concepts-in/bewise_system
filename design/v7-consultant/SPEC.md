@@ -154,7 +154,8 @@ The client page used to have 7 tabs, each opening with a summary. It now has 4 t
    - **End session** asks only Completed or "didn't come", plus an optional shared summary. The follow-up is not
      asked: Bach flower sessions get 25 days on their own, and scanning gets none (there is no fixed next visit, so
      no "due" date either).
-3. **After**: "Create remedy for {name}?" for every completed session, scanning included. It lists four steps: choose
+3. **After**: "Create remedy for {name}?" for every completed Bach flower session. Scanning has no remedy: it ends on
+   "Session done", with the notes saved on the profile, and the buttons Profile and Back to Today. It lists four steps: choose
    the remedy, add products, price and quantity, send order for making. The buttons are **Not now** and **Create remedy
    for {name}**. Once sent, a mint card reads "Order sent for making", with the flowers and the total.
 

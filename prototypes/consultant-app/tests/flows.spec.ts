@@ -156,7 +156,7 @@ test.describe('@flows', () => {
     await expect(page.getByRole('heading', { name: 'Order sent for making' })).toBeVisible()
   })
 
-  test('scanning session: notes, no feelings to pick, no follow-up; remedy offered after', async ({ page }) => {
+  test('scanning session: notes, no feelings to pick, no follow-up, no remedy', async ({ page }) => {
     await fresh(page)
     const s = await state(page)
     const a = s.appts.find((x: { service: string; status: string; start: number }) => x.service === 'scanning' && x.status === 'confirmed' && x.start > Date.now())
@@ -168,11 +168,10 @@ test.describe('@flows', () => {
     await page.getByRole('button', { name: 'End session' }).click()
     await page.getByRole('button', { name: 'End and save notes' }).click()
     expect((await state(page)).appts.find((x: { id: string }) => x.id === a.id).followUpWeeks).toBeUndefined()
-    // owner 2026-12-03: "if session is done, ask me to create remedy for NAME"
-    await expect(page.getByRole('heading', { name: /^Create remedy for .+\?$/ })).toBeVisible()
-    await expect(page.locator('.lv-next-k')).toContainText('Notes saved')
-    await page.getByRole('button', { name: 'Not now' }).click()
-    await page.goto('./#/people/' + a.personId + '?notes')
+    // owner 2026-12-03: "Scanning will not have remedy"
+    await expect(page.getByRole('heading', { name: 'Session done' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Create remedy/ })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Profile' }).click()
     await expect(page.locator('.note-tl')).toContainText('Energy steadier')
     await expect(page.getByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true')
     await expect(page.locator('.tab-sum')).toContainText('To follow up: Suggested a 10-minute walk after lunch.')

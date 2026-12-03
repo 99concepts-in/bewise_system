@@ -8,7 +8,8 @@
  *   + "Follow-up is automatic after 25 days, no need to ask; for scanning there is no fixed next visit, so don't show it."
  *   before  → their form → what they're struggling with → Start today's session (the clock starts here)
  *   during  → feelings (Bach only) + notes; side panel with Form, Lo Shu, Past sessions, Mood board
- *   after   → Create remedy for NAME (remedy → products → price and quantity → Send order for making)
+ *   after   → Create remedy for NAME (remedy → products → price and quantity → Send order for making);
+ *             scanning has no remedy (owner 2026-12-03: "Scanning will not have remedy"): Session done, notes saved
  */
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
@@ -149,6 +150,8 @@ export default function Live({ id }: { id: string }) {
           <m.div key="after" className="lv-stage" {...rise}>
             {a.status === 'no_show' ? (
               <section className="lv-done tile-peach"><h1>Marked as not attended</h1><p>{p.first} gets a kind message to book again.</p></section>
+            ) : scanning ? (
+              <section className="lv-done tile-mint"><span className="lv-done-ic"><Check size={26} strokeWidth={3} aria-hidden /></span><h1>Session done</h1><p>{took ? `${took} min. ` : ''}Your scanning notes are saved on {p.first}'s profile.</p></section>
             ) : a.remedy ? (
               <section className="lv-done tile-mint">
                 <span className="lv-done-ic"><Check size={26} strokeWidth={3} aria-hidden /></span>
@@ -160,10 +163,10 @@ export default function Live({ id }: { id: string }) {
             ) : (
               <section className="lv-next">
                 <span className="lv-next-flowers" aria-hidden><img src="./img/bach/mimulus.webp" alt="" /><img src="./img/bach/walnut.webp" alt="" /><img src="./img/bach/olive.webp" alt="" /></span>
-                <p className="lv-next-k"><Check size={15} strokeWidth={3} aria-hidden /> Session done{took ? ` in ${took} min` : ''}. {scanning ? 'Notes saved.' : `Follow-up in ${FOLLOW_UP_DAYS} days.`}</p>
+                <p className="lv-next-k"><Check size={15} strokeWidth={3} aria-hidden /> Session done{took ? ` in ${took} min` : ''}. Follow-up in {FOLLOW_UP_DAYS} days.</p>
                 <h1>Create remedy for {p.first}?</h1>
                 <ol className="lv-steps">
-                  <li><em>1</em><span><b>Choose the remedy</b><small>{scanning ? 'All flowers, search by name' : `Suggested for ${p.first} first`}</small></span></li>
+                  <li><em>1</em><span><b>Choose the remedy</b><small>Suggested for {p.first} first</small></span></li>
                   <li><em>2</em><span><b>Add products</b><small>Oils, sprays and salts, if {p.first} would like</small></span></li>
                   <li><em>3</em><span><b>Price and quantity</b><small>Change any of them</small></span></li>
                   <li><em>4</em><span><b>Send order for making</b><small>The office prepares, bills and packs it</small></span></li>
@@ -173,7 +176,7 @@ export default function Live({ id }: { id: string }) {
             {a.privateNote && <details className="card lv-notes-read"><summary>Your notes from today</summary><p>{a.privateNote}</p></details>}
             <div className="live-foot">
               <div className="lv-after-acts">
-                {a.status === 'completed' && !a.remedy
+                {a.status === 'completed' && !scanning && !a.remedy
                   ? <>
                       <button className="btn btn-quiet" onClick={() => go('/')}>Not now</button>
                       <m.button className="fab" whileTap={{ scale: 0.97 }} onClick={() => sheets.remedy(a.id)} aria-label={`Create remedy for ${p.first}`}><Droplet size={20} aria-hidden /> Create remedy<span className="lv-fab-name">&nbsp;for {p.first}</span></m.button>
