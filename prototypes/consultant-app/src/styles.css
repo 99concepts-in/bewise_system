@@ -2372,3 +2372,5 @@ input, textarea, select { font-size: 16px !important; }
 .ovp-main { grid-template-columns: minmax(0, 1fr); }
 .ovp-main .feel { max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; height: auto; min-height: 30px; padding-block: 2px; line-height: 1.15; }
 .d8-stats small { opacity: 1; }
+/* Today card: the state pill (Next, Arrived, Done) sits beside the type badge, same height, not pushed to the edge */
+.t7-p-meta .state, .t7-p-meta .type-badge { margin-left: 0; height: 28px; padding: 0 11px 0 9px; font-size: 13px; font-weight: 750; line-height: 1; box-sizing: border-box; }
