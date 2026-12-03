@@ -90,7 +90,9 @@ test.describe('@flows', () => {
     await page.locator('.rows .row-hit', { hasText: s.people.find((p: { id: string }) => p.id === a.personId).name }).first().click()
     await expect(page).toHaveURL(new RegExp('#/appt/' + a.id))
     const card = page.getByRole('region', { name: 'Appointment' })
-    await card.getByRole('button', { name: 'Add the video link' }).click()
+    // a session today opens with the link box already showing
+    const add = card.getByRole('button', { name: 'Add the video link' })
+    if (await add.count()) await add.click()
     await card.getByRole('button', { name: 'Use my room' }).click()
     await expect(card.getByRole('link', { name: 'Share link on WhatsApp' })).toHaveAttribute('href', /wa\.me\/\d+\?text=.*meet\.google\.com/)
     expect((await state(page)).appts.find((x: { id: string }) => x.id === a.id).meetingUrl).toContain('meet.google.com')

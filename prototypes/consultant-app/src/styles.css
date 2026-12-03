@@ -415,7 +415,7 @@ h1, h2, h3, h4, .display { font-family: var(--font-display); font-variation-sett
 .sugg-empty { margin-top: 12px; }
 .all-flowers { margin-top: 28px; }
 .sheet-fab { position: sticky; bottom: 0; z-index: 3; display: flex; justify-content: center; padding: 16px 0 4px; pointer-events: none; }
-.sheet-fab .fab { pointer-events: auto; }
+.sheet-fab .fab, .sheet-fab .btn { pointer-events: auto; }
 
 /* ---------------------------------------------------------------- profile */
 .pf-head { display: flex; align-items: center; gap: 16px; margin-top: 4px; }
@@ -2368,3 +2368,7 @@ input, textarea, select { font-size: 16px !important; }
 .d8-empty { text-align: center; padding: 24px 8px; }
 /* half-width cards: chip and arrow on one row, the title gets the full width below */
 @media (max-width: 999px) { .d8-repeat .d8-top, .d8-reviews .d8-top { flex-wrap: wrap; justify-content: space-between; } .d8-repeat .d8-k, .d8-reviews .d8-k { order: 3; flex-basis: 100%; } }
+/* narrow colour tiles: a long feeling wraps inside its chip instead of pushing the page sideways */
+.ovp-main { grid-template-columns: minmax(0, 1fr); }
+.ovp-main .feel { max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; height: auto; min-height: 30px; padding-block: 2px; line-height: 1.15; }
+.d8-stats small { opacity: 1; }
