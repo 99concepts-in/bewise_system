@@ -179,8 +179,11 @@ test.describe('@flows', () => {
     await expect(sheet.locator('.rv-total b')).toHaveText('₹0')
     await sheet.getByRole('button', { name: 'Send order for making · Free' }).click()
     await expect(page.locator('.toast').last()).toContainText('Complimentary for')
-    const p = (await state(page)).people.find((x: { id: string }) => x.id === pid)
-    expect(p.remedies.at(-1)).toMatchObject({ complimentary: true, adjustNote: 'Seva' })
+    // stored on the open appointment, or as a remedy between sessions
+    const st = await state(page)
+    const p = st.people.find((x: { id: string }) => x.id === pid)
+    const comp = [...(p.remedies ?? []), ...st.appts.filter((x: { personId: string }) => x.personId === pid)].filter((x: { complimentary?: boolean }) => x.complimentary)
+    expect(comp.at(-1)).toMatchObject({ complimentary: true, adjustNote: 'Seva' })
     await page.goto('./#/finance')
     const rep = page.getByRole('region', { name: 'Discounts and complimentary' })
     await expect(rep).toContainText('Seva')
