@@ -150,7 +150,7 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
       dispatch({ type: 'giveRemedyBetween', personId: p.id, id: `rm${Date.now()}`, flowers: picked, now: Date.now(), refs, price: fee, ...adj })
     }
     toast(comp ? `Order sent for making. Complimentary for ${p.first}; the office prepares and packs it.`
-      : `Order sent for making. ${inr(total)} to bill ${p.first}${discount ? ` after a ${inr(discount)} discount` : ''}; the office prepares and packs it.`)
+      : `Order sent for making. ${inr(total)} to bill ${p.first}${discount ? ` after a ${inr(discount)} discount` : ''}; the office prepares and packs it.${s.acct.autoSend ? ' Invoice sent on WhatsApp.' : ''}`)
     close()
   }
   const steps: { k: Step; label: string }[] = [{ k: 'blend', label: 'Remedy' }, ...(a ? [{ k: 'products' as Step, label: 'Products' }] : []), { k: 'review', label: 'Review' }]

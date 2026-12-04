@@ -29,14 +29,14 @@ async function routes(page: Page) {
   const scan = s.appts.find((a: { service: string; status: string }) => a.service === 'scanning' && a.status === 'completed')
   const aid = s.appts.find((a: { status: string; start: number }) => a.status === 'confirmed' && a.start > Date.now()).id
   const tid = s.threads[0].personId
-  return ['/', '/people', `/people/${pid}`, `/people/${scan.personId}`, `/appt/${aid}`, `/appt/${aid}?loshu`, `/appt/${aid}?moods`, `/people/${pid}?remedy`, `/people/${pid}?notes`, '/messages', `/messages/${tid}`, '/dashboard', '/dashboard/upcoming', '/dashboard/customers', '/dashboard/reviews', '/finance', '/marketing', '/sessions', `/session/${aid}`, '/activity']
+  return ['/', '/people', `/people/${pid}`, `/people/${scan.personId}`, `/appt/${aid}`, `/appt/${aid}?loshu`, `/appt/${aid}?moods`, `/people/${pid}?remedy`, `/people/${pid}?notes`, '/messages', `/messages/${tid}`, '/dashboard', '/dashboard/upcoming', '/dashboard/customers', '/dashboard/reviews', '/accounts', '/accounts/sales', '/accounts/products', '/accounts/consultations', '/accounts/remedies', '/accounts/invoices', '/accounts/discounts', '/marketing', '/sessions', `/session/${aid}`, '/activity']
 }
 
 /** Anything sticking out sideways, except deliberate horizontal scrollers. */
 async function overflow(page: Page) {
   return page.evaluate(() => {
     const W = document.documentElement.clientWidth
-    const scrollers = '.chips-scroll, .daystrip, .felt-chips, .mood-strip, .quick-replies, .pf-tablist, .mk-gallery, .mk-learn'
+    const scrollers = '.acc-tabs, .chips-scroll, .daystrip, .felt-chips, .mood-strip, .quick-replies, .pf-tablist, .mk-gallery, .mk-learn'
     const bad: string[] = []
     if (document.documentElement.scrollWidth > W + 1) bad.push(`page scrolls sideways: ${document.documentElement.scrollWidth} > ${W}`)
     for (const el of document.querySelectorAll<HTMLElement>('main *, nav *')) {
@@ -142,7 +142,7 @@ test.describe('performance budgets', () => {
       people: await timeIt(() => page.getByRole('button', { name: 'Clients' }).first().click(), '.client-row'),
       messages: await timeIt(() => page.getByRole('button', { name: /^Messages/ }).first().click(), '.inbox-list .row'),
       dashboard: await timeIt(() => page.getByRole('button', { name: 'Dashboard' }).first().click(), '.d8-card'),
-      finance: await timeIt(() => page.getByRole('button', { name: 'Finance' }).first().click(), '.fin-today'),
+      accounts: await timeIt(() => page.getByRole('button', { name: 'Accounts' }).first().click(), '.acc-kpi'),
       today: await timeIt(() => page.getByRole('button', { name: 'Today' }).first().click(), '.t7-person'),
       // the Calendar tile rises in with Today's other tiles; let it settle so the clock measures the sheet, not the entrance
       calendar: await page.waitForTimeout(700).then(() => timeIt(() => page.locator('.t7-cal').click(), '.cal-grid')),

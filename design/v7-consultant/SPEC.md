@@ -131,7 +131,7 @@ The client page used to have 7 tabs, each opening with a summary. It now has 4 t
 - Navy on every size: the phone tab bar, the tablet rail and the desktop sidebar (`#263C86 → #142254`), with the
   white logo on desktop.
 - Each item has its own colour, the same hues as the tiles: Today blue, Dashboard lilac, Clients mint, Messages pink,
-  Finance butter, Marketing peach, Knowledge sky. Resting icons use a light version of that colour on navy.
+  Accounts butter (₹ icon), Marketing peach, Knowledge sky. Resting icons use a light version of that colour on navy.
 - The current screen lights up as a chip in its colour (a pill above the label on phones and tablets, a square chip
   in a lit row on desktop). Labels are white.
 
@@ -180,14 +180,36 @@ and later steps are grey.
    reads **"Send order for making · ₹2,150"**, or "· Free" for a complimentary order. The toast reads "Order sent for
    making". Stored as `discount`, `complimentary` and `adjustNote`.
 
-### Finance: Discounts and complimentary (owner 2026-12-04)
-A card at the end of Finance, with a This month / Last month switch. It has two tiles: the discount total and count
-(peach), and the complimentary total and count (lilac). Below them is one row per order: client, date, what it was
-for, the reason, and "−₹200 of ₹800" or "Complimentary". Five rows show first, then "Show all". Revenue counts the
-amount after the discount.
+### Accounts (owner 2026-12-04: "all the reports … month wise, year wise, everyday sales, product wise … and send the invoices on WhatsApp")
+Replaces Finance in the menu (`/accounts`; old `/finance` links land here). One sales ledger feeds every report, so
+day, month, year and product totals always add up to the same number. Revenue is always the amount after any discount.
+
+- **Top of every report:** scrollable report pills (Overview, Sales, Products, Consultations, Remedies, Invoices,
+  Discounts), then the period: Day / Month / Year / All, with ‹ › to step back and forward. The period stays the
+  same when he moves between reports.
+- **Bars:** one bar per day (in a month), per month (in a year) or per year (in All). Tapping a bar shows its total and
+  "Open the day/month"; with a mouse, hovering shows it and one click opens it. A day shows every sale, line by line.
+- **Comparisons:** a period still running is compared with the same stretch before it: "vs 1–4 Nov", "vs 2025 to
+  4 Dec", or "vs this time yesterday". A finished period is compared with the whole one before it.
+- **Overview:** Sales, Profit, Bills, Consultations, Average bill and Due to collect tiles; the sales bars; where the
+  money comes from (consultations, remedies, shop); top 5 products and top 5 clients; a line for discounts given.
+- **Sales:** a table by day, month or year (bills, units, sales, profit), or every sale for a day.
+- **Products:** every product with units, sales, profit, margin and share of sales, sortable by sales, units or profit.
+- **Consultations:** done, first visits, follow-ups, scanning, didn't come (and the rate), fees, average rating, online
+  vs in person, and a table or the day's list.
+- **Remedies:** remedies given (at sessions and between them), sales between sessions, flowers per blend, top flowers.
+- **Invoices:** Paid / Due / Complimentary totals, a list with a status (Paid, Due, Due and sent, Free) and filters.
+  Opening one shows the invoice (BeWise, client, lines, discount, total) with **Send on WhatsApp** (or **Remind on
+  WhatsApp** once sent), **Mark as paid** (UPI, Cash, Card, Pay link) and **Print or save PDF**. At the end: the
+  settings for "Send the invoice automatically", "Mark paid automatically" and his UPI ID for the pay link.
+- **Discounts:** the discounts and complimentary report: two tiles with totals and counts, then one row per order.
+- **CSV** on every report card downloads exactly what the card shows, for his accountant.
+
+Invoices are numbered `BW-YYMM-NNN`, counting up within the month. Until the WhatsApp Business number and payment
+account are connected (see `docs/coordination/requests/20261204-consultant-to-hub-accounts-invoices-whatsapp.md`),
+Send on WhatsApp opens WhatsApp with the invoice and a UPI pay link already typed.
 
 Stored on the appointment: `fee`, and `products[].price` (per unit). A remedy between sessions stores `remedy.price`.
-Today's revenue uses these prices.
 
 ## 6. Photos and credits
 

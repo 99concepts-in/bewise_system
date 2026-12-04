@@ -19,14 +19,14 @@ const Profile = lazyWithPreload(() => import('./screens/Profile'))
 const Live = lazyWithPreload(() => import('./screens/Live'))
 const Messages = lazyWithPreload(() => import('./screens/Messages'))
 const Dashboard = lazyWithPreload(() => import('./screens/Dashboard'))
-const Finance = lazyWithPreload(() => import('./screens/Finance'))
+const Accounts = lazyWithPreload(() => import('./screens/Accounts'))
 const Marketing = lazyWithPreload(() => import('./screens/Marketing'))
 const Knowledge = lazyWithPreload(() => import('./screens/Knowledge'))
 const ActivityAll = lazyWithPreload(() => import('./screens/Activity'))
 const loadFeatures = () => import('./motionFeatures').then((r) => r.default)
 
 function prefetchAll() {
-  const run = () => { loadFeatures(); SheetBody.preload(); [People, Messages, Dashboard, Finance, Marketing, Profile, Live, Sessions, Knowledge].forEach((c) => c.preload()) }
+  const run = () => { loadFeatures(); SheetBody.preload(); [People, Messages, Dashboard, Accounts, Marketing, Profile, Live, Sessions, Knowledge].forEach((c) => c.preload()) }
   const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback
   if (ric) ric(run, { timeout: 1500 }); else setTimeout(run, 300)
 }
@@ -41,10 +41,10 @@ const TABS = [
   { path: '/marketing', key: 'marketing', label: 'Marketing', Icon: Megaphone },
   // owner 2026-12-01: on tablets and computers the knowledge base has its own place in the menu (phones: the icon on Today)
   { path: '/knowledge', key: 'knowledge', label: 'Knowledge', Icon: Library, wideOnly: true },
-  // owner 2026-12-03: Finance last
-  { path: '/finance', key: 'finance', label: 'Finance', Icon: IndianRupee },
+  // owner 2026-12-03: last in the menu. 2026-12-04: Finance became Accounts (all reports + invoices on WhatsApp)
+  { path: '/accounts', key: 'accounts', label: 'Accounts', Icon: IndianRupee },
 ]
-const TAB_OF: Record<string, string> = { sessions: '', session: '', appt: '', growth: 'dashboard', activity: 'dashboard' }
+const TAB_OF: Record<string, string> = { sessions: '', session: '', appt: '', growth: 'dashboard', activity: 'dashboard', finance: 'accounts' }
 
 function useUnread() {
   const { s } = useStore()
@@ -89,7 +89,7 @@ function Shell() {
   else if (top === 'growth') screen = <Dashboard /> // the Growth page moved into the Dashboard (owner 2026-12-02)
   else if (top === 'messages') screen = <Messages pid={parts[1]} />
   else if (top === 'dashboard') screen = <Dashboard metric={parts[1]} />
-  else if (top === 'finance') screen = <Finance />
+  else if (top === 'accounts' || top === 'finance') screen = <Accounts tab={parts[1]} />
   else if (top === 'marketing') screen = <Marketing />
   else if (top === 'activity') screen = <ActivityAll />
   else if (top === 'knowledge') screen = <Knowledge initial={q || undefined} />
@@ -117,7 +117,7 @@ function Shell() {
           )
         })}
       </nav>
-      <main id="main" className={'main' + (top === '' || top === 'messages' || top === 'appt' || top === 'knowledge' || top === 'dashboard' || top === 'session' || (top === 'people' && parts[1]) ? ' main-wide' : '')}>
+      <main id="main" className={'main' + (top === '' || top === 'messages' || top === 'appt' || top === 'knowledge' || top === 'dashboard' || top === 'session' || top === 'accounts' || top === 'finance' || (top === 'people' && parts[1]) ? ' main-wide' : '')}>
         {/* Enter-only transition: the new screen never waits for the old one to leave (instant, and nothing can stall it). */}
         {/* live site, phase 1 (2026-12-01): People and member pages are live; the other screens still show sample data */}
         {/* owner 2026-12-03: "Remove sample data warning for now" (the .sample-banner notes are off; sample mode ends with the tab) */}

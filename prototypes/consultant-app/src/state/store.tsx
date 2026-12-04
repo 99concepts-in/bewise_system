@@ -5,6 +5,10 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from 'react'
 import { makeSeed, startOfDay, DAY, MIN } from '../data/seed'
 import type { Adjust, RemedyRef } from '../data/types'
+import type { InvState, PayMethod } from '../lib/accounts'
+
+/** With automatic invoices on, sending the order for making also sends its invoice on WhatsApp (owner 2026-12-04). */
+const autoSent = (s: State, id: string, now: number) => (s.acct?.autoSend ? { ...s.invoices, [id]: { ...s.invoices?.[id], sentAt: now } } : s.invoices)
 
 /** Discount or complimentary as stored (complimentary wins; a zero discount is not stored). */
 const adj = (a: Adjust): Adjust => a.complimentary ? { complimentary: true, discount: undefined, adjustNote: a.adjustNote || undefined }
@@ -26,7 +30,12 @@ export interface State {
   mkt: Mkt
   /** his own calendar entries: talks, workshops, personal (owner 2026-12-03) */
   events: CalEvent[]
+  /** Accounts (owner 2026-12-04): invoice status he changed (sent, paid) and the invoice settings */
+  invoices: Record<string, InvState>
+  acct: Acct
 }
+export interface Acct { autoSend: boolean; autoPaid: boolean; upi: string }
+const ACCT0: Acct = { autoSend: true, autoPaid: true, upi: '' }
 export interface Mkt {
   nudges: { id: string; personId: string; at: number; kind: NudgeKind }[]
   broadcasts: { id: string; at: number; audience: string; text: string; count: number; channels: ('app' | 'whatsapp')[] }[]
@@ -49,6 +58,9 @@ export type Action =
   | { type: 'send'; personId: string; text: string; now: number }
   | { type: 'readThread'; personId: string; now: number }
   | { type: 'start'; apptId: string; now?: number }
+  | { type: 'invoiceSent'; id: string; now: number }
+  | { type: 'invoicePaid'; id: string; now: number; method: PayMethod }
+  | { type: 'setAcct'; patch: Partial<Acct> }
   | { type: 'checkIn'; apptId: string }
   | { type: 'dismiss'; key: string }
   | { type: 'readAll'; now: number }
@@ -77,7 +89,7 @@ function seedEvents(now: number): CalEvent[] {
 
 export function fresh(now: number): State {
   const s = makeSeed(now)
-  return { day: startOfDay(now), ...s, readUpTo: 0, dismissed: [], saturdayMorning: false, mkt: MKT0, events: seedEvents(now) }
+  return { day: startOfDay(now), ...s, readUpTo: 0, dismissed: [], saturdayMorning: false, mkt: MKT0, events: seedEvents(now), invoices: {}, acct: ACCT0 }
 }
 
 function load(now: number): State {
@@ -85,7 +97,7 @@ function load(now: number): State {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const s = JSON.parse(raw) as State
-      if (s.day === startOfDay(now)) return { ...s, mkt: s.mkt ?? MKT0, events: s.events ?? seedEvents(now) }
+      if (s.day === startOfDay(now)) return { ...s, mkt: s.mkt ?? MKT0, events: s.events ?? seedEvents(now), invoices: s.invoices ?? {}, acct: { ...ACCT0, ...s.acct } }
     }
   } catch { /* storage unavailable — start fresh */ }
   return fresh(now)
@@ -101,7 +113,7 @@ export function reducer(s: State, a: Action): State {
   switch (a.type) {
     case 'giveRemedy':
       // v7 (owner 2026-12-03): the prices he confirmed on the review screen go to the manager with the remedy
-      return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, remedy: { flowers: a.flowers, stage: 'preparing', givenAt: a.now, refs: a.refs }, products: addTo(x.products, a.products, a.now), fee: a.fee ?? x.fee, ...adj(a) } : x) }
+      return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, remedy: { flowers: a.flowers, stage: 'preparing', givenAt: a.now, refs: a.refs }, products: addTo(x.products, a.products, a.now), fee: a.fee ?? x.fee, ...adj(a) } : x), invoices: autoSent(s, a.apptId, a.now) }
     case 'addProducts':
       return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, products: addTo(x.products, a.products, a.now) } : x) }
     case 'reschedule': {
@@ -129,7 +141,7 @@ export function reducer(s: State, a: Action): State {
     case 'archive':
       return { ...s, people: s.people.map((p) => p.id === a.personId ? { ...p, archived: a.on } : p) }
     case 'giveRemedyBetween':
-      return { ...s, people: s.people.map((p) => p.id === a.personId ? { ...p, remedies: [...(p.remedies ?? []), { id: a.id, flowers: a.flowers, givenAt: a.now, stage: 'preparing', refs: a.refs, price: a.price, ...adj(a) }] } : p) }
+      return { ...s, people: s.people.map((p) => p.id === a.personId ? { ...p, remedies: [...(p.remedies ?? []), { id: a.id, flowers: a.flowers, givenAt: a.now, stage: 'preparing', refs: a.refs, price: a.price, ...adj(a) }] } : p), invoices: autoSent(s, a.id, a.now) }
     case 'nudge':
       return { ...s, mkt: { ...s.mkt, nudges: [...a.personIds.map((personId, i) => ({ id: `nd${a.now}-${i}`, personId, at: a.now, kind: a.kind })), ...s.mkt.nudges] } }
     case 'broadcast':
@@ -157,6 +169,12 @@ export function reducer(s: State, a: Action): State {
       return { ...s, threads: s.threads.map((t) => t.personId === a.personId ? { ...t, readAt: Math.max(t.readAt, a.now) } : t) }
     case 'start':
       return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, status: 'in_session', startedAt: x.startedAt ?? a.now } : x) }
+    case 'invoiceSent':
+      return { ...s, invoices: { ...s.invoices, [a.id]: { ...s.invoices[a.id], sentAt: a.now } } }
+    case 'invoicePaid':
+      return { ...s, invoices: { ...s.invoices, [a.id]: { ...s.invoices[a.id], paidAt: a.now, method: a.method } } }
+    case 'setAcct':
+      return { ...s, acct: { ...s.acct, ...a.patch } }
     case 'addEvent':
       return { ...s, events: [...(s.events ?? []), a.event] }
     case 'removeEvent':

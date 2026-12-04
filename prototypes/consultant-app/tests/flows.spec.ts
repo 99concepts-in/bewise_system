@@ -163,7 +163,7 @@ test.describe('@flows', () => {
     await expect(page.getByRole('heading', { name: 'Order sent for making' })).toBeVisible()
   })
 
-  test('complimentary remedy between sessions shows in the Finance report (owner 2026-12-04)', async ({ page }) => {
+  test('complimentary remedy between sessions shows in the Accounts discounts report (owner 2026-12-04)', async ({ page }) => {
     await fresh(page)
     const s = await state(page)
     const pid = s.people.find((p: { archived?: boolean }) => !p.archived)!.id
@@ -184,7 +184,7 @@ test.describe('@flows', () => {
     const p = st.people.find((x: { id: string }) => x.id === pid)
     const comp = [...(p.remedies ?? []), ...st.appts.filter((x: { personId: string }) => x.personId === pid)].filter((x: { complimentary?: boolean }) => x.complimentary)
     expect(comp.at(-1)).toMatchObject({ complimentary: true, adjustNote: 'Seva' })
-    await page.goto('./#/finance')
+    await page.goto('./#/accounts/discounts')
     const rep = page.getByRole('region', { name: 'Discounts and complimentary' })
     await expect(rep).toContainText('Seva')
     await expect(rep.locator('.fin-adj-tile').nth(1)).toContainText('complimentary')
@@ -279,14 +279,68 @@ test.describe('@flows', () => {
     await expect(page).toHaveURL(/#\/appt\//)
   })
 
-  test('finance: today, month, products, daily bars', async ({ page }) => {
-    await fresh(page, '/finance')
-    await expect(page.getByText('Read-only')).toBeVisible()
-    await expect(page.locator('.fin-big')).toHaveText(/₹[\d,]+/)
-    await page.getByRole('tab', { name: 'Profit' }).click()
-    await expect(page.locator('.prod-list li').first()).toBeVisible()
-    await page.locator('.dbar').first().click()
-    await expect(page.locator('.dbar-tip')).toContainText('₹')
+  test('accounts: periods, drill-down, reports, CSV (owner 2026-12-04)', async ({ page }) => {
+    await fresh(page, '/finance') // the old link lands on Accounts
+    await expect(page.getByRole('heading', { name: 'Accounts', level: 1 })).toBeVisible()
+    await expect(page.locator('.acc-kpi').first()).toContainText(/₹[\d,]+/)
+    await expect(page.locator('.acc-kpi', { hasText: 'Bills' }).locator('b')).not.toContainText('₹')
+    // Year → tap a month bar → open it → the month's days
+    await page.getByRole('tablist', { name: 'Show by' }).getByRole('tab', { name: 'Year' }).click()
+    await expect(page.locator('.acc-step b')).toHaveText(String(new Date().getFullYear()))
+    // a tap picks the bar and a second opens it (with a mouse, hover picks and one click opens)
+    await page.locator('.acc-bar').first().click()
+    const grains = page.getByRole('tablist', { name: 'Show by' })
+    if (await grains.getByRole('tab', { name: 'Month' }).getAttribute('aria-selected') !== 'true') await page.getByRole('button', { name: /Open the month/ }).click()
+    await expect(page.getByRole('tablist', { name: 'Show by' }).getByRole('tab', { name: 'Month' })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.locator('.acc-step b')).toContainText(`January ${new Date().getFullYear()}`)
+    await page.getByRole('button', { name: 'Earlier' }).click()
+    await expect(page.locator('.acc-step b')).toContainText(`December ${new Date().getFullYear() - 1}`)
+    // each report opens
+    for (const [tab, sel] of [['Sales', '.acc-table'], ['Products', '.acc-prods li'], ['Consultations', '.acc-kpi'], ['Remedies', '.acc-flowers li'], ['Discounts', '.acc-card']] as const) {
+      await page.locator('.acc-tabs').getByRole('button', { name: tab, exact: true }).click()
+      await expect(page.locator(sel).first()).toBeVisible()
+    }
+    await page.locator('.acc-tabs').getByRole('button', { name: 'Products', exact: true }).click()
+    const dl = page.waitForEvent('download')
+    await page.getByRole('button', { name: /CSV/ }).first().click()
+    expect((await dl).suggestedFilename()).toMatch(/^bewise-products-.*\.csv$/)
+    // a day lists every sale
+    await page.getByRole('tablist', { name: 'Show by' }).getByRole('tab', { name: 'All' }).click()
+    await page.getByRole('tablist', { name: 'Show by' }).getByRole('tab', { name: 'Day' }).click()
+    const day = (await page.locator('.acc-step b').textContent())!
+    expect(day).toMatch(/^\w{3}, \d{1,2} Dec, \d{4}$/)
+    // the chosen period stays when he moves to another report
+    await page.locator('.acc-tabs').getByRole('button', { name: 'Sales', exact: true }).click()
+    await expect(page.locator('.acc-step b')).toHaveText(day)
+    await expect(page.locator('.acc-lines li').first()).toBeVisible()
+  })
+
+  test('accounts: invoice on WhatsApp, mark paid (owner 2026-12-04)', async ({ page }) => {
+    await fresh(page, '/accounts/invoices')
+    await page.getByRole('tablist', { name: 'Show by' }).getByRole('tab', { name: 'All' }).first().click()
+    await page.getByRole('tablist', { name: 'Show' }).getByRole('tab', { name: 'Due' }).click()
+    await page.locator('.acc-inv').first().click()
+    const sheet = page.getByRole('dialog', { name: 'Invoice' })
+    const no = (await sheet.locator('.sheet-title').textContent())!.replace('Invoice ', '')
+    expect(no).toMatch(/^BW-\d{4}-\d{3}$/)
+    // with a UPI ID set, the WhatsApp message carries a pay link
+    await page.keyboard.press('Escape')
+    await page.getByLabel('Your UPI ID').fill('bewise@okaxis')
+    await page.locator('.acc-inv').first().click()
+    const wa = sheet.getByRole('link', { name: /on WhatsApp/ })
+    const href = decodeURIComponent((await wa.getAttribute('href'))!)
+    expect(href).toMatch(/^https:\/\/wa\.me\/\d+\?text=/)
+    expect(href).toContain(no)
+    expect(href).toContain('upi://pay?pa=bewise%40okaxis')
+    await wa.evaluate((el) => el.addEventListener('click', (e) => e.preventDefault()))
+    await wa.click()
+    await expect(sheet).toContainText('Sent on WhatsApp')
+    await sheet.getByRole('button', { name: 'Mark as paid' }).click()
+    await sheet.getByRole('button', { name: 'Cash' }).click()
+    await expect(page.locator('.toast').last()).toContainText(`${no} marked paid by Cash`)
+    const st = await state(page)
+    expect(Object.values(st.invoices).some((v) => (v as { method?: string }).method === 'cash')).toBe(true)
+    await expect(sheet).toContainText('Paid by Cash')
   })
 
   test('share link, calendar, sessions still work', async ({ page }) => {
