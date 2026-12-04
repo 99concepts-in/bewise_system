@@ -4,8 +4,9 @@
  */
 import { useMemo, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
-import { Lock, TrendingDown, TrendingUp } from 'lucide-react'
-import { useStore } from '../state/store'
+import { BadgePercent, Gift, Lock, TrendingDown, TrendingUp } from 'lucide-react'
+import { useIndex, useStore } from '../state/store'
+import { adjustReport } from '../lib/dashdata'
 import { AppHeader, CountUp, softSpring } from '../ui/kit'
 import { financeBoard, type Source } from '../data/finance'
 import { fmtMonth, fmtShort, inr } from '../lib/time'
@@ -24,6 +25,16 @@ export default function Finance() {
   const maxP = Math.max(1, ...products.map((p) => p[by]))
   const maxDay = Math.max(1, ...f.daily.map((d) => d.revenue))
   const [sel, setSel] = useState(f.daily.length - 1)
+  const { person } = useIndex()
+  const [adjMonth, setAdjMonth] = useState<'this' | 'last'>('this')
+  const range = useMemo(() => {
+    const d = new Date(now); d.setDate(1); d.setHours(0, 0, 0, 0); const start = d.getTime()
+    if (adjMonth === 'this') { const e = new Date(start); e.setMonth(e.getMonth() + 1); return { from: start, to: e.getTime(), label: fmtMonth(now) } }
+    const l = new Date(start); l.setMonth(l.getMonth() - 1)
+    return { from: l.getTime(), to: start, label: fmtMonth(l.getTime()) }
+  }, [now, adjMonth])
+  const adj = useMemo(() => adjustReport(s.appts, s.people, range.from, range.to), [s.appts, s.people, range])
+  const [adjAll, setAdjAll] = useState(false)
 
   return (
     <div className="screen fin">
@@ -88,6 +99,33 @@ export default function Finance() {
           </m.p>
         </AnimatePresence>
       </section>
+      {/* v10 (owner 2026-12-04): "I want a report of complimentary and discount" */}
+      <section className="card chart-card fin-adj" aria-label="Discounts and complimentary">
+        <div className="title-row"><h2>Discounts and complimentary</h2>
+          <div className="mini-seg sm" role="tablist" aria-label="Month">
+            <button role="tab" aria-selected={adjMonth === 'this'} className={adjMonth === 'this' ? 'on' : ''} onClick={() => { setAdjMonth('this'); setAdjAll(false) }}>This month</button>
+            <button role="tab" aria-selected={adjMonth === 'last'} className={adjMonth === 'last' ? 'on' : ''} onClick={() => { setAdjMonth('last'); setAdjAll(false) }}>Last month</button>
+          </div>
+        </div>
+        <p className="muted small">{range.label}. What you gave on the price review. The office sees the same list.</p>
+        <div className="fin-adj-tiles">
+          <div className="fin-adj-tile tile-peach"><BadgePercent size={20} aria-hidden /><b>{money(adj.discount.total)}</b><span>{adj.discount.count} {adj.discount.count === 1 ? 'discount' : 'discounts'}</span></div>
+          <div className="fin-adj-tile tile-lilac"><Gift size={20} aria-hidden /><b>{money(adj.complimentary.total)}</b><span>{adj.complimentary.count} complimentary</span></div>
+        </div>
+        {adj.rows.length === 0 ? <p className="muted small">No discounts or complimentary orders in {range.label}.</p> : <>
+          <ul className="fin-adj-list">
+            {(adjAll ? adj.rows : adj.rows.slice(0, 5)).map((r) => (
+              <li key={r.id}>
+                <span className={'fin-adj-ic ' + (r.kind === 'complimentary' ? 'tile-lilac' : 'tile-peach')}>{r.kind === 'complimentary' ? <Gift size={16} aria-hidden /> : <BadgePercent size={16} aria-hidden />}</span>
+                <span className="fin-adj-main"><b>{person.get(r.personId)?.name ?? 'Client'}</b><small>{fmtShort(r.at)}, {r.what}{r.note ? `. ${r.note}` : ''}</small></span>
+                <span className="fin-adj-v"><b>−{money(r.off)}</b><small>{r.kind === 'complimentary' ? 'Complimentary' : `of ${money(r.gross)}`}</small></span>
+              </li>
+            ))}
+          </ul>
+          {adj.rows.length > 5 && <button type="button" className="btn btn-quiet btn-block" onClick={() => setAdjAll((x) => !x)}>{adjAll ? 'Show fewer' : `Show all ${adj.rows.length}`}</button>}
+        </>}
+      </section>
+
       <p className="muted small fin-foot">From BeWise accounts. Prices and costs are placeholders until the product list is final. Profit = sales minus product and remedy cost.</p>
     </div>
   )

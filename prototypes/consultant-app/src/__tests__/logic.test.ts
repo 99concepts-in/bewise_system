@@ -10,6 +10,7 @@ import { freeTimes, nextFree, nextFreeAny, slotsForDay, weekLoad } from '../lib/
 import { adherence, impact, insights, nextMilestone, personView, remedyBoard, scanSummary, sinceLastRemedy, suggestFlowers, growth } from '../lib/derive'
 import { financeBoard, PRODUCTS } from '../data/finance'
 import { fresh, reducer } from '../state/store'
+import { adjustReport, apptAmount, netOf } from '../lib/dashdata'
 import { dayLabel, relative } from '../lib/time'
 import type { Appt, Person } from '../data/types'
 
@@ -407,5 +408,31 @@ describe('v5 feelings, flowers and intake data', () => {
     expect(later.length).toBeGreaterThan(0)
     for (const a of later) { expect(a.feelings?.length).toBeGreaterThanOrEqual(1); expect(a.feelings!.length).toBeLessThanOrEqual(3) }
     expect(seed.appts.filter((a) => a.safety)).toHaveLength(1)
+  })
+})
+
+// v10 (owner 2026-12-04): discount and complimentary
+describe('discount and complimentary', () => {
+  it('net amount: discount off the gross, never below zero; complimentary is free', () => {
+    expect(netOf(1650, { discount: 200 })).toBe(1450)
+    expect(netOf(500, { discount: 900 })).toBe(0)
+    expect(netOf(1650, { complimentary: true, discount: 200 })).toBe(0)
+    expect(netOf(1650, {})).toBe(1650)
+  })
+  it('the reducer stores them with the remedy and the report adds them up', () => {
+    let s = fresh(NOW)
+    const a = s.appts.find((x) => x.status === 'completed' && !x.remedy && !x.discount && !x.complimentary)!
+    s = reducer(s, { type: 'giveRemedy', apptId: a.id, flowers: ['Mimulus'], now: NOW, fee: 1000, products: [{ key: 'sleep_oil', qty: 1, price: 650 }], discount: 150, adjustNote: 'Student' })
+    const got = s.appts.find((x) => x.id === a.id)!
+    expect(got).toMatchObject({ discount: 150, adjustNote: 'Student' })
+    expect(apptAmount(got)).toBe(1500)
+    const p = s.people[0]
+    s = reducer(s, { type: 'giveRemedyBetween', personId: p.id, id: 'rmX', flowers: ['Olive'], now: NOW, price: 600, complimentary: true, discount: 50 })
+    expect(s.people[0].remedies!.at(-1)).toMatchObject({ complimentary: true })
+    expect(s.people[0].remedies!.at(-1)!.discount).toBeUndefined()
+    const r = adjustReport(s.appts, s.people, NOW - 1, NOW + 1)
+    expect(r.rows.map((x) => x.id)).toEqual(expect.arrayContaining([a.id, 'rmX']))
+    expect(r.complimentary.total).toBeGreaterThanOrEqual(600)
+    expect(r.rows.find((x) => x.id === a.id)!.off).toBe(150)
   })
 })

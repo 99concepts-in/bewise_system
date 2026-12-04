@@ -321,6 +321,16 @@ export function makeSeed(now: number): Seed {
     }
   }
 
+  // ---- v10 (owner 2026-12-04): a few past orders with a discount or made complimentary, for the Finance report (separate RNG)
+  const rz = mulberry32(7070)
+  const WHY_OFF = ['Student', 'Long-time client', 'Second family member', 'Paid for 3 sessions together', '']
+  const WHY_FREE = ['Seva', 'Family', 'Workshop volunteer']
+  const recentDone = appts.filter((a) => a.status === 'completed' && a.remedy && a.service === 'bach' && now - a.start < 60 * DAY && startOfDay(a.start) !== today)
+  for (const [i, a] of recentDone.entries()) {
+    if (i % 5 === 1) { a.discount = [100, 200, 150, 300][Math.floor(rz() * 4)]; const w = WHY_OFF[Math.floor(rz() * WHY_OFF.length)]; if (w) a.adjustNote = w }
+    else if (i % 11 === 4) { a.complimentary = true; a.adjustNote = WHY_FREE[Math.floor(rz() * WHY_FREE.length)] }
+  }
+
   // ---- "took my drops" log since the current blend was given (separate RNG)
   const rd = mulberry32(4242)
   for (const p of people) {

@@ -158,7 +158,7 @@ export default function Live({ id }: { id: string }) {
                 <h1>Order sent for making</h1>
                 <span className="lv-done-blend"><FlowerStack flowers={a.remedy.flowers} size={36} max={7} /></span>
                 <p>{a.remedy.flowers.join(', ')}</p>
-                <p className="lv-done-total"><b>{inr(apptAmount(a))}</b> to bill{a.products?.length ? `, with ${a.products.reduce((t, x) => t + x.qty, 0)} ${a.products.length === 1 && a.products[0].qty === 1 ? 'product' : 'products'}` : ''}. The office prepares and packs it.</p>
+                <p className="lv-done-total">{a.complimentary ? <><b>Complimentary</b>, nothing to bill</> : <><b>{inr(apptAmount(a))}</b> to bill{a.discount ? ` after a ${inr(a.discount)} discount` : ''}</>}{a.products?.length ? `, with ${a.products.reduce((t, x) => t + x.qty, 0)} ${a.products.length === 1 && a.products[0].qty === 1 ? 'product' : 'products'}` : ''}. The office prepares and packs it.</p>
               </section>
             ) : (
               <section className="lv-next">

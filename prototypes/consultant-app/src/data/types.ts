@@ -29,11 +29,14 @@ export interface Person {
   drops?: { day: number; taken: boolean }[] // client ticks "took my drops" in their app (CL-26); missing day = not logged
   notes?: { id: string; at: number; text: string }[] // his notes added from the profile (not tied to a session)
   /** remedies he gives between sessions (refills, a changed blend) — sessions keep their own on Appt.remedy */
-  remedies?: { id: string; flowers: string[]; givenAt: number; stage: RemedyStage; weeks?: number; refs?: RemedyRef[]; price?: number }[]
+  remedies?: ({ id: string; flowers: string[]; givenAt: number; stage: RemedyStage; weeks?: number; refs?: RemedyRef[]; price?: number } & Adjust)[]
   /** BeWise app usage (from the client app): not installed, or the last time it was opened */
   app?: { installed: boolean; lastOpen?: number }
   archived?: boolean // hidden from the mood board and remedy lists; restorable
 }
+
+/** Discount or complimentary on an order (owner 2026-12-04: "many times I give discounts; sometimes the whole amount is complimentary"). */
+export interface Adjust { discount?: number; complimentary?: boolean; adjustNote?: string }
 
 /** Object / possessive forms — "they" is the default when a person is added without a pronoun. */
 export function pron(p: Pick<Person, 'pronoun'>) {
@@ -68,6 +71,11 @@ export interface Appt {
   products?: { key: string; qty: number; at: number; price?: number }[]
   /** v7 (owner 2026-12-03): the fee he confirmed on the remedy review screen (sent to the manager); default is the list price */
   fee?: number
+  /** v10 (owner 2026-12-04): a discount (₹ off the whole order) or the whole order complimentary, with an optional reason.
+   *  Sent to the office with the order; the Finance report lists them. */
+  discount?: number
+  complimentary?: boolean
+  adjustNote?: string
   // v5 (HUB 2026-11-20): from the client's intake quiz (client app "Book" flow, API shape unchanged)
   feelings?: string[] // feelings the client chose when booking, up to 3 (shown as coloured chips on Today)
   safety?: boolean // the intake safety question needs his attention before the session (shown as a small dot)

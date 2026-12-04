@@ -170,8 +170,21 @@ and later steps are grey.
    - The session with its remedy, at the fee (between sessions: the remedy bottle at ₹600).
    - Each product, with a − / + quantity stepper and its price per unit. − at 1 removes the product.
 
-   A changed price turns butter yellow. The total is shown in display type. The button reads **"Send order for making ·
-   ₹2,150"**, and the toast reads "Order sent for making".
+   A changed price turns butter yellow.
+
+   **Discount** and **Complimentary** (owner 2026-12-04) are two buttons under the rows, and he picks one of them.
+   - Discount: a peach panel asks for the ₹ amount off the whole order, with an optional reason.
+   - Complimentary: a lilac panel says the whole order is free, with an optional reason.
+
+   When one is on, Subtotal and "−₹" lines appear above the total. The total is shown in display type. The button
+   reads **"Send order for making · ₹2,150"**, or "· Free" for a complimentary order. The toast reads "Order sent for
+   making". Stored as `discount`, `complimentary` and `adjustNote`.
+
+### Finance: Discounts and complimentary (owner 2026-12-04)
+A card at the end of Finance, with a This month / Last month switch. It has two tiles: the discount total and count
+(peach), and the complimentary total and count (lilac). Below them is one row per order: client, date, what it was
+for, the reason, and "−₹200 of ₹800" or "Complimentary". Five rows show first, then "Show all". Revenue counts the
+amount after the discount.
 
 Stored on the appointment: `fee`, and `products[].price` (per unit). A remedy between sessions stores `remedy.price`.
 Today's revenue uses these prices.

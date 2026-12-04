@@ -5,7 +5,10 @@
  */
 import { DAY, startOfDay } from './seed'
 import { FEE, SCAN_FEE } from '../lib/labels'
-import type { Appt } from './types'
+import type { Adjust, Appt } from './types'
+
+/** What the client pays: gross minus the discount, or nothing when complimentary (owner 2026-12-04). */
+export const netOf = (gross: number, x: Adjust) => (x.complimentary ? 0 : Math.max(0, gross - (x.discount ?? 0)))
 
 export type Source = 'consultations' | 'remedies' | 'shop'
 export interface Product { key: string; name: string; source: Source; price: number; cost: number }
@@ -99,6 +102,15 @@ export function todaySales(appts: Appt[], people: { id: string }[], now: number)
     if (startOfDay(pr.at) !== today) continue
     const p = BY_KEY.get(pr.key); if (!p) continue
     lines.push({ id: `p-${a.id}-${i}`, key: pr.key, name: p.name, source: p.source, personId: a.personId, units: pr.qty, amount: pr.qty * (pr.price ?? p.price) })
+  }
+  // a discount or complimentary order lowers that client's lines in proportion (owner 2026-12-04)
+  for (const a of appts) {
+    if (!a.discount && !a.complimentary) continue
+    const own = lines.filter((l) => l.id === `s-${a.id}` || l.id.startsWith(`p-${a.id}-`))
+    const gross = own.reduce((t, l) => t + l.amount, 0)
+    if (!gross) continue
+    const f = netOf(gross, a) / gross
+    for (const l of own) l.amount = Math.round(l.amount * f)
   }
   const recent = [...new Set(appts.filter((a) => a.status === 'completed' && today - a.start < 60 * DAY).map((a) => a.personId))].filter((id) => people.some((p) => p.id === id))
   const r = rng(today % 100000)

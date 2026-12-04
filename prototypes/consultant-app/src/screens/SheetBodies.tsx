@@ -3,7 +3,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
-import { Copy, Share2, ChevronLeft, Check, ArrowLeft, Zap, UserPlus, Search, ChevronRight, MapPin, MessageCircle, MessageSquare, Phone, Star, Video, BellRing, PackageCheck, CalendarPlus, ClipboardCheck, IndianRupee, Repeat, Inbox, Brain, Flower2, X, Plus, ShoppingBag, Cake, Megaphone, Pin, Minus, Send } from 'lucide-react'
+import { Copy, Share2, ChevronLeft, Check, ArrowLeft, Zap, UserPlus, Search, ChevronRight, MapPin, MessageCircle, MessageSquare, Phone, Star, Video, BellRing, PackageCheck, CalendarPlus, ClipboardCheck, IndianRupee, Repeat, Inbox, Brain, Flower2, X, Plus, ShoppingBag, Cake, Megaphone, Pin, Minus, Send, BadgePercent, Gift } from 'lucide-react'
 import { durationOf, useIndex, useStore } from '../state/store'
 import { parseDob } from '../lib/loshu'
 import { Avatar, Chip, Segmented, go, softSpring, spring, useToast } from '../ui/kit'
@@ -117,6 +117,10 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
   const listFee = a ? feeOf(a.service, a.kind) : REORDER_PRICE
   const [fee, setFee] = useState<number>(a?.fee ?? listFee)
   const [prices, setPrices] = useState<Record<string, number>>({})
+  // v10 (owner 2026-12-04): "two buttons here, Discount and Complimentary; I'll put the amount; it goes to the Office Manager app"
+  const [adjust, setAdjust] = useState<null | 'discount' | 'complimentary'>(null)
+  const [off, setOff] = useState(0)
+  const [why, setWhy] = useState('')
   const history = all.filter((x) => x.id !== a?.id && x.start < (a?.start ?? now))
   const { index: kb } = useKnowledge()
   const feelWords = useMemo(() => [...(a?.troubling ?? a?.feelings ?? []), ...(p.checkin?.harder ?? [])], [a?.troubling, a?.feelings, p.checkin])
@@ -132,15 +136,21 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
     setPicked((x) => [...x, f])
   }
   const items = cartList(cart).map((x) => { const pr = SHOP_BY_KEY.get(x.key)!; return { ...x, name: pr.name, price: prices[x.key] ?? pr.price } })
-  const total = fee + items.reduce((t, x) => t + x.qty * x.price, 0)
+  const subtotal = fee + items.reduce((t, x) => t + x.qty * x.price, 0)
+  const discount = adjust === 'discount' ? Math.min(off, subtotal) : 0
+  const comp = adjust === 'complimentary'
+  const total = comp ? 0 : subtotal - discount
+  const adj = { discount: discount || undefined, complimentary: comp || undefined, adjustNote: adjust && why.trim() ? why.trim() : undefined }
+  const pickAdjust = (k: 'discount' | 'complimentary') => setAdjust((x) => (x === k ? null : k))
   const give = () => {
     const refs = picked.map((f) => ({ f, h: refFor(kb, f, feelWords) })).filter((x) => x.h).map(({ f, h }) => ({ flower: f, bookId: h!.book.id, passageId: h!.passage.id, cite: citeOf(h!.book, h!.passage), text: h!.passage.text }))
     const products = items.map((x) => ({ key: x.key, qty: x.qty, price: x.price }))
-    if (a) dispatch({ type: 'giveRemedy', apptId: a.id, flowers: picked, now: Date.now(), products, refs, fee })
+    if (a) dispatch({ type: 'giveRemedy', apptId: a.id, flowers: picked, now: Date.now(), products, refs, fee, ...adj })
     else {
-      dispatch({ type: 'giveRemedyBetween', personId: p.id, id: `rm${Date.now()}`, flowers: picked, now: Date.now(), refs, price: fee })
+      dispatch({ type: 'giveRemedyBetween', personId: p.id, id: `rm${Date.now()}`, flowers: picked, now: Date.now(), refs, price: fee, ...adj })
     }
-    toast(`Order sent for making. ${inr(total)} to bill ${p.first}; the office prepares and packs it.`)
+    toast(comp ? `Order sent for making. Complimentary for ${p.first}; the office prepares and packs it.`
+      : `Order sent for making. ${inr(total)} to bill ${p.first}${discount ? ` after a ${inr(discount)} discount` : ''}; the office prepares and packs it.`)
     close()
   }
   const steps: { k: Step; label: string }[] = [{ k: 'blend', label: 'Remedy' }, ...(a ? [{ k: 'products' as Step, label: 'Products' }] : []), { k: 'review', label: 'Review' }]
@@ -236,11 +246,29 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
           ))}
         </ul>
         {a && !items.length && <button type="button" className="prod-open" onClick={() => goStep('products')}><ShoppingBag size={18} aria-hidden /><span><b>Add products</b><small>Oils, sprays, salts. They go with the bottle.</small></span><Plus size={18} aria-hidden /></button>}
+        <div className="rv-adjust" role="group" aria-label="Discount or complimentary">
+          <button type="button" className={'rv-adj t-peach' + (adjust === 'discount' ? ' is-on' : '')} aria-pressed={adjust === 'discount'} onClick={() => pickAdjust('discount')}><BadgePercent size={18} aria-hidden /> Discount</button>
+          <button type="button" className={'rv-adj t-lilac' + (adjust === 'complimentary' ? ' is-on' : '')} aria-pressed={adjust === 'complimentary'} onClick={() => pickAdjust('complimentary')}><Gift size={18} aria-hidden /> Complimentary</button>
+        </div>
+        {adjust && (
+          <div className={'rv-adj-body ' + (comp ? 't-lilac' : 't-peach')}>
+            {comp
+              ? <p className="rv-adj-line"><Gift size={16} aria-hidden /> The whole order is free for {p.first}. The office still makes and packs it.</p>
+              : <label className="rv-adj-amt"><span>Discount amount</span>
+                  <span className="rv-price rv-off"><span aria-hidden>₹</span><input type="number" inputMode="numeric" min={0} max={subtotal} step={10} value={off || ''} placeholder="0" aria-label="Discount amount in rupees" autoFocus
+                    onChange={(e) => setOff(Math.max(0, Math.min(subtotal, Math.round(Number(e.target.value) || 0))))} /></span>
+                </label>}
+            <input className="rv-why" value={why} onChange={(e) => setWhy(e.target.value.slice(0, 120))} placeholder={comp ? 'Reason, e.g. family, seva, long-time client' : 'Reason (optional)'} aria-label={comp ? 'Reason for complimentary' : 'Reason for discount'} />
+          </div>
+        )}
+        {(discount > 0 || comp) && <p className="rv-sub"><span>Subtotal</span><span>{inr(subtotal)}</span></p>}
+        {discount > 0 && <p className="rv-sub is-off"><span>Discount</span><span>−{inr(discount)}</span></p>}
+        {comp && <p className="rv-sub is-off"><span>Complimentary</span><span>−{inr(subtotal)}</span></p>}
         <p className="rv-total"><span>Total for {p.first}</span><b>{inr(total)}</b></p>
         <p className="rv-note"><IndianRupee size={14} aria-hidden /> Goes to the office (Haresh bhai, Shivani di) to make, bill and pack.</p>
         <div className="sheet-fab">
           <m.button type="button" className="fab" onClick={give} whileTap={{ scale: 0.97 }}>
-            <Send size={20} aria-hidden /> Send order for making · {inr(total)}
+            <Send size={20} aria-hidden /> Send order for making · {comp ? 'Free' : inr(total)}
           </m.button>
         </div>
       </>}

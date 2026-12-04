@@ -6,7 +6,8 @@
  *           same rows feed the screen and the CSV. Live: the same shape from the API with {from, to}.
  */
 import type { Appt, Person } from '../data/types'
-import { PRODUCTS, salesLedger } from '../data/finance'
+import { PRODUCTS, netOf, salesLedger } from '../data/finance'
+export { netOf }
 import { feeOf, typeLabel } from './labels'
 import { DAY, startOfDay } from '../data/seed'
 
@@ -33,11 +34,13 @@ export function presetRange(key: string, now: number, future: boolean): Range {
 }
 
 /** what a session brought in: the fee he confirmed (or the list price) plus products added with it */
-export function apptAmount(a: Appt) {
+/** Before any discount: the session fee he confirmed plus the products at the prices he set. */
+export function apptGross(a: Appt) {
   const fee = a.status === 'completed' ? a.fee ?? feeOf(a.service, a.kind) : 0
   const prod = (a.products ?? []).reduce((t, p) => t + p.qty * (p.price ?? BY_KEY.get(p.key)?.price ?? 0), 0)
   return fee + prod
 }
+export function apptAmount(a: Appt) { return netOf(apptGross(a), a) }
 
 export function dataFor(m: Metric, appts: Appt[], people: Person[], r: Range, now: number): Data {
   const person = new Map(people.map((p) => [p.id, p]))
@@ -113,3 +116,26 @@ export function toCsv(data: Data) {
   return [data.columns, ...data.rows.map((r) => r.cells)].map((row) => row.map(esc).join(',')).join('\n')
 }
 export { iso as isoDay }
+
+/** v10 (owner 2026-12-04: "I want a report of complimentary and discount"): every order he gave a discount on or made
+ *  complimentary, at a session or between sessions, newest first. Live: finance.getAdjustments {from, to}. */
+const productsWord = (a: Appt) => { const n = (a.products ?? []).reduce((t, x) => t + x.qty, 0); return n ? ` + ${n} ${n === 1 ? 'product' : 'products'}` : '' }
+export interface AdjustRow { id: string; at: number; personId: string; what: string; gross: number; off: number; kind: 'discount' | 'complimentary'; note?: string }
+export function adjustReport(appts: Appt[], people: Person[], from: number, to: number) {
+  const rows: AdjustRow[] = []
+  for (const a of appts) {
+    if (!a.discount && !a.complimentary) continue
+    const at = a.remedy?.givenAt ?? a.start
+    if (at < from || at >= to) continue
+    const gross = apptGross(a)
+    rows.push({ id: a.id, at, personId: a.personId, what: typeLabel(a) + productsWord(a), gross, off: gross - netOf(gross, a), kind: a.complimentary ? 'complimentary' : 'discount', note: a.adjustNote })
+  }
+  for (const p of people) for (const r of p.remedies ?? []) {
+    if ((!r.discount && !r.complimentary) || r.givenAt < from || r.givenAt >= to) continue
+    const gross = r.price ?? 600
+    rows.push({ id: r.id, at: r.givenAt, personId: p.id, what: 'Remedy between sessions', gross, off: gross - netOf(gross, r), kind: r.complimentary ? 'complimentary' : 'discount', note: r.adjustNote })
+  }
+  rows.sort((x, y) => y.at - x.at)
+  const sum = (k: AdjustRow['kind']) => rows.filter((x) => x.kind === k).reduce((t, x) => t + x.off, 0)
+  return { rows, discount: { total: sum('discount'), count: rows.filter((x) => x.kind === 'discount').length }, complimentary: { total: sum('complimentary'), count: rows.filter((x) => x.kind === 'complimentary').length } }
+}

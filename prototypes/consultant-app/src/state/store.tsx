@@ -4,7 +4,11 @@
  */
 import { createContext, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from 'react'
 import { makeSeed, startOfDay, DAY, MIN } from '../data/seed'
-import type { RemedyRef } from '../data/types'
+import type { Adjust, RemedyRef } from '../data/types'
+
+/** Discount or complimentary as stored (complimentary wins; a zero discount is not stored). */
+const adj = (a: Adjust): Adjust => a.complimentary ? { complimentary: true, discount: undefined, adjustNote: a.adjustNote || undefined }
+  : a.discount && a.discount > 0 ? { discount: Math.round(a.discount), complimentary: undefined, adjustNote: a.adjustNote || undefined } : {}
 import { notePeople } from '../ui/portrait'
 import type { Appt, ApptRequest, CalEvent, Kind, Mode, Notice, Person, Service, Staff, Thread } from '../data/types'
 
@@ -32,7 +36,7 @@ export type NudgeKind = 'app' | 'drifting' | 'due' | 'review' | 'drops' | 'endin
 const MKT0: Mkt = { nudges: [], broadcasts: [], shares: [] }
 
 export type Action =
-  | { type: 'giveRemedy'; apptId: string; flowers: string[]; now: number; products?: { key: string; qty: number; price?: number }[]; refs?: RemedyRef[]; fee?: number }
+  | ({ type: 'giveRemedy'; apptId: string; flowers: string[]; now: number; products?: { key: string; qty: number; price?: number }[]; refs?: RemedyRef[]; fee?: number } & Adjust)
   | { type: 'addProducts'; apptId: string; products: { key: string; qty: number }[]; now: number }
   | { type: 'reschedule'; apptId: string; start: number }
   | { type: 'addEvent'; event: CalEvent }
@@ -54,7 +58,7 @@ export type Action =
   | { type: 'setNote'; apptId: string; note: string }
   | { type: 'endSession'; apptId: string; outcome: 'completed' | 'no_show'; followUpWeeks?: number; shareSummary?: string; now?: number }
   | { type: 'reset'; now: number }
-  | { type: 'giveRemedyBetween'; personId: string; id: string; flowers: string[]; now: number; refs?: RemedyRef[]; price?: number }
+  | ({ type: 'giveRemedyBetween'; personId: string; id: string; flowers: string[]; now: number; refs?: RemedyRef[]; price?: number } & Adjust)
   | { type: 'nudge'; personIds: string[]; kind: NudgeKind; now: number }
   | { type: 'broadcast'; id: string; audience: string; text: string; count: number; channels: ('app' | 'whatsapp')[]; now: number }
   | { type: 'shared'; kind: string; now: number }
@@ -97,7 +101,7 @@ export function reducer(s: State, a: Action): State {
   switch (a.type) {
     case 'giveRemedy':
       // v7 (owner 2026-12-03): the prices he confirmed on the review screen go to the manager with the remedy
-      return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, remedy: { flowers: a.flowers, stage: 'preparing', givenAt: a.now, refs: a.refs }, products: addTo(x.products, a.products, a.now), fee: a.fee ?? x.fee } : x) }
+      return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, remedy: { flowers: a.flowers, stage: 'preparing', givenAt: a.now, refs: a.refs }, products: addTo(x.products, a.products, a.now), fee: a.fee ?? x.fee, ...adj(a) } : x) }
     case 'addProducts':
       return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, products: addTo(x.products, a.products, a.now) } : x) }
     case 'reschedule': {
@@ -125,7 +129,7 @@ export function reducer(s: State, a: Action): State {
     case 'archive':
       return { ...s, people: s.people.map((p) => p.id === a.personId ? { ...p, archived: a.on } : p) }
     case 'giveRemedyBetween':
-      return { ...s, people: s.people.map((p) => p.id === a.personId ? { ...p, remedies: [...(p.remedies ?? []), { id: a.id, flowers: a.flowers, givenAt: a.now, stage: 'preparing', refs: a.refs, price: a.price }] } : p) }
+      return { ...s, people: s.people.map((p) => p.id === a.personId ? { ...p, remedies: [...(p.remedies ?? []), { id: a.id, flowers: a.flowers, givenAt: a.now, stage: 'preparing', refs: a.refs, price: a.price, ...adj(a) }] } : p) }
     case 'nudge':
       return { ...s, mkt: { ...s.mkt, nudges: [...a.personIds.map((personId, i) => ({ id: `nd${a.now}-${i}`, personId, at: a.now, kind: a.kind })), ...s.mkt.nudges] } }
     case 'broadcast':
