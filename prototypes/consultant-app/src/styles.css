@@ -2678,9 +2678,9 @@ input, textarea, select { font-size: 16px !important; }
 @media (min-width: 700px) { .acc-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 559px) { .acc-kpis-3 { grid-template-columns: 1fr 1fr; } .acc-kpis-3 > :last-child { grid-column: 1 / -1; } }
 .acc-kpi { display: grid; gap: 4px; padding: 14px; border-radius: 22px; min-width: 0; align-content: start; }
-.acc-kpi > span { font-size: 13px; font-weight: 750; opacity: .85; }
+.acc-kpi > span { font-size: 13px; font-weight: 750; }
 .acc-kpi b { font-family: var(--font-display); font-variation-settings: var(--display-axes); font-size: 24px; font-weight: 650; line-height: 1.1; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.acc-kpi small { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; opacity: .9; }
+.acc-kpi small { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; }
 .acc-kpi small.up { color: #0E6447; } .acc-kpi small.down { color: #A3361A; }
 .acc-card { margin-bottom: 14px; display: grid; gap: 8px; min-width: 0; }
 .acc-card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
