@@ -68,6 +68,7 @@ export type Action =
   | { type: 'addPerson'; person: Person }
   | { type: 'setTroubling'; apptId: string; troubling: string[] }
   | { type: 'setNote'; apptId: string; note: string }
+  | { type: 'setSummary'; apptId: string; summary: string }
   | { type: 'endSession'; apptId: string; outcome: 'completed' | 'no_show'; followUpWeeks?: number; shareSummary?: string; now?: number }
   | { type: 'reset'; now: number }
   | ({ type: 'giveRemedyBetween'; personId: string; id: string; flowers: string[]; now: number; refs?: RemedyRef[]; price?: number } & Adjust)
@@ -191,6 +192,8 @@ export function reducer(s: State, a: Action): State {
       return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, troubling: a.troubling } : x) }
     case 'setNote':
       return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, privateNote: a.note } : x) }
+    case 'setSummary': // owner 2026-12-05: a past session can be opened and edited
+      return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, sharedSummary: a.summary || undefined } : x) }
     case 'endSession':
       return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, status: a.outcome, followUpWeeks: a.followUpWeeks, sharedSummary: a.shareSummary, endedAt: a.now } : x) }
     case 'addPerson':

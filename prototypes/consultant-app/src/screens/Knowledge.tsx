@@ -6,14 +6,15 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
-import { BookOpen, FileText, Library, Plus, RotateCcw, Search, Send, Trash2, Upload, X } from 'lucide-react'
+import { BookOpen, Camera, FileText, ImagePlus, Library, Plus, RotateCcw, Search, Send, Trash2, Upload, X } from 'lucide-react'
 import { useKnowledge } from '../state/knowledge'
-import { answer, cutIntoPassages, type Answer, type Hit } from '../lib/knowledge'
+import { answer, cutIntoPassages, flowersIn, type Answer, type Hit } from '../lib/knowledge'
 import { readBook, titleFromFile } from '../lib/readbook'
-import { BookCover, PassageSheet, PassageView, RefChip } from '../ui/knowledge'
+import { isImageFile, readPhotos, shrinkPhoto } from '../lib/photos'
+import { BookCover, LiveRefs, PassageSheet, PassageView, RefChip } from '../ui/knowledge'
 import { FlowerArt } from '../ui/art'
 import { AppHeader, Segmented, Sheet, useToast } from '../ui/kit'
-import type { Book } from '../data/books'
+import type { Book, KbImage, Passage } from '../data/books'
 import { fmtLong } from '../lib/time'
 
 const EASE = [0.22, 1, 0.36, 1] as const
@@ -29,13 +30,13 @@ export default function Knowledge({ initial }: { initial?: string }) {
         <m.button type="button" className="icon-btn kb-shelf-btn" whileTap={{ scale: 0.94 }} onClick={() => setShelf(true)} aria-label={`Manage books, ${books.length} in the knowledge base`}>
           <Library size={20} aria-hidden /><span className="badge kb-count">{books.length}</span>
         </m.button>
-        <m.button type="button" className="icon-btn" whileTap={{ scale: 0.94 }} onClick={() => setAdding(true)} aria-label="Add a book"><Plus size={20} aria-hidden /></m.button>
+        <m.button type="button" className="icon-btn" whileTap={{ scale: 0.94 }} onClick={() => setAdding(true)} aria-label="Add a book or photos"><Plus size={20} aria-hidden /></m.button>
       </AppHeader>
       <div className="title-row"><h1 className="page-title">Knowledge base</h1></div>
       <p className="kb7-sub">{books.length} {books.length === 1 ? 'book' : 'books'} · {index.docs.length} passages. Ask anything; every answer shows its reference.</p>
       <Ask />
       <Sheet open={shelf} onClose={() => setShelf(false)} label="Your books">{shelf && <Books onAdd={() => setAdding(true)} />}</Sheet>
-      <Sheet open={adding} onClose={() => setAdding(false)} label="Add a book">{adding && <AddBook close={() => setAdding(false)} />}</Sheet>
+      <Sheet open={adding} onClose={() => setAdding(false)} label="Add to the knowledge base">{adding && <AddBook close={() => setAdding(false)} />}</Sheet>
     </div>
   )
 }
@@ -50,7 +51,7 @@ function Books({ onAdd }: { onAdd: () => void }) {
     <section aria-label="Books" className="kb-shelf">
       <h3 className="sheet-title">Your books <span className="count-pill">{books.length}</span></h3>
       <p className="muted small">Remedy suggestions and answers use these books, and show the passage they come from.</p>
-      <button type="button" className="kb-add" onClick={onAdd}><span className="kb-add-ic"><Plus size={22} aria-hidden /></span><span><b>Add a book</b><small>PDF, text file, or paste your notes</small></span></button>
+      <button type="button" className="kb-add" onClick={onAdd}><span className="kb-add-ic"><Plus size={22} aria-hidden /></span><span><b>Add a book or photos</b><small>PDF, text file, photos of pages or charts, or your notes</small></span></button>
       <ul className="kb-books">
         <AnimatePresence initial={false}>
           {books.map((b, i) => (
@@ -61,7 +62,7 @@ function Books({ onAdd }: { onAdd: () => void }) {
                   <span className="kb-book-main">
                     <b>{b.title}</b>
                     <small>{b.author}{b.year ? `, ${b.year}` : ''}</small>
-                    <span className="kb-book-tags"><span className={`kb-tag k-${b.kind}`}>{b.kind === 'starter' ? 'Starter' : b.kind === 'notes' ? 'Your notes' : 'Added by you'}</span><span className="kb-tag">{b.passages.length} passages</span></span>
+                    <span className="kb-book-tags"><span className={`kb-tag k-${b.kind}`}>{b.kind === 'starter' ? 'Starter' : b.kind === 'notes' ? 'Your notes' : b.kind === 'photos' ? `${b.images?.length ?? 0} ${b.images?.length === 1 ? 'photo' : 'photos'}` : 'Added by you'}</span><span className="kb-tag">{b.passages.length} passages</span></span>
                   </span>
                 </button>
                 <button type="button" className="icon-btn sm kb-del" onClick={() => setDel(b)} aria-label={`Delete ${b.title}`}><Trash2 size={16} /></button>
@@ -90,39 +91,95 @@ function Books({ onAdd }: { onAdd: () => void }) {
 
 function BookBody({ b }: { b: Book }) {
   const [q, setQ] = useState('')
+  const [photo, setPhoto] = useState<KbImage | null>(null)
   const ql = q.trim().toLowerCase()
   const list = ql ? b.passages.filter((p) => (p.text + ' ' + p.section).toLowerCase().includes(ql)) : b.passages
   return (
     <div className="kb-bookbody">
       <div className="kb-bb-head"><BookCover b={b} size={64} /><span><h3 className="sheet-title">{b.title}</h3><small className="muted">{b.author}{b.year ? `, ${b.year}` : ''} · added {fmtLong(b.addedAt)}</small>{b.note && <small className="muted">{b.note}</small>}</span></div>
       <div className="search-wrap search-in-sheet"><Search size={18} aria-hidden /><input className="search" placeholder="Search this book" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search this book" />{q && <button type="button" className="icon-btn sm" onClick={() => setQ('')} aria-label="Clear search"><X size={16} /></button>}</div>
+      {!!b.images?.length && !ql && (
+        <ul className="kb-photos" aria-label="Photos">
+          {b.images.map((im, i) => <li key={im.id}><button type="button" onClick={() => setPhoto(im)} aria-label={`Photo ${i + 1}${im.caption ? `: ${im.caption}` : ''}. View it larger`}><img src={im.src} alt="" loading="lazy" /></button></li>)}
+        </ul>
+      )}
       <ul className="kb-plist">
         {list.slice(0, 80).map((p) => <li key={p.id}><PassageView book={b} passage={p} /></li>)}
       </ul>
       {list.length === 0 && <p className="muted small">Nothing in this book matches “{q.trim()}”.</p>}
       {list.length > 80 && <p className="muted small">Showing 80 of {list.length}. Search to narrow it down.</p>}
+      <Sheet open={!!photo} onClose={() => setPhoto(null)} label="Photo">
+        {photo && <figure className="kb-photo-big"><img src={photo.src} alt={photo.caption || `Photo from ${b.title}`} />{photo.caption && <figcaption>{photo.caption}</figcaption>}</figure>}
+      </Sheet>
     </div>
   )
+}
+
+type AddMode = 'file' | 'photos' | 'paste'
+interface Pick { id: string; img: KbImage; name: string }
+
+/** Photos → passages: what was read in each photo plus his caption, each passage pointing back to its photo. */
+function photoPassages(id: string, title: string, picks: Pick[], texts: string[], caption: string): Passage[] {
+  const out: Passage[] = []
+  picks.forEach((pk, i) => {
+    const said = [caption.trim(), texts[i]?.trim()].filter(Boolean).join('\n\n')
+    const cut = said.length >= 40 ? cutIntoPassages(`${id}-${i + 1}`, [said], false) : []
+    if (cut.length) cut.forEach((p) => out.push({ ...p, section: `Photo ${i + 1}`, page: undefined, image: pk.id }))
+    else out.push({ id: `${id}-${i + 1}-1`, section: `Photo ${i + 1}`, text: said || `${title}, photo ${i + 1}.`, flowers: flowersIn(said), image: pk.id })
+  })
+  return out
 }
 
 function AddBook({ close }: { close: () => void }) {
   const { add } = useKnowledge()
   const toast = useToast()
-  const [mode, setMode] = useState<'file' | 'paste'>('file')
+  const [mode, setMode] = useState<AddMode>('file')
   const [title, setTitle] = useState('')
   const [author, setAuthor] = useState('')
   const [text, setText] = useState('')
   const [file, setFile] = useState<File | null>(null)
+  const [picks, setPicks] = useState<Pick[]>([])
+  const [readText, setReadText] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState('')
   const input = useRef<HTMLInputElement>(null)
-  const pick = (f: File | undefined) => { if (!f) return; setFile(f); setErr(''); if (!title) setTitle(titleFromFile(f.name)) }
-  const ready = !!title.trim() && (mode === 'file' ? !!file : text.trim().length > 40)
+  const photoIn = useRef<HTMLInputElement>(null)
+  const pick = (f: File | undefined) => {
+    if (!f) return
+    if (isImageFile(f)) { setMode('photos'); void addPhotos([f]); return }
+    setFile(f); setErr(''); if (!title) setTitle(titleFromFile(f.name))
+  }
+  const addPhotos = async (files: File[]) => {
+    const imgs = files.filter(isImageFile).slice(0, 20 - picks.length)
+    if (!imgs.length) return
+    setErr(''); setBusy('Preparing the photos…')
+    try {
+      const next: Pick[] = []
+      for (const f of imgs) { const id = `im${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`; next.push({ id, img: await shrinkPhoto(f, id), name: f.name }) }
+      setPicks((x) => [...x, ...next])
+      if (!title) setTitle(imgs.length > 1 ? 'Photos' : titleFromFile(imgs[0].name.replace(/\.(jpe?g|png|webp|heic|gif)$/i, '')) || 'Photo')
+    } catch { setErr("Couldn't open one of the photos. Try a JPG or PNG.") }
+    setBusy(null)
+  }
+  const ready = !!title.trim() && (mode === 'file' ? !!file : mode === 'photos' ? picks.length > 0 : text.trim().length > 40)
   const save = async () => {
     if (!ready || busy) return
     setErr('')
     try {
       const id = `bk${Date.now()}`
+      if (mode === 'photos') {
+        let texts: string[] = picks.map(() => '')
+        if (readText) {
+          setBusy('Reading the text in the photos…')
+          texts = await readPhotos(picks.map((p) => p.img.src), (d, t) => setBusy(`Reading the text in photo ${d} of ${t}…`))
+        }
+        const images = picks.map((p) => ({ ...p.img, caption: text.trim() || undefined }))
+        const passages = photoPassages(id, title.trim(), picks, texts, text)
+        const words = texts.filter((t) => t.length > 20).length
+        await add({ id, title: title.trim(), author: author.trim() || 'Your photos', kind: 'photos', addedAt: Date.now(), passages, images })
+        toast(`Added “${title.trim()}”: ${picks.length} ${picks.length === 1 ? 'photo' : 'photos'}${readText ? (words ? `, text read from ${words}` : ', no text found') : ''}`)
+        close(); return
+      }
       let pages = [text], paged = false
       if (mode === 'file' && file) {
         setBusy('Reading the book…')
@@ -130,7 +187,7 @@ function AddBook({ close }: { close: () => void }) {
         pages = r.pages; paged = r.paged
       }
       const passages = cutIntoPassages(id, pages, paged)
-      if (!passages.length) { setErr(mode === 'file' ? "Couldn't find text in this file. If it is a scanned book, it needs text recognition first." : 'Add a little more text.'); setBusy(null); return }
+      if (!passages.length) { setErr(mode === 'file' ? "Couldn't find text in this file. If it is a scanned book, add its pages as photos instead." : 'Add a little more text.'); setBusy(null); return }
       const flowers = new Set(passages.flatMap((p) => p.flowers)).size
       await add({ id, title: title.trim(), author: author.trim() || 'Unknown author', kind: mode === 'paste' ? 'notes' : 'upload', addedAt: Date.now(), passages, file: file?.name })
       toast(`Added “${title.trim()}”: ${passages.length} passages${flowers ? `, ${flowers} flowers` : ''}`)
@@ -142,22 +199,45 @@ function AddBook({ close }: { close: () => void }) {
   }
   return (
     <div className="kb-addbody">
-      <h3 className="sheet-title">Add a book</h3>
-      <p className="muted small">Suggestions and answers will use it, and show the page it comes from.</p>
-      <Segmented id="kb-add-mode" value={mode} onChange={setMode} options={[{ value: 'file', label: 'Upload a file' }, { value: 'paste', label: 'Paste text' }]} />
-      {mode === 'file'
-        ? <button type="button" className={'kb-drop' + (file ? ' has-file' : '')} onClick={() => input.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files[0]) }}>
-            {file ? <><FileText size={26} aria-hidden /><b>{file.name}</b><small>{(file.size / 1024 / 1024).toFixed(1)} MB · tap to change</small></> : <><Upload size={26} aria-hidden /><b>Choose a book</b><small>PDF, TXT or Markdown</small></>}
-          </button>
-        : <label className="kb-field"><span>Text</span><textarea rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste a chapter, your notes, or a case study. Blank lines separate passages." /></label>}
-      <input ref={input} type="file" accept=".pdf,.txt,.md,.markdown,application/pdf,text/plain,text/markdown" hidden onChange={(e) => pick(e.target.files?.[0])} aria-label="Book file" data-testid="kb-file" />
-      <label className="kb-field"><span>Title</span><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Bach Flower Therapy" /></label>
-      <label className="kb-field"><span>Author</span><input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Who wrote it" /></label>
+      <h3 className="sheet-title">Add to the knowledge base</h3>
+      <p className="muted small">Suggestions and answers will use it, and show where they come from.</p>
+      <Segmented id="kb-add-mode" value={mode} onChange={(v) => { setMode(v); setErr('') }} options={[{ value: 'file', label: 'Book file' }, { value: 'photos', label: 'Photos' }, { value: 'paste', label: 'Text' }]} />
+      {mode === 'file' && (
+        <button type="button" className={'kb-drop' + (file ? ' has-file' : '')} onClick={() => input.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files[0]) }}>
+          {file ? <><FileText size={26} aria-hidden /><b>{file.name}</b><small>{(file.size / 1024 / 1024).toFixed(1)} MB · tap to change</small></> : <><Upload size={26} aria-hidden /><b>Choose a book</b><small>PDF, TXT or Markdown</small></>}
+        </button>
+      )}
+      {mode === 'photos' && (
+        <>
+          <div className="kb-photo-pick" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void addPhotos([...e.dataTransfer.files]) }}>
+            {picks.map((pk, i) => (
+              <m.div key={pk.id} className="kb-photo-tile" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
+                <img src={pk.img.src} alt={`Photo ${i + 1}`} />
+                <button type="button" className="kb-photo-x" onClick={() => setPicks((x) => x.filter((y) => y.id !== pk.id))} aria-label={`Remove photo ${i + 1}`}><X size={14} aria-hidden /></button>
+              </m.div>
+            ))}
+            {picks.length < 20 && (
+              <button type="button" className="kb-photo-add" onClick={() => photoIn.current?.click()}>
+                {picks.length ? <ImagePlus size={22} aria-hidden /> : <Camera size={26} aria-hidden />}
+                <b>{picks.length ? 'Add more' : 'Take or choose photos'}</b>
+                {!picks.length && <small>Book pages, charts, handwritten notes</small>}
+              </button>
+            )}
+          </div>
+          <label className="toggle-row kb-read"><input type="checkbox" checked={readText} onChange={(e) => setReadText(e.target.checked)} /><span>Read the text in the photos <small>So they can be searched and shown as references. Takes a few seconds per photo.</small></span></label>
+          <label className="kb-field"><span>What's in them <small className="muted">(optional)</small></span><textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. Bach flower chart: fear group. Or a few words about the photo." /></label>
+        </>
+      )}
+      {mode === 'paste' && <label className="kb-field"><span>Text</span><textarea rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste a chapter, your notes, or a case study. Blank lines separate passages." /></label>}
+      <input ref={input} type="file" accept=".pdf,.txt,.md,.markdown,application/pdf,text/plain,text/markdown,image/*" hidden onChange={(e) => pick(e.target.files?.[0])} aria-label="Book file" data-testid="kb-file" />
+      <input ref={photoIn} type="file" accept="image/*" multiple hidden onChange={(e) => { void addPhotos([...(e.target.files ?? [])]); e.target.value = '' }} aria-label="Photos" data-testid="kb-photos" />
+      <label className="kb-field"><span>Title</span><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={mode === 'photos' ? 'e.g. Bach flower chart' : 'e.g. Bach Flower Therapy'} /></label>
+      <label className="kb-field"><span>{mode === 'photos' ? 'Source' : 'Author'}</span><input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder={mode === 'photos' ? 'Book or where the photo is from (optional)' : 'Who wrote it'} /></label>
       {err && <p className="kb-err" role="alert">{err}</p>}
-      <p className="muted small kb-rights">Add books you own or have the right to use. They stay private to BeWise.</p>
+      <p className="muted small kb-rights">Add books and photos you own or have the right to use. They stay private to BeWise.</p>
       <div className="sheet-fab">
         <m.button type="button" className="fab" disabled={!ready || !!busy} onClick={save} whileTap={{ scale: 0.97 }}>
-          <BookOpen size={20} aria-hidden /> {busy ?? 'Add to the knowledge base'}
+          {mode === 'photos' ? <ImagePlus size={20} aria-hidden /> : <BookOpen size={20} aria-hidden />} {busy ?? (mode === 'photos' ? `Add ${picks.length || ''} ${picks.length === 1 ? 'photo' : 'photos'}`.replace('  ', ' ') : 'Add to the knowledge base')}
         </m.button>
       </div>
     </div>
@@ -207,10 +287,13 @@ function Ask() {
         {thinking && <div className="kb-a kb-typing" aria-label="Looking in your knowledge base"><i /><i /><i /></div>}
         <div ref={endRef} />
       </div>
-      <form className="composer kb-composer" onSubmit={(e) => { e.preventDefault(); ask(q) }}>
-        <textarea rows={1} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(q) } }} placeholder="Ask your knowledge base…" aria-label="Your question" />
-        <button className="send" type="submit" disabled={!q.trim() || thinking} aria-label="Ask"><Send size={18} /></button>
-      </form>
+      <div className="kb-dock">
+        <form className="composer kb-composer" onSubmit={(e) => { e.preventDefault(); ask(q) }}>
+          <textarea rows={1} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(q) } }} placeholder="Ask your knowledge base…" aria-label="Your question" />
+          <button className="send" type="submit" disabled={!q.trim() || thinking} aria-label="Ask"><Send size={18} /></button>
+        </form>
+        {!thinking && <LiveRefs text={q} refs={1} className="kb-live-dock" />}
+      </div>
       {turns.length > 0 && <p className="muted small kb-note">Answers quote your knowledge base only. Your judgement decides.</p>}
       <PassageSheet hit={open} onClose={() => setOpen(null)} />
     </section>

@@ -108,6 +108,20 @@ week, what people bring, your impact and feelings.
   like to know?" and starter chips. The composer stays above the tab bar.
 - **Books** is an icon in the header (library icon with the count badge). It opens a sheet to read or delete books
   and bring back the starter books. **Add a book** is the "+" icon next to it.
+- **Adding** has three kinds: **Book file** (PDF, TXT, Markdown), **Photos** and **Text**.
+  - Photos (owner 2026-12-05) can be book pages, charts or handwritten notes, up to 20 at a time.
+  - Each photo is shrunk to a light JPEG.
+  - With "Read the text in the photos" on, the words are read in the browser. The reader downloads once, so this
+    needs the internet.
+  - An optional "What's in them" caption makes photos findable even with no readable text.
+  - Every passage keeps a link to its photo, so references, the book view and the live hints show the picture.
+- **Hints as he types** (owner 2026-12-05) are a soft lilac card under the typing pad.
+  - **Remedy ideas** are flower chips with photos. **References** are one or two passages, each with its book and
+    page.
+  - It waits for a half-second pause, reads the last sentence or two, and stays hidden when nothing in the books fits.
+  - It shows in the knowledge chat (under the composer) and in Bach flower session notes, live or past. Scanning
+    notes have no hints, because scanning has no remedy.
+  - "×" tucks it away; a small "Book hints" chip brings it back.
 
 ### Sample data
 The sample-data warning banners are off for now (owner 2026-12-03). The "See sample data" button on sign-in stays.
@@ -146,9 +160,17 @@ The client page used to have 7 tabs, each opening with a summary. It now has 4 t
    One button: **Start today's session**. The clock starts here (`startedAt`). A session that is already running
    without a stamp gets one when it opens, so the timer never counts from the booked time.
 2. **During**: the timer. For Bach flower sessions, "What's troubling them today?" chips sit on the page (they shape
-   the remedy suggestions); scanning has none. A big lined notes page sits below the chips.
+   the remedy suggestions); scanning has none. A lined notes page sits below the chips and grows as he writes. For
+   Bach flower sessions, book hints appear just under it. **End session** is a small white pill in the bottom-right
+   corner, not a full-width button (owner 2026-12-05: "subtle and non-intrusive").
    - **The side panel**, with four tabs: **Form**, **Lo Shu**, **Past sessions** and **Mood board**.
      - Past sessions shows each visit's emotions, remedy, private notes and the review they gave (stars, words, tags).
+       Tapping a visit (owner 2026-12-05) opens it to edit, and changes save as he types. He can change:
+       - the emotions
+       - the private notes, with book hints
+       - the summary shared with the client
+
+       The remedy is shown but not changed there, because its order has already been sent.
      - From 1100 px wide it is a sticky right column. On phones and tablets the tabs are colour pills that open it in
        a sheet.
    - **End session** asks only Completed or "didn't come", plus an optional shared summary. The follow-up is not

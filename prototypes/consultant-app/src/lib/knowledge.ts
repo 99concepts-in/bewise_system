@@ -12,7 +12,7 @@ import { FLOWERS } from '../data/seed'
 export interface Hit { book: Book; passage: Passage; score: number }
 export interface Ref { bookId: string; passageId: string; flower?: string; cite: string }
 
-const STOP = new Set('a an and are as at be been but by can do does for from has have he her him his how i if in into is it its me my no not of on or our she so some than that the their them then there these they this to too us was we what when which who why will with you your about also more most only very just should would could'.split(' '))
+const STOP = new Set('a an and are as at be been but by can do does for from has have he her him his how i if in into is it its me my no not of on or our she so some than that the their them then there these they this to too us was we what when which who why will with you your about also more most only very just should would could client clients session today feel feels felt feeling says said told tell really lot things thing much many she he her his they them since still been'.split(' '))
 /** Everyday feeling words → the words books use, so "can't sleep" finds White Chestnut and "worried" finds Mimulus. */
 const SYN: Record<string, string[]> = {
   anxiety: ['anxious', 'fear', 'worry', 'dread', 'nervous'], anxious: ['anxiety', 'fear', 'worry'], worry: ['anxious', 'fear', 'worried'], worried: ['worry', 'anxious'],
@@ -25,9 +25,9 @@ const SYN: Record<string, string[]> = {
   exhaustion: ['exhausted', 'tired', 'drained', 'weariness', 'strain', 'energy'], tired: ['exhaustion', 'weariness', 'drained'], drained: ['exhaustion', 'tired'],
   grief: ['loss', 'shock', 'past', 'nostalgia', 'missing'], loss: ['grief', 'shock'], shock: ['grief', 'fright', 'news'],
   indecision: ['decide', 'choices', 'unsure', 'direction'], overwhelm: ['overwhelmed', 'responsibility', 'too', 'over-stretched'], overwhelmed: ['overwhelm', 'responsibility'],
-  guilt: ['guilty', 'self-blame', 'blame', 'apologising'], hurt: ['unappreciated', 'resentment', 'bitterness', 'jealousy'], jealousy: ['envy', 'suspicion'],
+  guilt: ['guilty', 'self-blame', 'blame', 'apologising'], hurt: ['unappreciated', 'resentment', 'bitterness', 'jealousy'], jealousy: ['envy', 'suspicion'], jealous: ['jealousy', 'envy', 'suspicion'], envious: ['envy', 'jealousy'], resent: ['resentment', 'bitterness'], unfair: ['resentment', 'bitterness'], shy: ['fear', 'quiet'], nervous: ['fear', 'anxious'], decide: ['indecision', 'choices'], confused: ['indecision', 'doubt', 'direction'], ashamed: ['shame', 'unclean'], shame: ['unclean', 'ashamed'], perfectionist: ['standards', 'rigid', 'hard'], bossy: ['dominating', 'charge'], critical: ['criticism', 'intolerance'], homesick: ['homesickness', 'past'], past: ['nostalgia', 'homesickness'], future: ['daydreaming', 'dreams'], daydream: ['daydreaming'], lazy: ['weariness', 'face'], monday: ['weariness', 'face'], hide: ['hidden', 'cheerful'], cheerful: ['hidden', 'torment'],
   hopeless: ['hopelessness', 'despair', 'given'], hopelessness: ['hopeless', 'despair'], restless: ['restlessness', 'impatience'], change: ['transition', 'move'],
-  please: ['pleasing', 'no'], "can't": ['cannot'], control: ['charge', 'dominating', 'losing'],
+  please: ['pleasing', 'no'], pain: ['illness', 'fear'], ill: ['illness'], sick: ['illness'], exams: ['fear', 'confidence', 'fail'], exam: ['fear', 'confidence', 'fail'], work: ['responsibility', 'strain'], job: ['change', 'responsibility'], husband: ['loved', 'family'], wife: ['loved', 'family'], mother: ['loved', 'family'], children: ['loved', 'family'], crying: ['sadness', 'grief'], cry: ['sadness', 'grief'], stress: ['strain', 'overwhelm', 'tense'], stressed: ['strain', 'overwhelm', 'tense'], tension: ['tense', 'strain'], nightmares: ['night', 'fear', 'dread'], divorce: ['change', 'shock', 'loss'], death: ['grief', 'loss', 'shock'], died: ['grief', 'loss', 'shock'], breakup: ['loss', 'change', 'grief'], "can't": ['cannot'], control: ['charge', 'dominating', 'losing'],
 }
 
 export function tokens(text: string): string[] {
@@ -40,11 +40,14 @@ function stem(w: string) {
   if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) return w.slice(0, -1)
   return w
 }
+/** synonyms keyed by the stemmed word, so "worried", "nightmares" and "crying" find theirs */
+let SYN_STEM: Map<string, string[]> | null = null
+const synOf = () => SYN_STEM ??= new Map(Object.entries(SYN).map(([k, v]) => [stem(k.toLowerCase()), v]))
 function expand(q: string[]): Map<string, number> {
   const out = new Map<string, number>()
   for (const t of q) {
     out.set(t, Math.max(out.get(t) ?? 0, 1))
-    for (const s of SYN[t] ?? []) for (const st of tokens(s)) out.set(st, Math.max(out.get(st) ?? 0, 0.6))
+    for (const s of synOf().get(t) ?? []) for (const st of tokens(s)) out.set(st, Math.max(out.get(st) ?? 0, 0.6))
   }
   return out
 }
@@ -138,4 +141,22 @@ export function cutIntoPassages(bookId: string, pages: string[], paged: boolean)
     flush()
   })
   return out
+}
+
+// ---------------------------------------------------------------- live hints while typing (owner 2026-12-05)
+/** As he types (session notes, or a question to the knowledge base): the passages that fit what he is writing now,
+ *  and the flowers they point to. Reads the last couple of sentences, so the hints follow the conversation. */
+export interface LiveHint { query: string; hits: Hit[]; flowers: { flower: string; hit: Hit }[] }
+export function liveHints(ix: KbIndex, text: string, opts: { refs?: number; flowers?: number } = {}): LiveHint | null {
+  const recent = text.replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/).slice(-2).join(' ').slice(-220)
+  const q = tokens(recent).filter((t) => t.length > 2)
+  if (!q.length) return null
+  const hits = search(ix, recent, { limit: 6 })
+  if (!hits.length || hits[0].score < 1.4) return null
+  const good = hits.filter((h) => h.score >= hits[0].score * 0.4)
+  const flowers = new Map<string, Hit>()
+  for (const h of good) for (const f of h.passage.flowers) if (f !== 'Rescue Remedy' && FLOWERS.includes(f) && !flowers.has(f)) flowers.set(f, h)
+  const seen = new Set<string>()
+  const refs = good.filter((h) => !seen.has(h.passage.id) && seen.add(h.passage.id)).slice(0, opts.refs ?? 2)
+  return { query: recent, hits: refs, flowers: [...flowers.entries()].slice(0, opts.flowers ?? 4).map(([flower, hit]) => ({ flower, hit })) }
 }
