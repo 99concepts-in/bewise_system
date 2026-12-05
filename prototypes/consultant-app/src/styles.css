@@ -2840,3 +2840,23 @@ button.acc-tr:hover { background: var(--sky-50); }
 .sheet-x { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--sky-50); color: var(--ink); }
 .sheet-x:hover { background: var(--sky-100); }
 .sheet-top + .sheet-body { padding-top: 0; }
+
+/* v11 (owner 2026-12-05): complimentary per line, discount in % tucked behind a quiet link */
+.rv-adj-body + .rv-adj-body { margin-top: 8px; }
+.rv-free { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rv-free-item { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1.5px #D6CCFF; cursor: pointer; font-weight: 650; color: var(--ink); }
+.rv-free-item input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.rv-free-item:focus-within { box-shadow: inset 0 0 0 2px #4B36A0; }
+.rv-free-box { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; box-shadow: inset 0 0 0 2px #B9A9F5; color: #fff; }
+.rv-free-item.is-on .rv-free-box { background: #4B36A0; box-shadow: none; }
+.rv-free-name { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
+.rv-free-amt { flex: none; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.rv-free-item.is-on .rv-free-amt { text-decoration: line-through; color: #4B36A0; }
+.rv-adj-hint { margin: 0; font-size: 13.5px; color: #4B36A0; }
+.rv-adj-amt small { display: block; font-weight: 600; font-size: 13px; color: #9A3D12; }
+.rv-unit { justify-self: start; min-height: 32px; padding: 0 2px; border: 0; background: none; font: 600 13px var(--font-body); color: #9A3D12; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.rv-adjust ~ .rv-why { margin-top: 10px; }
+.rv-sub.is-free { color: #4B36A0; }
+.rv-sub span:first-child { min-width: 0; overflow-wrap: anywhere; padding-right: 10px; }
+.inv-free { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: #EDE7FF; color: #4B36A0; font: 700 11.5px var(--font-body); font-style: normal; }
+.rv-sub span:last-child { flex: none; white-space: nowrap; }

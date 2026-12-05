@@ -8,7 +8,18 @@ import { FEE, SCAN_FEE } from '../lib/labels'
 import type { Adjust, Appt } from './types'
 
 /** What the client pays: gross minus the discount, or nothing when complimentary (owner 2026-12-04). */
-export const netOf = (gross: number, x: Adjust) => (x.complimentary ? 0 : Math.max(0, gross - (x.discount ?? 0)))
+export const netOf = (gross: number, x: Adjust) => (x.complimentary ? 0 : Math.max(0, gross - (x.freeValue ?? 0) - (x.discount ?? 0)))
+
+/** What each line of an order earns: free lines nothing, and the discount spread over the rest in proportion.
+ *  `key` is 'session' for the session or remedy fee, or the product key. */
+export function splitNet(lines: { key: string; gross: number }[], x: Adjust): number[] {
+  if (x.complimentary) return lines.map(() => 0)
+  const free = new Set(x.freeItems ?? [])
+  const paid = lines.filter((l) => !free.has(l.key))
+  const rest = paid.reduce((t, l) => t + l.gross, 0)
+  const f = rest ? Math.max(0, rest - (x.discount ?? 0)) / rest : 0
+  return lines.map((l) => (free.has(l.key) ? 0 : Math.round(l.gross * f)))
+}
 
 export type Source = 'consultations' | 'remedies' | 'shop'
 export interface Product { key: string; name: string; source: Source; price: number; cost: number }
@@ -105,12 +116,10 @@ export function todaySales(appts: Appt[], people: { id: string }[], now: number)
   }
   // a discount or complimentary order lowers that client's lines in proportion (owner 2026-12-04)
   for (const a of appts) {
-    if (!a.discount && !a.complimentary) continue
+    if (!a.discount && !a.complimentary && !a.freeItems?.length) continue
     const own = lines.filter((l) => l.id === `s-${a.id}` || l.id.startsWith(`p-${a.id}-`))
-    const gross = own.reduce((t, l) => t + l.amount, 0)
-    if (!gross) continue
-    const f = netOf(gross, a) / gross
-    for (const l of own) l.amount = Math.round(l.amount * f)
+    const nets = splitNet(own.map((l) => ({ key: l.id.startsWith('s-') ? 'session' : l.key, gross: l.amount })), a)
+    own.forEach((l, i) => { l.amount = nets[i] })
   }
   const recent = [...new Set(appts.filter((a) => a.status === 'completed' && today - a.start < 60 * DAY).map((a) => a.personId))].filter((id) => people.some((p) => p.id === id))
   const r = rng(today % 100000)

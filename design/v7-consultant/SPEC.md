@@ -196,13 +196,27 @@ and later steps are grey.
 
    A changed price turns butter yellow.
 
-   **Discount** and **Complimentary** (owner 2026-12-04) are two buttons under the rows, and he picks one of them.
-   - Discount: a peach panel asks for the ₹ amount off the whole order, with an optional reason.
-   - Complimentary: a lilac panel says the whole order is free, with an optional reason.
+   **Discount** and **Complimentary** (owner 2026-12-04, per line and % on 2026-12-05) are two buttons under the rows.
+   Each turns on its own, and he can use both on one order.
+   - Complimentary: a lilac panel lists every line (the session or remedy bottle, then each product) with its amount,
+     all ticked. He unticks what the client pays for, and ticked amounts are struck through. When every line is
+     ticked, the whole order is free. A remedy between sessions has one line, so the panel just says it is free.
+   - Discount: a peach panel asks for the ₹ amount off what is left after the free lines. A quiet underlined link,
+     "Give a % instead", switches it to a percent box and shows the ₹ it works out to. "Give an amount in ₹ instead"
+     switches back. ₹ is the default.
+   - One optional reason box sits under both panels.
 
-   When one is on, Subtotal and "−₹" lines appear above the total. The total is shown in display type. The button
-   reads **"Send order for making · ₹2,150"**, or "· Free" for a complimentary order. The toast reads "Order sent for
-   making". Stored as `discount`, `complimentary` and `adjustNote`.
+   Subtotal, "Complimentary: Sleep Oil −₹650" and "Discount 10% −₹100" lines appear above the total. The total is
+   shown in display type. The button reads **"Send order for making · ₹2,150"**, or "· Free" when the total is ₹0.
+   The toast reads "Order sent for making. ₹900 to bill Arjun after a ₹100 (10%) discount, with Sleep Oil
+   complimentary". Stored as:
+   - `complimentary` (the whole order);
+   - `freeItems` (`'session'` or product keys) and `freeValue`;
+   - `discount` (₹) and `discountPct`;
+   - `adjustNote`.
+
+   Invoices tag free lines "Complimentary". The Discounts report lists free lines as a complimentary row and the
+   discount as its own row, with the %.
 
 ### Accounts (owner 2026-12-04: "all the reports … month wise, year wise, everyday sales, product wise … and send the invoices on WhatsApp")
 Replaces Finance in the menu (`/accounts`; old `/finance` links land here). One sales ledger feeds every report, so

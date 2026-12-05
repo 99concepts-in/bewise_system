@@ -61,4 +61,19 @@ describe('accounts', () => {
   it('the ledger covers more than a year, so year-on-year works', () => {
     expect(NOW - first).toBeGreaterThan(365 * DAY)
   })
+
+  it('some lines complimentary and a % discount: invoice, ledger and message agree (owner 2026-12-05)', () => {
+    const a = { ...seed.appts.find((x) => x.status === 'completed' && !x.discount && !x.complimentary)!, fee: 1000,
+      products: [{ key: 'sleep_oil', qty: 1, price: 600, at: NOW }], freeItems: ['sleep_oil'], freeValue: 600, discount: 100, discountPct: 10 }
+    const [o] = ordersOf([a], [])
+    expect(o).toMatchObject({ subtotal: 1600, freeValue: 600, discount: 100, discountPct: 10, total: 900, complimentary: false })
+    expect(o.lines[1].free).toBe(true)
+    const mine = ledgerOf([a], [], NOW).filter((l) => l.id.includes(a.id))
+    expect(mine.reduce((t, l) => t + l.net, 0)).toBe(900)
+    const [inv] = invoicesOf([o], {}, NOW)
+    const msg = invoiceMessage(inv, 'Asha', 'bewise@okaxis')
+    expect(msg).toContain('complimentary 🙏')
+    expect(msg).toContain('Discount (10%): −₹100')
+  })
 })
+

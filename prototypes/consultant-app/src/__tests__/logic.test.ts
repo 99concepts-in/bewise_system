@@ -8,7 +8,7 @@ import { feelingTone, feelingIconId, flowerId } from '../ui/tone'
 import { flowers as FLOWER_FILES, feelings as FEELING_FILES } from 'virtual:art-index'
 import { freeTimes, nextFree, nextFreeAny, slotsForDay, weekLoad } from '../lib/slots'
 import { adherence, impact, insights, nextMilestone, personView, remedyBoard, scanSummary, sinceLastRemedy, suggestFlowers, growth } from '../lib/derive'
-import { financeBoard, PRODUCTS } from '../data/finance'
+import { financeBoard, PRODUCTS, splitNet } from '../data/finance'
 import { fresh, reducer } from '../state/store'
 import { adjustReport, apptAmount, netOf } from '../lib/dashdata'
 import { dayLabel, relative } from '../lib/time'
@@ -436,3 +436,31 @@ describe('discount and complimentary', () => {
     expect(r.rows.find((x) => x.id === a.id)!.off).toBe(150)
   })
 })
+
+// v11 (owner 2026-12-05): complimentary for chosen lines, discount in %
+describe('complimentary per line and % discount', () => {
+  it('free lines earn nothing; the discount is spread over the rest', () => {
+    const lines = [{ key: 'session', gross: 1000 }, { key: 'sleep_oil', gross: 600 }, { key: 'aura_spray', gross: 400 }]
+    expect(splitNet(lines, { freeItems: ['aura_spray'], freeValue: 400 })).toEqual([1000, 600, 0])
+    expect(splitNet(lines, { freeItems: ['session'], freeValue: 1000, discount: 100 })).toEqual([0, 540, 360])
+    expect(splitNet(lines, { complimentary: true })).toEqual([0, 0, 0])
+    expect(netOf(2000, { freeItems: ['session'], freeValue: 1000, discount: 100 })).toBe(900)
+  })
+  it('the reducer keeps free lines and the %; the report has a complimentary and a discount row', () => {
+    let s = fresh(NOW)
+    const a = s.appts.find((x) => x.status === 'completed' && !x.remedy && !x.discount && !x.complimentary)!
+    s = reducer(s, { type: 'giveRemedy', apptId: a.id, flowers: ['Mimulus'], now: NOW, fee: 1000, products: [{ key: 'sleep_oil', qty: 1, price: 600 }],
+      freeItems: ['sleep_oil'], freeValue: 600, discount: 100, discountPct: 10, adjustNote: 'Family' })
+    const got = s.appts.find((x) => x.id === a.id)!
+    expect(got).toMatchObject({ freeItems: ['sleep_oil'], freeValue: 600, discount: 100, discountPct: 10 })
+    expect(got.complimentary).toBeUndefined()
+    expect(apptAmount(got)).toBe(900)
+    const r = adjustReport(s.appts, s.people, NOW - 1, NOW + 1)
+    expect(r.rows.find((x) => x.id === a.id + '-free')).toMatchObject({ kind: 'complimentary', off: 600 })
+    expect(r.rows.find((x) => x.id === a.id)).toMatchObject({ kind: 'discount', off: 100, pct: 10 })
+    // a later order with no adjustment clears the earlier one
+    s = reducer(s, { type: 'giveRemedy', apptId: a.id, flowers: ['Mimulus'], now: NOW, fee: 1000 })
+    expect(s.appts.find((x) => x.id === a.id)!.freeItems).toBeUndefined()
+  })
+})
+

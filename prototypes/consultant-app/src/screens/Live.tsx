@@ -26,7 +26,7 @@ import { LiveRefs } from '../ui/knowledge'
 import { withFeelings } from '../lib/live'
 import { MoodsTab } from '../ui/persontabs'
 import { personView, type PersonView } from '../lib/derive'
-import { apptAmount } from '../lib/dashdata'
+import { apptAmount, freeNames } from '../lib/dashdata'
 import { fmtShort, relative } from '../lib/time'
 import { CONCERNS, MIN } from '../data/seed'
 import { pron, type Appt, type Person } from '../data/types'
@@ -169,7 +169,7 @@ export default function Live({ id }: { id: string }) {
                 <h1>Order sent for making</h1>
                 <span className="lv-done-blend"><FlowerStack flowers={a.remedy.flowers} size={36} max={7} /></span>
                 <p>{a.remedy.flowers.join(', ')}</p>
-                <p className="lv-done-total">{a.complimentary ? <><b>Complimentary</b>, nothing to bill</> : <><b>{inr(apptAmount(a))}</b> to bill{a.discount ? ` after a ${inr(a.discount)} discount` : ''}</>}{a.products?.length ? `, with ${a.products.reduce((t, x) => t + x.qty, 0)} ${a.products.length === 1 && a.products[0].qty === 1 ? 'product' : 'products'}` : ''}. The office prepares and packs it.</p>
+                <p className="lv-done-total">{a.complimentary ? <><b>Complimentary</b>, nothing to bill</> : <><b>{inr(apptAmount(a))}</b> to bill{a.discount ? ` after a ${inr(a.discount)}${a.discountPct ? ` (${a.discountPct}%)` : ''} discount` : ''}{a.freeItems?.length ? `${a.discount ? ',' : ''} with ${freeNames(a).join(', ')} complimentary` : ''}</>}{a.products?.length && !a.freeItems?.length ? `, with ${a.products.reduce((t, x) => t + x.qty, 0)} ${a.products.length === 1 && a.products[0].qty === 1 ? 'product' : 'products'}` : ''}. The office prepares and packs it.</p>
               </section>
             ) : (
               <section className="lv-next">

@@ -120,20 +120,29 @@ export { iso as isoDay }
 /** v10 (owner 2026-12-04: "I want a report of complimentary and discount"): every order he gave a discount on or made
  *  complimentary, at a session or between sessions, newest first. Live: finance.getAdjustments {from, to}. */
 const productsWord = (a: Appt) => { const n = (a.products ?? []).reduce((t, x) => t + x.qty, 0); return n ? ` + ${n} ${n === 1 ? 'product' : 'products'}` : '' }
-export interface AdjustRow { id: string; at: number; personId: string; what: string; gross: number; off: number; kind: 'discount' | 'complimentary'; note?: string }
+export interface AdjustRow { id: string; at: number; personId: string; what: string; gross: number; off: number; kind: 'discount' | 'complimentary'; pct?: number; note?: string }
+/** Names of the lines given free on an appointment ('session' is the session itself). */
+export function freeNames(a: Appt) {
+  return (a.freeItems ?? []).map((k) => (k === 'session' ? typeLabel(a) : BY_KEY.get(k)?.name ?? k))
+}
 export function adjustReport(appts: Appt[], people: Person[], from: number, to: number) {
   const rows: AdjustRow[] = []
   for (const a of appts) {
-    if (!a.discount && !a.complimentary) continue
+    if (!a.discount && !a.complimentary && !a.freeItems?.length) continue
     const at = a.remedy?.givenAt ?? a.start
     if (at < from || at >= to) continue
     const gross = apptGross(a)
-    rows.push({ id: a.id, at, personId: a.personId, what: typeLabel(a) + productsWord(a), gross, off: gross - netOf(gross, a), kind: a.complimentary ? 'complimentary' : 'discount', note: a.adjustNote })
+    const base = { at, personId: a.personId, note: a.adjustNote }
+    if (a.complimentary) { rows.push({ ...base, id: a.id, what: typeLabel(a) + productsWord(a), gross, off: gross, kind: 'complimentary' }); continue }
+    const free = a.freeValue ?? 0
+    if (free > 0) rows.push({ ...base, id: a.id + '-free', what: freeNames(a).join(', '), gross: free, off: free, kind: 'complimentary' })
+    const off = gross - free - netOf(gross, a)
+    if (off > 0) rows.push({ ...base, id: a.id, what: typeLabel(a) + productsWord(a), gross: gross - free, off, kind: 'discount', pct: a.discountPct })
   }
   for (const p of people) for (const r of p.remedies ?? []) {
     if ((!r.discount && !r.complimentary) || r.givenAt < from || r.givenAt >= to) continue
     const gross = r.price ?? 600
-    rows.push({ id: r.id, at: r.givenAt, personId: p.id, what: 'Remedy between sessions', gross, off: gross - netOf(gross, r), kind: r.complimentary ? 'complimentary' : 'discount', note: r.adjustNote })
+    rows.push({ id: r.id, at: r.givenAt, personId: p.id, what: 'Remedy between sessions', gross, off: gross - netOf(gross, r), kind: r.complimentary ? 'complimentary' : 'discount', pct: r.discountPct, note: r.adjustNote })
   }
   rows.sort((x, y) => y.at - x.at)
   const sum = (k: AdjustRow['kind']) => rows.filter((x) => x.kind === k).reduce((t, x) => t + x.off, 0)
