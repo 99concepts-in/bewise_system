@@ -69,6 +69,7 @@ test.describe('@flows', () => {
     await sheet.getByRole('button', { name: /Scanning/ }).click()
     await sheet.getByLabel('Search clients').fill('a')
     await sheet.locator('.pick-list .row').first().click()
+    await expect(sheet.getByRole('tab', { name: 'In person' })).toHaveAttribute('aria-selected', 'true') // in person by default (owner 2026-12-05)
     await sheet.getByRole('tab', { name: 'Online' }).click()
     await sheet.getByLabel(/Video link/).fill('https://meet.google.com/abc-defg-hij')
     await sheet.locator('.tp-quick .chip').first().click()

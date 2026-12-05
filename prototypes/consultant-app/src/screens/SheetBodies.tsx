@@ -452,7 +452,7 @@ function NewApptBody({ o, close, api }: { o: Extract<Open, { k: 'new' }>; close:
   const p = pid ? person.get(pid) : undefined
   const returning = p ? (byPerson.get(p.id) ?? []).some((a) => a.status === 'completed' && a.service === (service ?? 'bach')) : false
   const kind: Kind = req?.kind ?? (returning ? 'followup' : 'first')
-  const [mode, setMode] = useState<Mode>(req?.mode ?? 'online')
+  const [mode, setMode] = useState<Mode>(req?.mode ?? 'in_person') // owner 2026-12-05: in person by default
   const [url, setUrl] = useState(DEFAULT_MEET)
   const [start, setStart] = useState<number | null>(null)
   const [confirm, setConfirm] = useState(false)
@@ -503,7 +503,7 @@ function NewApptBody({ o, close, api }: { o: Extract<Open, { k: 'new' }>; close:
       <h3 className="sheet-title">{req ? `Assign a time for ${p.first}` : `Book ${p.first}`}</h3>
       {head}
       <div className="na-type"><TypeBadge service={service} kind={kind} big /><span className="muted small">{duration} min, {inr(feeOf(service, kind))}</span></div>
-      <Segmented id="na-mode" value={mode} onChange={setMode} options={[{ value: 'online', label: 'Online' }, { value: 'in_person', label: 'In person' }]} />
+      <Segmented id="na-mode" value={mode} onChange={setMode} options={[{ value: 'in_person', label: 'In person' }, { value: 'online', label: 'Online' }]} />
       {mode === 'online' && (
         <label className="field"><span>Video link (sent to {p.first} on WhatsApp and in the app)</span>
           <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste a Google Meet or Zoom link" inputMode="url" />
