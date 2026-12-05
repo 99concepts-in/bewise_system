@@ -142,7 +142,7 @@ test.describe('@flows', () => {
     // owner 2026-12-03: no follow-up question; it is set to 25 days on its own
     const end = page.getByRole('dialog', { name: 'End session' })
     await expect(end).not.toContainText('Follow-up')
-    await end.getByRole('button', { name: 'End session' }).click()
+    await end.getByRole('button', { name: 'End session', exact: true }).click()
     await expect(page.getByRole('heading', { name: /^Create remedy for .+\?$/ })).toBeVisible()
     await page.getByRole('button', { name: /^Create remedy for / }).click()
     const remedy = page.getByRole('dialog', { name: 'Create remedy' })
@@ -550,6 +550,21 @@ test.describe('@flows', () => {
     const n = await upcoming.count()
     for (let i = 0; i < n; i++) await expect(upcoming.nth(i).locator('.td-card-acts').getByRole('button', { name: /^(Start|Open)/ })).toBeVisible()
   })
+  test('sheets close only with the X, never by tapping outside or dragging (owner 2026-12-05)', async ({ page }) => {
+    await fresh(page)
+    await page.getByRole('button', { name: 'Share my link' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Share your booking link' })
+    await expect(sheet.getByRole('button', { name: 'Copy message' })).toBeVisible()
+    await page.mouse.click(20, 20) // the dimmed page above the sheet
+    const box = (await page.locator('.sheet').boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + 120); await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2, box.y + 500, { steps: 8 }); await page.mouse.up()
+    await page.waitForTimeout(500)
+    await expect(sheet.getByRole('button', { name: 'Copy message' })).toBeVisible()
+    await sheet.getByRole('button', { name: 'Close share your booking link' }).click()
+    await expect(page.locator('.sheet-root')).toHaveCount(0)
+  })
+
   test('book hints while typing: session notes and the knowledge chat (owner 2026-12-05)', async ({ page }) => {
     await fresh(page)
     const s = await state(page)

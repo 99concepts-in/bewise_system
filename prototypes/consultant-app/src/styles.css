@@ -2834,3 +2834,9 @@ button.acc-tr:hover { background: var(--sky-50); }
 .lv-pedit-notes .lv-notes { min-height: 132px; overflow: hidden; resize: none; }
 .lv-pedit-rem { display: grid; gap: 6px; padding: 12px 14px; border-radius: 18px; background: var(--sky-50); }
 .lv-pedit-rem > small:first-child { font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+/* sheets close only with the X (owner 2026-12-05): scrolling never drags them down */
+.sheet { touch-action: auto; }
+.sheet-top { flex: none; display: flex; justify-content: flex-end; padding: 8px 10px 0; }
+.sheet-x { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--sky-50); color: var(--ink); }
+.sheet-x:hover { background: var(--sky-100); }
+.sheet-top + .sheet-body { padding-top: 0; }

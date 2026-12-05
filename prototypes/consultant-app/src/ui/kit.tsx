@@ -5,7 +5,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Portrait, photoOf } from './portrait'
 import { AnimatePresence, m } from 'motion/react'
-import { Check } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import type { Mood } from '../data/types'
 import { Logo, MoodCircle } from './art'
 import { ACCENT, MOOD_TONE } from './tone'
@@ -132,14 +132,11 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
   if (!mounted && !open) return null
   return (
     <div className="sheet-root" role="dialog" aria-modal aria-label={label} aria-hidden={!open} style={{ pointerEvents: open ? 'auto' : 'none' }}>
-      <m.div className="sheet-backdrop" initial={{ opacity: 0 }} animate={{ opacity: open ? 1 : 0 }} transition={{ duration: 0.24, ease: EASE }} onClick={onClose} />
-      <m.div
-        className="sheet"
-        initial={{ y: '100%' }} animate={{ y: open ? 0 : '100%' }} transition={sheetTween}
-        drag={open ? 'y' : false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }} dragSnapToOrigin
-        onDragEnd={(_, i) => { if (i.offset.y > 110 || i.velocity.y > 600) onClose() }}
-      >
-        <div className="sheet-grip" aria-hidden />
+      {/* owner 2026-12-05: "while scrolling it goes down accidentally… it should only close with the X". No drag-to-close,
+          no tap-outside-to-close: only the X (and Escape on a keyboard). */}
+      <m.div className="sheet-backdrop" initial={{ opacity: 0 }} animate={{ opacity: open ? 1 : 0 }} transition={{ duration: 0.24, ease: EASE }} />
+      <m.div className="sheet" initial={{ y: '100%' }} animate={{ y: open ? 0 : '100%' }} transition={sheetTween}>
+        <div className="sheet-top"><button type="button" className="sheet-x" onClick={onClose} aria-label={`Close ${label.toLowerCase()}`}><X size={20} aria-hidden /></button></div>
         <div className="sheet-body">{open ? children : last.current}</div>
       </m.div>
     </div>

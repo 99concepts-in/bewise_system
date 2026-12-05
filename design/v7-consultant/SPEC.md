@@ -161,7 +161,9 @@ The client page used to have 7 tabs, each opening with a summary. It now has 4 t
    without a stamp gets one when it opens, so the timer never counts from the booked time.
 2. **During**: the timer. For Bach flower sessions, "What's troubling them today?" chips sit on the page (they shape
    the remedy suggestions); scanning has none. A lined notes page sits below the chips and grows as he writes. For
-   Bach flower sessions, book hints appear just under it. **End session** is a small white pill in the bottom-right
+   Bach flower sessions, book hints appear just under it.
+   Tapping a feeling chip keeps one line at the top of the notes up to date: "Troubling today: Grief, Indecision."
+   Everything he writes below that line stays as it is. **End session** is a small white pill in the bottom-right
    corner, not a full-width button (owner 2026-12-05: "subtle and non-intrusive").
    - **The side panel**, with four tabs: **Form**, **Lo Shu**, **Past sessions** and **Mood board**.
      - Past sessions shows each visit's emotions, remedy, private notes and the review they gave (stars, words, tags).
@@ -232,6 +234,14 @@ account are connected (see `docs/coordination/requests/20261204-consultant-to-hu
 Send on WhatsApp opens WhatsApp with the invoice and a UPI pay link already typed.
 
 Stored on the appointment: `fee`, and `products[].price` (per unit). A remedy between sessions stores `remedy.price`.
+
+### Sheets (owner 2026-12-05: "it goes down accidentally while scrolling")
+Every bottom sheet closes only with its **X** button (top right, labelled "Close {sheet}"), or Escape on a keyboard.
+Dragging down and tapping the dimmed page do nothing, so scrolling a long list never closes it.
+
+### Booking
+A new appointment starts on **In person** (listed first). Online is one tap away, and only then does the video link
+field appear.
 
 ## 6. Photos and credits
 
