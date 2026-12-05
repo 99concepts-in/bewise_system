@@ -116,7 +116,14 @@ test.describe('@flows', () => {
     await expect(page.getByRole('timer')).toHaveText(/^00:0\d$/)
     // feelings and notes right on the page
     await page.locator('.lv-feel .chip', { hasText: 'Overthinking' }).click()
-    await page.getByRole('textbox', { name: /^Notes/ }).fill('Deadline on Friday.')
+    // a tapped chip goes into the notes by itself (owner 2026-12-05)
+    const notes = page.getByRole('textbox', { name: /^Notes/ })
+    await expect(notes).toHaveValue('Troubling today: Overthinking.\n')
+    await notes.focus(); await notes.press('Control+End')
+    await notes.pressSequentially('Deadline on Friday.')
+    await page.locator('.lv-feel .chip', { hasText: 'Anxiety' }).click()
+    await expect(notes).toHaveValue('Troubling today: Overthinking, Anxiety.\n\nDeadline on Friday.')
+    await page.locator('.lv-feel .chip', { hasText: 'Anxiety' }).click()
     // the side panel (a sheet on phones): Form, Lo Shu, Past sessions, Mood board
     const wide = (page.viewportSize()?.width ?? 0) >= 1100
     const open = async (tab: string) => {
@@ -587,10 +594,11 @@ test.describe('@flows', () => {
     await ed.getByLabel(/Summary shared with/).fill('Keep a short walk after lunch.')
     await ed.getByRole('button', { name: 'Done' }).click()
     const after = await state(page)
-    const edited = after.appts.find((x: { privateNote?: string }) => x.privateNote === 'Talked about her father. Lighter at the end.')
+    const edited = after.appts.find((x: { privateNote?: string }) => x.privateNote?.endsWith('Talked about her father. Lighter at the end.'))
     expect(edited).toBeTruthy()
     expect(edited.personId).toBe(a.personId)
     expect(edited.troubling).toContain('Anger')
+    expect(edited.privateNote).toMatch(/^Troubling today: .*Anger\./)
     expect(edited.sharedSummary).toBe('Keep a short walk after lunch.')
     await expect(page.locator('.lv-past-item').first()).toContainText('Talked about her father')
   })

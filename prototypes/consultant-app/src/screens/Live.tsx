@@ -23,6 +23,7 @@ import { TypeBadge } from '../ui/bits'
 import { EmoFace } from '../ui/emoface'
 import { LoShuPanel } from '../ui/loshu'
 import { LiveRefs } from '../ui/knowledge'
+import { withFeelings } from '../lib/live'
 import { MoodsTab } from '../ui/persontabs'
 import { personView, type PersonView } from '../lib/derive'
 import { apptAmount } from '../lib/dashdata'
@@ -72,7 +73,11 @@ export default function Live({ id }: { id: string }) {
   const scanning = a.service === 'scanning'
   const { obj, poss } = pron(p)
   const today = a.troubling ?? []
-  const toggle = (c: string) => dispatch({ type: 'setTroubling', apptId: a.id, troubling: today.includes(c) ? today.filter((x) => x !== c) : [...today, c] })
+  const toggle = (c: string) => {
+    const next = today.includes(c) ? today.filter((x) => x !== c) : [...today, c]
+    dispatch({ type: 'setTroubling', apptId: a.id, troubling: next })
+    dispatch({ type: 'setNote', apptId: a.id, note: withFeelings(a.privateNote ?? '', next) })
+  }
   const startedAt = a.startedAt ?? tick
   const elapsed = Math.max(0, tick - startedAt)
   const mm = Math.floor(elapsed / MIN), ss = Math.floor((elapsed % MIN) / 1000)
@@ -320,7 +325,11 @@ export function PastSessionEdit({ x, p, now, done }: { x: Appt; p: Person; now: 
   const { dispatch } = useStore()
   const scanning = x.service === 'scanning'
   const troubling = x.troubling?.length ? x.troubling : x.feelings ?? []
-  const toggle = (c: string) => dispatch({ type: 'setTroubling', apptId: x.id, troubling: troubling.includes(c) ? troubling.filter((t) => t !== c) : [...troubling, c] })
+  const toggle = (c: string) => {
+    const next = troubling.includes(c) ? troubling.filter((t) => t !== c) : [...troubling, c]
+    dispatch({ type: 'setTroubling', apptId: x.id, troubling: next })
+    dispatch({ type: 'setNote', apptId: x.id, note: withFeelings(x.privateNote ?? '', next) })
+  }
   return (
     <div className="lv-pedit">
       <h3 className="sheet-title">{fmtShort(x.start)} {new Date(x.start).getFullYear()}</h3>
