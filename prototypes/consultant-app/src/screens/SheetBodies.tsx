@@ -118,8 +118,14 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
   const [fee, setFee] = useState<number>(a?.fee ?? listFee)
   const [prices, setPrices] = useState<Record<string, number>>({})
   // v10 (owner 2026-12-04): "two buttons here, Discount and Complimentary; I'll put the amount; it goes to the Office Manager app"
-  const [adjust, setAdjust] = useState<null | 'discount' | 'complimentary'>(null)
+  // v11 (owner 2026-12-05): "complimentary for the product or consultation he selects, not just the whole order;
+  // discount also in %, but hidden; by default the price". The two are independent now.
+  const [discOn, setDiscOn] = useState(false)
+  const [freeOn, setFreeOn] = useState(false)
   const [off, setOff] = useState(0)
+  const [pct, setPct] = useState(0)
+  const [byPct, setByPct] = useState(false)
+  const [unfree, setUnfree] = useState<Set<string>>(new Set()) // lines he un-ticked; every line starts free
   const [why, setWhy] = useState('')
   const history = all.filter((x) => x.id !== a?.id && x.start < (a?.start ?? now))
   const { index: kb } = useKnowledge()
@@ -137,11 +143,23 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
   }
   const items = cartList(cart).map((x) => { const pr = SHOP_BY_KEY.get(x.key)!; return { ...x, name: pr.name, price: prices[x.key] ?? pr.price } })
   const subtotal = fee + items.reduce((t, x) => t + x.qty * x.price, 0)
-  const discount = adjust === 'discount' ? Math.min(off, subtotal) : 0
-  const comp = adjust === 'complimentary'
-  const total = comp ? 0 : subtotal - discount
-  const adj = { discount: discount || undefined, complimentary: comp || undefined, adjustNote: adjust && why.trim() ? why.trim() : undefined }
-  const pickAdjust = (k: 'discount' | 'complimentary') => setAdjust((x) => (x === k ? null : k))
+  const lines = [{ key: 'session', name: a ? typeLabel(a) : 'Remedy bottle', amount: fee }, ...items.map((x) => ({ key: x.key, name: x.name, amount: x.qty * x.price }))]
+  const freeLines = freeOn ? lines.filter((l) => !unfree.has(l.key)) : []
+  const allFree = freeOn && freeLines.length === lines.length
+  const freeValue = freeLines.reduce((t, l) => t + l.amount, 0)
+  const rest = subtotal - freeValue
+  const discount = !discOn || allFree ? 0 : byPct ? Math.round((rest * pct) / 100) : Math.min(off, rest)
+  const total = rest - discount
+  const freeWords = freeLines.map((l) => l.name).join(', ')
+  const adj = {
+    complimentary: allFree || undefined,
+    freeItems: !allFree && freeLines.length ? freeLines.map((l) => l.key) : undefined,
+    freeValue: !allFree && freeValue ? freeValue : undefined,
+    discount: discount || undefined,
+    discountPct: discount && byPct ? pct : undefined,
+    adjustNote: (discOn || freeOn) && why.trim() ? why.trim() : undefined,
+  }
+  const toggleFree = (k: string) => setUnfree((u) => { const n = new Set(u); if (n.has(k)) n.delete(k); else n.add(k); return n })
   const give = () => {
     const refs = picked.map((f) => ({ f, h: refFor(kb, f, feelWords) })).filter((x) => x.h).map(({ f, h }) => ({ flower: f, bookId: h!.book.id, passageId: h!.passage.id, cite: citeOf(h!.book, h!.passage), text: h!.passage.text }))
     const products = items.map((x) => ({ key: x.key, qty: x.qty, price: x.price }))
@@ -149,8 +167,9 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
     else {
       dispatch({ type: 'giveRemedyBetween', personId: p.id, id: `rm${Date.now()}`, flowers: picked, now: Date.now(), refs, price: fee, ...adj })
     }
-    toast(comp ? `Order sent for making. Complimentary for ${p.first}; the office prepares and packs it.`
-      : `Order sent for making. ${inr(total)} to bill ${p.first}${discount ? ` after a ${inr(discount)} discount` : ''}; the office prepares and packs it.${s.acct.autoSend ? ' Invoice sent on WhatsApp.' : ''}`)
+    const parts = [discount ? `after a ${inr(discount)}${adj.discountPct ? ` (${adj.discountPct}%)` : ''} discount` : '', !allFree && freeLines.length ? `with ${freeWords} complimentary` : ''].filter(Boolean)
+    toast(allFree ? `Order sent for making. Complimentary for ${p.first}; the office prepares and packs it.`
+      : `Order sent for making. ${inr(total)} to bill ${p.first}${parts.length ? ' ' + parts.join(', ') : ''}; the office prepares and packs it.${s.acct.autoSend && total > 0 ? ' Invoice sent on WhatsApp.' : ''}`)
     close()
   }
   const steps: { k: Step; label: string }[] = [{ k: 'blend', label: 'Remedy' }, ...(a ? [{ k: 'products' as Step, label: 'Products' }] : []), { k: 'review', label: 'Review' }]
@@ -247,28 +266,56 @@ function RemedyBody({ apptId, personId, close }: { apptId?: string; personId: st
         </ul>
         {a && !items.length && <button type="button" className="prod-open" onClick={() => goStep('products')}><ShoppingBag size={18} aria-hidden /><span><b>Add products</b><small>Oils, sprays, salts. They go with the bottle.</small></span><Plus size={18} aria-hidden /></button>}
         <div className="rv-adjust" role="group" aria-label="Discount or complimentary">
-          <button type="button" className={'rv-adj t-peach' + (adjust === 'discount' ? ' is-on' : '')} aria-pressed={adjust === 'discount'} onClick={() => pickAdjust('discount')}><BadgePercent size={18} aria-hidden /> Discount</button>
-          <button type="button" className={'rv-adj t-lilac' + (adjust === 'complimentary' ? ' is-on' : '')} aria-pressed={adjust === 'complimentary'} onClick={() => pickAdjust('complimentary')}><Gift size={18} aria-hidden /> Complimentary</button>
+          <button type="button" className={'rv-adj t-peach' + (discOn ? ' is-on' : '')} aria-pressed={discOn} onClick={() => setDiscOn((x) => !x)}><BadgePercent size={18} aria-hidden /> Discount</button>
+          <button type="button" className={'rv-adj t-lilac' + (freeOn ? ' is-on' : '')} aria-pressed={freeOn} onClick={() => { setFreeOn((x) => !x); setUnfree(new Set()) }}><Gift size={18} aria-hidden /> Complimentary</button>
         </div>
-        {adjust && (
-          <div className={'rv-adj-body ' + (comp ? 't-lilac' : 't-peach')}>
-            {comp
+        {freeOn && (
+          <div className="rv-adj-body t-lilac">
+            {lines.length === 1
               ? <p className="rv-adj-line"><Gift size={16} aria-hidden /> The whole order is free for {p.first}. The office still makes and packs it.</p>
-              : <label className="rv-adj-amt"><span>Discount amount</span>
-                  <span className="rv-price rv-off"><span aria-hidden>₹</span><input type="number" inputMode="numeric" min={0} max={subtotal} step={10} value={off || ''} placeholder="0" aria-label="Discount amount in rupees" autoFocus
-                    onChange={(e) => setOff(Math.max(0, Math.min(subtotal, Math.round(Number(e.target.value) || 0))))} /></span>
-                </label>}
-            <input className="rv-why" value={why} onChange={(e) => setWhy(e.target.value.slice(0, 120))} placeholder={comp ? 'Reason, e.g. family, seva, long-time client' : 'Reason (optional)'} aria-label={comp ? 'Reason for complimentary' : 'Reason for discount'} />
+              : <>
+                  <p className="rv-adj-line"><Gift size={16} aria-hidden /> Tick what is free for {p.first}.</p>
+                  <ul className="rv-free" aria-label="Complimentary items">
+                    {lines.map((l) => {
+                      const on = !unfree.has(l.key)
+                      return (
+                        <li key={l.key}>
+                          <label className={'rv-free-item' + (on ? ' is-on' : '')}>
+                            <input type="checkbox" checked={on} onChange={() => toggleFree(l.key)} aria-label={`${l.name} complimentary`} />
+                            <span className="rv-free-box" aria-hidden>{on && <Check size={14} strokeWidth={3.5} />}</span>
+                            <span className="rv-free-name">{l.name}</span>
+                            <span className="rv-free-amt">{inr(l.amount)}</span>
+                          </label>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  {allFree && <p className="rv-adj-hint">The whole order is free. Untick what {p.first} pays for.</p>}
+                </>}
           </div>
         )}
-        {(discount > 0 || comp) && <p className="rv-sub"><span>Subtotal</span><span>{inr(subtotal)}</span></p>}
-        {discount > 0 && <p className="rv-sub is-off"><span>Discount</span><span>−{inr(discount)}</span></p>}
-        {comp && <p className="rv-sub is-off"><span>Complimentary</span><span>−{inr(subtotal)}</span></p>}
+        {discOn && !allFree && (
+          <div className="rv-adj-body t-peach">
+            <label className="rv-adj-amt"><span>{byPct ? 'Discount' : 'Discount amount'}{byPct && discount > 0 ? <small> {inr(discount)}</small> : null}</span>
+              {byPct
+                ? <span className="rv-price rv-off"><input type="number" inputMode="numeric" min={0} max={100} step={5} value={pct || ''} placeholder="0" aria-label="Discount percent" autoFocus
+                    onChange={(e) => setPct(Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0))))} /><span aria-hidden>%</span></span>
+                : <span className="rv-price rv-off"><span aria-hidden>₹</span><input type="number" inputMode="numeric" min={0} max={rest} step={10} value={off || ''} placeholder="0" aria-label="Discount amount in rupees" autoFocus
+                    onChange={(e) => setOff(Math.max(0, Math.min(rest, Math.round(Number(e.target.value) || 0))))} /></span>}
+            </label>
+            <button type="button" className="rv-unit" onClick={() => setByPct((x) => !x)}>{byPct ? 'Give an amount in ₹ instead' : 'Give a % instead'}</button>
+          </div>
+        )}
+        {(discOn || freeOn) && <input className="rv-why" value={why} onChange={(e) => setWhy(e.target.value.slice(0, 120))} placeholder={freeOn ? 'Reason, e.g. family, seva, long-time client' : 'Reason (optional)'}
+          aria-label={freeOn && discOn ? 'Reason for discount and complimentary' : freeOn ? 'Reason for complimentary' : 'Reason for discount'} />}
+        {(discount > 0 || freeValue > 0) && <p className="rv-sub"><span>Subtotal</span><span>{inr(subtotal)}</span></p>}
+        {freeValue > 0 && <p className="rv-sub is-off is-free"><span>Complimentary{!allFree ? `: ${freeWords}` : ''}</span><span>−{inr(freeValue)}</span></p>}
+        {discount > 0 && <p className="rv-sub is-off"><span>Discount{byPct ? ` ${pct}%` : ''}</span><span>−{inr(discount)}</span></p>}
         <p className="rv-total"><span>Total for {p.first}</span><b>{inr(total)}</b></p>
         <p className="rv-note"><IndianRupee size={14} aria-hidden /> Goes to the office (Haresh bhai, Shivani di) to make, bill and pack.</p>
         <div className="sheet-fab">
           <m.button type="button" className="fab" onClick={give} whileTap={{ scale: 0.97 }}>
-            <Send size={20} aria-hidden /> Send order for making · {comp ? 'Free' : inr(total)}
+            <Send size={20} aria-hidden /> Send order for making · {total === 0 ? 'Free' : inr(total)}
           </m.button>
         </div>
       </>}
@@ -452,7 +499,7 @@ function NewApptBody({ o, close, api }: { o: Extract<Open, { k: 'new' }>; close:
   const p = pid ? person.get(pid) : undefined
   const returning = p ? (byPerson.get(p.id) ?? []).some((a) => a.status === 'completed' && a.service === (service ?? 'bach')) : false
   const kind: Kind = req?.kind ?? (returning ? 'followup' : 'first')
-  const [mode, setMode] = useState<Mode>(req?.mode ?? 'online')
+  const [mode, setMode] = useState<Mode>(req?.mode ?? 'in_person') // owner 2026-12-05: in person by default
   const [url, setUrl] = useState(DEFAULT_MEET)
   const [start, setStart] = useState<number | null>(null)
   const [confirm, setConfirm] = useState(false)
@@ -503,7 +550,7 @@ function NewApptBody({ o, close, api }: { o: Extract<Open, { k: 'new' }>; close:
       <h3 className="sheet-title">{req ? `Assign a time for ${p.first}` : `Book ${p.first}`}</h3>
       {head}
       <div className="na-type"><TypeBadge service={service} kind={kind} big /><span className="muted small">{duration} min, {inr(feeOf(service, kind))}</span></div>
-      <Segmented id="na-mode" value={mode} onChange={setMode} options={[{ value: 'online', label: 'Online' }, { value: 'in_person', label: 'In person' }]} />
+      <Segmented id="na-mode" value={mode} onChange={setMode} options={[{ value: 'in_person', label: 'In person' }, { value: 'online', label: 'Online' }]} />
       {mode === 'online' && (
         <label className="field"><span>Video link (sent to {p.first} on WhatsApp and in the app)</span>
           <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste a Google Meet or Zoom link" inputMode="url" />

@@ -12,7 +12,7 @@
  * Live: finance.getLedger {from, to} with the same row shape; invoices from finance.listInvoices.
  */
 import { DAY, startOfDay } from '../data/seed'
-import { PRODUCTS, netOf, salesLedger, type Source } from '../data/finance'
+import { PRODUCTS, netOf, salesLedger, splitNet, type Source } from '../data/finance'
 import { feeOf, typeLabel } from './labels'
 import type { Appt, Person } from '../data/types'
 
@@ -41,9 +41,13 @@ export interface Order {
   at: number
   personId: string
   title: string
-  lines: { name: string; qty: number; price: number }[]
+  lines: { name: string; qty: number; price: number; free?: boolean }[]
   subtotal: number
+  /** ₹ discount (the whole subtotal when complimentary) */
   discount: number
+  discountPct?: number
+  /** ₹ of the lines given free (some items complimentary) */
+  freeValue: number
   complimentary: boolean
   note?: string
   total: number
@@ -63,16 +67,18 @@ export function ordersOf(appts: Appt[], people: Person[]): Order[] {
   const list: Omit<Order, 'no'>[] = []
   for (const a of appts) {
     if (a.status !== 'completed') continue
-    const lines = [{ name: typeLabel(a) + (a.remedy ? ' with remedy' : ''), qty: 1, price: a.fee ?? feeOf(a.service, a.kind) }]
-    for (const pr of a.products ?? []) lines.push({ name: BY_KEY.get(pr.key)?.name ?? pr.key, qty: pr.qty, price: pr.price ?? BY_KEY.get(pr.key)?.price ?? 0 })
+    const free = new Set(a.freeItems ?? [])
+    const lines = [{ name: typeLabel(a) + (a.remedy ? ' with remedy' : ''), qty: 1, price: a.fee ?? feeOf(a.service, a.kind), free: free.has('session') || undefined }]
+    for (const pr of a.products ?? []) lines.push({ name: BY_KEY.get(pr.key)?.name ?? pr.key, qty: pr.qty, price: pr.price ?? BY_KEY.get(pr.key)?.price ?? 0, free: free.has(pr.key) || undefined })
     const subtotal = lines.reduce((t, l) => t + l.qty * l.price, 0)
     const total = netOf(subtotal, a)
-    list.push({ id: a.id, at: a.remedy?.givenAt ?? a.endedAt ?? a.start, personId: a.personId, title: typeLabel(a), lines, subtotal, discount: a.complimentary ? subtotal : subtotal - total, complimentary: !!a.complimentary, note: a.adjustNote, total })
+    const freeValue = a.complimentary ? 0 : lines.filter((l) => l.free).reduce((t, l) => t + l.qty * l.price, 0)
+    list.push({ id: a.id, at: a.remedy?.givenAt ?? a.endedAt ?? a.start, personId: a.personId, title: typeLabel(a), lines, subtotal, discount: a.complimentary ? subtotal : subtotal - freeValue - total, discountPct: a.discountPct, freeValue, complimentary: !!a.complimentary, note: a.adjustNote, total })
   }
   for (const p of people) for (const r of p.remedies ?? []) {
     const price = r.price ?? REMEDY_BETWEEN
     const total = netOf(price, r)
-    list.push({ id: r.id, at: r.givenAt, personId: p.id, title: 'Remedy between sessions', lines: [{ name: `Remedy bottle (${r.flowers.length} flowers)`, qty: 1, price }], subtotal: price, discount: price - total, complimentary: !!r.complimentary, note: r.adjustNote, total })
+    list.push({ id: r.id, at: r.givenAt, personId: p.id, title: 'Remedy between sessions', lines: [{ name: `Remedy bottle (${r.flowers.length} flowers)`, qty: 1, price }], subtotal: price, discount: price - total, discountPct: r.discountPct, freeValue: 0, complimentary: !!r.complimentary, note: r.adjustNote, total })
   }
   list.sort((x, y) => x.at - y.at)
   const seq = new Map<string, number>()
@@ -113,9 +119,8 @@ export function ledgerOf(appts: Appt[], people: Person[], now: number): Sale[] {
     if (a.status !== 'completed') continue
     const lines: Omit<Sale, 'day' | 'cost' | 'source' | 'name' | 'net'>[] = [{ id: `s-${a.id}`, at: a.start, key: sessionKey(a), personId: a.personId, orderId: a.id, units: 1, gross: a.fee ?? feeOf(a.service, a.kind) }]
     for (const [i, pr] of (a.products ?? []).entries()) lines.push({ id: `p-${a.id}-${i}`, at: pr.at, key: pr.key, personId: a.personId, orderId: a.id, units: pr.qty, gross: pr.qty * (pr.price ?? BY_KEY.get(pr.key)?.price ?? 0) })
-    const gross = lines.reduce((t, l) => t + l.gross, 0)
-    const f = gross ? netOf(gross, a) / gross : 1
-    for (const l of lines) push({ ...l, net: Math.round(l.gross * f) })
+    const nets = splitNet(lines.map((l) => ({ key: l.id.startsWith('s-') ? 'session' : l.key, gross: l.gross })), a)
+    lines.forEach((l, i) => push({ ...l, net: nets[i] }))
   }
   for (const p of people) for (const r of p.remedies ?? []) {
     const price = r.price ?? REMEDY_BETWEEN
@@ -213,7 +218,7 @@ export function summary(ledger: Sale[], appts: Appt[], invoices: Invoice[], p: {
     sales, profit: sales - cost, cost, bills, clients, consultations: done.length,
     avgBill: bills ? sales / bills : 0,
     discounts: orders.reduce((t, o) => t + (o.complimentary ? 0 : o.discount), 0),
-    complimentary: orders.filter((o) => o.complimentary).reduce((t, o) => t + o.subtotal, 0),
+    complimentary: orders.reduce((t, o) => t + (o.complimentary ? o.subtotal : o.freeValue), 0),
     due: orders.filter((o) => o.status === 'due').reduce((t, o) => t + o.total, 0),
     bySource,
   }
@@ -299,8 +304,8 @@ export function byClient(ledger: Sale[], p: { from: number; to: number }) {
 /** The WhatsApp message for an invoice (owner 2026-12-04). A UPI link is added when his UPI ID is set. */
 export function invoiceMessage(inv: Invoice, first: string, upi: string | undefined) {
   const inr = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN')
-  const lines = inv.lines.map((l) => `• ${l.name}${l.qty > 1 ? ` × ${l.qty}` : ''}: ${inr(l.qty * l.price)}`)
-  const adj = inv.complimentary ? ['Complimentary 🙏'] : inv.discount ? [`Discount: −${inr(inv.discount)}`] : []
+  const lines = inv.lines.map((l) => `• ${l.name}${l.qty > 1 ? ` × ${l.qty}` : ''}: ${l.free && !inv.complimentary ? `${inr(l.qty * l.price)} complimentary 🙏` : inr(l.qty * l.price)}`)
+  const adj = inv.complimentary ? ['Complimentary 🙏'] : inv.discount ? [`Discount${inv.discountPct ? ` (${inv.discountPct}%)` : ''}: −${inr(inv.discount)}`] : []
   const pay = inv.status === 'paid' ? 'Paid, thank you 🙏'
     : inv.status === 'free' ? ''
     : upi ? `Pay ${inr(inv.total)} by UPI: upi://pay?pa=${encodeURIComponent(upi)}&pn=BeWise&am=${inv.total}&cu=INR&tn=${inv.no}` : `Amount to pay: ${inr(inv.total)}`

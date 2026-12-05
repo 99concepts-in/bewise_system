@@ -13,7 +13,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
-import { ArrowLeft, Check, ClipboardList, Droplet, Grid3x3, History, Home, Lock, MapPin, Play, ShieldAlert, Smile, StopCircle, UserRound, Video, Star } from 'lucide-react'
+import { ArrowLeft, Check, ClipboardList, Droplet, Grid3x3, History, Home, Lock, MapPin, Pencil, Play, ShieldAlert, Smile, StopCircle, UserRound, Video, Star } from 'lucide-react'
 import { useIndex, useStore } from '../state/store'
 import { Avatar, Chip, Empty, Segmented, Sheet, go, useMedia } from '../ui/kit'
 import { FeelingChips, FlowerStack } from '../ui/art'
@@ -22,9 +22,11 @@ import { useSheets, typeLabel } from './Sheets'
 import { TypeBadge } from '../ui/bits'
 import { EmoFace } from '../ui/emoface'
 import { LoShuPanel } from '../ui/loshu'
+import { LiveRefs } from '../ui/knowledge'
+import { withFeelings } from '../lib/live'
 import { MoodsTab } from '../ui/persontabs'
 import { personView, type PersonView } from '../lib/derive'
-import { apptAmount } from '../lib/dashdata'
+import { apptAmount, freeNames } from '../lib/dashdata'
 import { fmtShort, relative } from '../lib/time'
 import { CONCERNS, MIN } from '../data/seed'
 import { pron, type Appt, type Person } from '../data/types'
@@ -42,6 +44,9 @@ const SIDE_TABS: { k: SideTab; label: string; Icon: typeof ClipboardList; tone: 
   { k: 'past', label: 'Past sessions', Icon: History, tone: 't-pink' },
   { k: 'moods', label: 'Mood board', Icon: Smile, tone: 't-mint' },
 ]
+
+/** the notes pad grows with what he writes, so the book hints stay just under the line he is typing */
+const grow = (el: HTMLTextAreaElement | null) => { if (!el) return; el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px` }
 
 export default function Live({ id }: { id: string }) {
   const { s, dispatch, now } = useStore()
@@ -66,9 +71,13 @@ export default function Live({ id }: { id: string }) {
 
   const stage: 'before' | 'during' | 'after' = during ? 'during' : a.status === 'completed' || a.status === 'no_show' ? 'after' : 'before'
   const scanning = a.service === 'scanning'
-  const { obj, poss } = pron(p)
+  const { obj } = pron(p)
   const today = a.troubling ?? []
-  const toggle = (c: string) => dispatch({ type: 'setTroubling', apptId: a.id, troubling: today.includes(c) ? today.filter((x) => x !== c) : [...today, c] })
+  const toggle = (c: string) => {
+    const next = today.includes(c) ? today.filter((x) => x !== c) : [...today, c]
+    dispatch({ type: 'setTroubling', apptId: a.id, troubling: next })
+    dispatch({ type: 'setNote', apptId: a.id, note: withFeelings(a.privateNote ?? '', next) })
+  }
   const startedAt = a.startedAt ?? tick
   const elapsed = Math.max(0, tick - startedAt)
   const mm = Math.floor(elapsed / MIN), ss = Math.floor((elapsed % MIN) / 1000)
@@ -133,14 +142,16 @@ export default function Live({ id }: { id: string }) {
                 )}
                 <section className="lv-notes-card">
                   <label className="lv-notes-head" htmlFor="lv-notes"><Lock size={15} aria-hidden /> {scanning ? 'Scanning notes' : 'Notes'} <small>Only you can see these</small></label>
-                  <textarea id="lv-notes" className="lv-notes" placeholder={scanning ? `What you noticed in ${p.first}'s scan, and what you suggested…` : `What ${p.first} shares today…`} value={a.privateNote ?? ''} onChange={(e) => dispatch({ type: 'setNote', apptId: a.id, note: e.target.value })} />
+                  <textarea id="lv-notes" className="lv-notes" ref={grow} placeholder={scanning ? `What you noticed in ${p.first}'s scan, and what you suggested…` : `What ${p.first} shares today…`} value={a.privateNote ?? ''} onChange={(e) => { dispatch({ type: 'setNote', apptId: a.id, note: e.target.value }); grow(e.target) }} />
+                  {!scanning && <LiveRefs text={a.privateNote ?? ''} />}
                   <p className="muted small saved">{a.privateNote ? 'Saved' : 'Saves as you type'}</p>
                 </section>
               </div>
               {wide && <aside className="lv-side" aria-label={`About ${p.first}`}>{panel(side, setSide)}</aside>}
             </div>
-            <div className="live-foot">
-              <m.button className="fab" whileTap={{ scale: 0.97 }} onClick={() => setEnding(true)}><StopCircle size={20} aria-hidden /> End session</m.button>
+            {/* owner 2026-12-05: "make the End session button subtle and non-intrusive" */}
+            <div className="live-foot lv-end-foot">
+              <m.button className="lv-end" whileTap={{ scale: 0.96 }} onClick={() => setEnding(true)}><StopCircle size={16} aria-hidden /> End session</m.button>
             </div>
           </m.div>
         )}
@@ -158,7 +169,7 @@ export default function Live({ id }: { id: string }) {
                 <h1>Order sent for making</h1>
                 <span className="lv-done-blend"><FlowerStack flowers={a.remedy.flowers} size={36} max={7} /></span>
                 <p>{a.remedy.flowers.join(', ')}</p>
-                <p className="lv-done-total">{a.complimentary ? <><b>Complimentary</b>, nothing to bill</> : <><b>{inr(apptAmount(a))}</b> to bill{a.discount ? ` after a ${inr(a.discount)} discount` : ''}</>}{a.products?.length ? `, with ${a.products.reduce((t, x) => t + x.qty, 0)} ${a.products.length === 1 && a.products[0].qty === 1 ? 'product' : 'products'}` : ''}. The office prepares and packs it.</p>
+                <p className="lv-done-total">{a.complimentary ? <><b>Complimentary</b>, nothing to bill</> : <><b>{inr(apptAmount(a))}</b> to bill{a.discount ? ` after a ${inr(a.discount)}${a.discountPct ? ` (${a.discountPct}%)` : ''} discount` : ''}{a.freeItems?.length ? `${a.discount ? ',' : ''} with ${freeNames(a).join(', ')} complimentary` : ''}</>}{a.products?.length && !a.freeItems?.length ? `, with ${a.products.reduce((t, x) => t + x.qty, 0)} ${a.products.length === 1 && a.products[0].qty === 1 ? 'product' : 'products'}` : ''}. The office prepares and packs it.</p>
               </section>
             ) : (
               <section className="lv-next">
@@ -195,8 +206,8 @@ export default function Live({ id }: { id: string }) {
         {sheetTab && panel(sheetTab, setSheetTab)}
       </Sheet>
       <Sheet open={ending} onClose={() => setEnding(false)} label="End session">
-        <EndBody first={p.first} poss={poss} scanning={scanning} onCancel={() => setEnding(false)} onEnd={(outcome, summary) => {
-          dispatch({ type: 'endSession', apptId: a.id, outcome, followUpWeeks: outcome === 'completed' && !scanning ? FOLLOW_UP_DAYS / 7 : undefined, shareSummary: summary, now: Date.now() })
+        <EndBody first={p.first} scanning={scanning} onCancel={() => setEnding(false)} onEnd={(outcome) => {
+          dispatch({ type: 'endSession', apptId: a.id, outcome, followUpWeeks: outcome === 'completed' && !scanning ? FOLLOW_UP_DAYS / 7 : undefined, now: Date.now() })
           setEnding(false)
         }} />
       </Sheet>
@@ -273,46 +284,86 @@ function Struggles({ a, p, history, now, step }: { a: Appt; p: Person; history: 
 }
 
 /** Every earlier visit: their emotions, the remedy, his notes and the review they gave. */
+/** Past sessions (owner 2026-12-05: "I should be able to open past sessions on click and edit notes or anything in it"). */
 function PastSessions({ history, p, now }: { history: Appt[]; p: Person; now: number }) {
+  const { s } = useStore()
+  const [openId, setOpenId] = useState<string | null>(null)
   const list = history.filter((x) => x.status === 'completed' || x.status === 'no_show').slice().reverse()
+  const open = openId ? s.appts.find((x) => x.id === openId) : undefined
   if (!list.length) return <section className="lv-card"><p className="lv-plain">This is {p.first}'s first session.</p></section>
   return (
-    <ul className="lv-past">
-      {list.map((x) => (
-        <li key={x.id} className="lv-card lv-past-item">
-          <div className="lv-past-top"><b>{fmtShort(x.start)}</b><span>{typeLabel(x)}, {relative(x.start, now)}</span></div>
-          {x.status === 'no_show' ? <p className="muted small">Didn't come.</p> : <>
-            {(x.troubling?.length || x.feelings?.length) ? <div className="lv-past-row"><small>Emotions</small><FeelingChips items={x.troubling?.length ? x.troubling : x.feelings!} max={5} size="sm" /></div> : null}
-            {x.remedy && <div className="lv-past-row"><small>Remedy</small><span className="lv-blend"><FlowerStack flowers={x.remedy.flowers} size={26} max={4} /><b>{x.remedy.flowers.join(', ')}</b></span></div>}
-            {x.privateNote && <div className="lv-past-row"><small><Lock size={11} aria-hidden /> Notes</small><p>{x.privateNote}</p></div>}
-            <div className="lv-past-row"><small>Their review</small>
-              {(x.rating || x.feedback || x.benefits?.length) ? <>
-                <p className="lv-review">{x.rating ? <span className="lv-stars" role="img" aria-label={`${x.rating} of 5 stars`}>{Array.from({ length: 5 }, (_, i) => <Star key={i} size={14} className={i < x.rating! ? 'on' : ''} aria-hidden />)}</span> : null}{x.feedback ? <span>“{x.feedback}”</span> : null}</p>
-                {x.benefits?.length ? <span className="lv-benefits">{x.benefits.map((b) => <span key={b} className="tag tag-sage">{b}</span>)}</span> : null}
-              </> : <p className="muted small">No review yet.</p>}
-            </div>
-          </>}
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="lv-past">
+        {list.map((x) => (
+          <li key={x.id} className="lv-card lv-past-item">
+            <button type="button" className="lv-past-hit" onClick={() => setOpenId(x.id)} aria-label={`Open the session of ${fmtShort(x.start)} to read or edit`}>
+              <div className="lv-past-top"><b>{fmtShort(x.start)}</b><span>{typeLabel(x)}, {relative(x.start, now)}</span><span className="lv-past-edit" aria-hidden><Pencil size={14} /> Edit</span></div>
+              {x.status === 'no_show' ? <p className="muted small">Didn't come.</p> : <>
+                {(x.troubling?.length || x.feelings?.length) ? <div className="lv-past-row"><small>Emotions</small><FeelingChips items={x.troubling?.length ? x.troubling : x.feelings!} max={5} size="sm" /></div> : null}
+                {x.remedy && <div className="lv-past-row"><small>Remedy</small><span className="lv-blend"><FlowerStack flowers={x.remedy.flowers} size={26} max={4} /><b>{x.remedy.flowers.join(', ')}</b></span></div>}
+                {x.privateNote && <div className="lv-past-row"><small><Lock size={11} aria-hidden /> Notes</small><p>{x.privateNote}</p></div>}
+                <div className="lv-past-row"><small>Their review</small>
+                  {(x.rating || x.feedback || x.benefits?.length) ? <>
+                    <p className="lv-review">{x.rating ? <span className="lv-stars" role="img" aria-label={`${x.rating} of 5 stars`}>{Array.from({ length: 5 }, (_, i) => <Star key={i} size={14} className={i < x.rating! ? 'on' : ''} aria-hidden />)}</span> : null}{x.feedback ? <span>“{x.feedback}”</span> : null}</p>
+                    {x.benefits?.length ? <span className="lv-benefits">{x.benefits.map((b) => <span key={b} className="tag tag-sage">{b}</span>)}</span> : null}
+                  </> : <p className="muted small">No review yet.</p>}
+                </div>
+              </>}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Sheet open={!!open} onClose={() => setOpenId(null)} label="Past session">
+        {open && <PastSessionEdit x={open} p={p} now={now} done={() => setOpenId(null)} />}
+      </Sheet>
+    </>
   )
 }
 
-function EndBody({ first, poss, scanning, onEnd, onCancel }: { first: string; poss: string; scanning: boolean; onEnd: (o: 'completed' | 'no_show', summary?: string) => void; onCancel: () => void }) {
+/** One past session, editable: emotions and private notes. Saves as he types.
+ *  Owner 2026-12-06: "We will never share notes with the client", so there is no shared summary. */
+export function PastSessionEdit({ x, p, now, done }: { x: Appt; p: Person; now: number; done: () => void }) {
+  const { dispatch } = useStore()
+  const scanning = x.service === 'scanning'
+  const troubling = x.troubling?.length ? x.troubling : x.feelings ?? []
+  const toggle = (c: string) => {
+    const next = troubling.includes(c) ? troubling.filter((t) => t !== c) : [...troubling, c]
+    dispatch({ type: 'setTroubling', apptId: x.id, troubling: next })
+    dispatch({ type: 'setNote', apptId: x.id, note: withFeelings(x.privateNote ?? '', next) })
+  }
+  return (
+    <div className="lv-pedit">
+      <h3 className="sheet-title">{fmtShort(x.start)} {new Date(x.start).getFullYear()}</h3>
+      <p className="muted small lv-pedit-sub">{typeLabel(x)} with {p.first}, {relative(x.start, now)}{x.status === 'no_show' ? `. ${p.first} didn't come.` : ''}</p>
+      {!scanning && x.status !== 'no_show' && (
+        <section aria-labelledby="pe-feel"><h4 id="pe-feel" className="lv-pedit-h">Emotions</h4>
+          <div className="chips-wrap lv-feel-chips">
+            {CONCERNS.map((c) => <Chip key={c} tone={feelingTone(c)} active={troubling.includes(c)} onClick={() => toggle(c)}><span className="chip-face" aria-hidden><EmoFace word={c} size={22} /></span>{c}</Chip>)}
+          </div>
+        </section>
+      )}
+      <section className="lv-notes-card lv-pedit-notes">
+        <label className="lv-notes-head" htmlFor="pe-notes"><Lock size={15} aria-hidden /> {scanning ? 'Scanning notes' : 'Notes'} <small>Only you can see these</small></label>
+        <textarea id="pe-notes" className="lv-notes" ref={grow} value={x.privateNote ?? ''} placeholder="Add your notes from this session…" onChange={(e) => { dispatch({ type: 'setNote', apptId: x.id, note: e.target.value }); grow(e.target) }} />
+        {!scanning && <LiveRefs text={x.privateNote ?? ''} />}
+      </section>
+      {x.remedy && <div className="lv-pedit-rem"><small>Remedy</small><span className="lv-blend"><FlowerStack flowers={x.remedy.flowers} size={26} max={5} /><b>{x.remedy.flowers.join(', ')}</b></span><small className="muted">Already sent for making. Change it with a new remedy from {p.first}'s profile.</small></div>}
+      <p className="muted small">Changes save as you type.</p>
+      <button type="button" className="btn btn-primary btn-block" onClick={done}><Check size={18} aria-hidden /> Done</button>
+    </div>
+  )
+}
+
+// owner 2026-12-06: "We will never share notes with the client": no summary to share when the session ends
+function EndBody({ first, scanning, onEnd, onCancel }: { first: string; scanning: boolean; onEnd: (o: 'completed' | 'no_show') => void; onCancel: () => void }) {
   const [outcome, setOutcome] = useState<'completed' | 'no_show'>('completed')
-  const [share, setShare] = useState(false)
-  const [summary, setSummary] = useState('')
   return (
     <div className="end">
       <h3 className="sheet-title">End session with {first}</h3>
       <Segmented id="outcome" value={outcome} onChange={setOutcome} options={[{ value: 'completed', label: 'Completed' }, { value: 'no_show', label: `${first} didn't come` }]} />
-      {outcome === 'completed' && <>
-        <label className="toggle-row"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /><span>Share a short summary with {first} <small>Optional. Kind and simple, never your private notes.</small></span></label>
-        {share && <textarea className="notes" rows={3} placeholder={`For ${first}: what we talked about and ${poss} next small step…`} value={summary} onChange={(e) => setSummary(e.target.value)} />}
-      </>}
       <div className="form-actions">
         <button className="btn btn-quiet" onClick={onCancel}>Keep going</button>
-        <button className="btn btn-primary" onClick={() => onEnd(outcome, share && summary.trim() ? summary.trim() : undefined)}>
+        <button className="btn btn-primary" onClick={() => onEnd(outcome)}>
           {outcome === 'completed' ? (scanning ? 'End and save notes' : 'End session') : 'Mark as not attended'}
         </button>
       </div>

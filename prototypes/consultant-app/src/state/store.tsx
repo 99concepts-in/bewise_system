@@ -10,9 +10,21 @@ import type { InvState, PayMethod } from '../lib/accounts'
 /** With automatic invoices on, sending the order for making also sends its invoice on WhatsApp (owner 2026-12-04). */
 const autoSent = (s: State, id: string, now: number) => (s.acct?.autoSend ? { ...s.invoices, [id]: { ...s.invoices?.[id], sentAt: now } } : s.invoices)
 
-/** Discount or complimentary as stored (complimentary wins; a zero discount is not stored). */
-const adj = (a: Adjust): Adjust => a.complimentary ? { complimentary: true, discount: undefined, adjustNote: a.adjustNote || undefined }
-  : a.discount && a.discount > 0 ? { discount: Math.round(a.discount), complimentary: undefined, adjustNote: a.adjustNote || undefined } : {}
+/** Discount or complimentary as stored (a whole-order complimentary wins; zero values are not stored).
+ *  Every field is written, so an earlier adjustment is cleared. */
+const adj = (a: Adjust): Adjust => {
+  const note = a.adjustNote?.trim() || undefined
+  if (a.complimentary) return { complimentary: true, discount: undefined, discountPct: undefined, freeItems: undefined, freeValue: undefined, adjustNote: note }
+  const free = a.freeItems?.length && a.freeValue && a.freeValue > 0
+  const off = a.discount && a.discount > 0 ? Math.round(a.discount) : undefined
+  const any = free || off
+  return {
+    complimentary: undefined,
+    freeItems: free ? [...a.freeItems!] : undefined, freeValue: free ? Math.round(a.freeValue!) : undefined,
+    discount: off, discountPct: off && a.discountPct && a.discountPct > 0 ? a.discountPct : undefined,
+    adjustNote: any ? note : undefined,
+  }
+}
 import { notePeople } from '../ui/portrait'
 import type { Appt, ApptRequest, CalEvent, Kind, Mode, Notice, Person, Service, Staff, Thread } from '../data/types'
 
@@ -68,7 +80,7 @@ export type Action =
   | { type: 'addPerson'; person: Person }
   | { type: 'setTroubling'; apptId: string; troubling: string[] }
   | { type: 'setNote'; apptId: string; note: string }
-  | { type: 'endSession'; apptId: string; outcome: 'completed' | 'no_show'; followUpWeeks?: number; shareSummary?: string; now?: number }
+  | { type: 'endSession'; apptId: string; outcome: 'completed' | 'no_show'; followUpWeeks?: number; now?: number }
   | { type: 'reset'; now: number }
   | ({ type: 'giveRemedyBetween'; personId: string; id: string; flowers: string[]; now: number; refs?: RemedyRef[]; price?: number } & Adjust)
   | { type: 'nudge'; personIds: string[]; kind: NudgeKind; now: number }
@@ -192,7 +204,7 @@ export function reducer(s: State, a: Action): State {
     case 'setNote':
       return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, privateNote: a.note } : x) }
     case 'endSession':
-      return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, status: a.outcome, followUpWeeks: a.followUpWeeks, sharedSummary: a.shareSummary, endedAt: a.now } : x) }
+      return { ...s, appts: s.appts.map((x) => x.id === a.apptId ? { ...x, status: a.outcome, followUpWeeks: a.followUpWeeks, endedAt: a.now } : x) }
     case 'addPerson':
       return { ...s, people: [a.person, ...s.people], notices: [{ id: `n${a.person.id}`, at: a.person.joinedAt, kind: 'booked', text: `You added ${a.person.first}`, personId: a.person.id, seen: true }, ...s.notices] }
     case 'reset':

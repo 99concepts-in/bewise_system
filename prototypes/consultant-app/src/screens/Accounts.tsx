@@ -405,9 +405,10 @@ function InvoiceBody({ inv, c }: { inv: Invoice; c: Ctx }) {
       <div className="inv-paper">
         <div className="inv-from"><b>BeWise</b><small>Jitendra Khimlani, Vadodara</small></div>
         <div className="inv-to"><small>Billed to</small><b>{p?.name ?? 'Client'}</b><small>{p?.phone}</small></div>
-        <ul className="inv-lines">{inv.lines.map((l, i) => <li key={i}><span>{l.name}{l.qty > 1 ? ` × ${l.qty}` : ''}</span><b>{money(l.qty * l.price)}</b></li>)}</ul>
-        {inv.discount > 0 && <p className="inv-sub"><span>Subtotal</span><span>{money(inv.subtotal)}</span></p>}
-        {inv.discount > 0 && <p className="inv-sub is-off"><span>{inv.complimentary ? 'Complimentary' : 'Discount'}{inv.note ? ` (${inv.note})` : ''}</span><span>−{money(inv.discount)}</span></p>}
+        <ul className="inv-lines">{inv.lines.map((l, i) => <li key={i}><span>{l.name}{l.qty > 1 ? ` × ${l.qty}` : ''}{l.free && !inv.complimentary && <em className="inv-free">Complimentary</em>}</span><b>{money(l.qty * l.price)}</b></li>)}</ul>
+        {(inv.discount > 0 || inv.freeValue > 0) && <p className="inv-sub"><span>Subtotal</span><span>{money(inv.subtotal)}</span></p>}
+        {inv.freeValue > 0 && <p className="inv-sub is-off"><span>Complimentary{inv.note && !inv.discount ? ` (${inv.note})` : ''}</span><span>−{money(inv.freeValue)}</span></p>}
+        {inv.discount > 0 && <p className="inv-sub is-off"><span>{inv.complimentary ? 'Complimentary' : `Discount${inv.discountPct ? ` ${inv.discountPct}%` : ''}`}{inv.note ? ` (${inv.note})` : ''}</span><span>−{money(inv.discount)}</span></p>}
         <p className="inv-total"><span>Total</span><b>{money(inv.total)}</b></p>
         {inv.status === 'paid' && <p className="inv-paid"><Check size={15} aria-hidden /> Paid {inv.method ? `by ${METHOD[inv.method]}` : ''}{inv.paidAt ? `, ${fmtShort(inv.paidAt)}` : ''}</p>}
         {inv.sentAt && <p className="muted small">Sent on WhatsApp {fmtShort(inv.sentAt)}, {fmtTime(inv.sentAt)}</p>}
@@ -446,7 +447,7 @@ function Discounts({ c }: { c: Ctx }) {
           <li key={r.id}>
             <span className={'fin-adj-ic ' + (r.kind === 'complimentary' ? 'tile-lilac' : 'tile-peach')}>{r.kind === 'complimentary' ? <Gift size={16} aria-hidden /> : <BadgePercent size={16} aria-hidden />}</span>
             <span className="fin-adj-main"><b>{c.name(r.personId)}</b><small>{fmtShort(r.at)}, {r.what}{r.note ? `. ${r.note}` : ''}</small></span>
-            <span className="fin-adj-v"><b>−{money(r.off)}</b><small>{r.kind === 'complimentary' ? 'Complimentary' : `of ${money(r.gross)}`}</small></span>
+            <span className="fin-adj-v"><b>−{money(r.off)}</b><small>{r.kind === 'complimentary' ? 'Complimentary' : `${r.pct ? `${r.pct}% ` : ''}of ${money(r.gross)}`}</small></span>
           </li>
         ))}</ul>
       )}

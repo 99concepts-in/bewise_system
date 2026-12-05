@@ -107,3 +107,12 @@ export function toMoods(rows: { emotion: string; at: string }[]): Person['moods'
   for (const r of [...rows].sort((a, b) => ts(a.at) - ts(b.at))) { const m = toMood(r.emotion); if (m) byDay.set(startOfDay(ts(r.at)), m) }
   return [...byDay.entries()].sort((a, b) => a[0] - b[0]).map(([day, mood]) => ({ day, mood }))
 }
+
+/** owner 2026-12-05: "as I tap chips it should be added in notes automatically". The chips keep one line at the top of
+ *  the notes up to date ("Troubling today: Grief, Indecision."); everything he writes stays as it is. */
+const FEEL_LINE = /^Troubling today:[^\n]*\n?/
+export function withFeelings(note: string, feelings: string[]): string {
+  const rest = note.replace(FEEL_LINE, '')
+  if (!feelings.length) return rest.replace(/^\n/, '')
+  return `Troubling today: ${feelings.join(', ')}.\n${rest.startsWith('\n') || !rest ? rest : '\n' + rest}`
+}

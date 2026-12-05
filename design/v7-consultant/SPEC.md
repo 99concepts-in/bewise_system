@@ -108,9 +108,39 @@ week, what people bring, your impact and feelings.
   like to know?" and starter chips. The composer stays above the tab bar.
 - **Books** is an icon in the header (library icon with the count badge). It opens a sheet to read or delete books
   and bring back the starter books. **Add a book** is the "+" icon next to it.
+- **Adding** has three kinds: **Book file** (PDF, TXT, Markdown), **Photos** and **Text**.
+  - Photos (owner 2026-12-05) can be book pages, charts or handwritten notes, up to 20 at a time.
+  - Each photo is shrunk to a light JPEG.
+  - With "Read the text in the photos" on, the words are read in the browser. The reader downloads once, so this
+    needs the internet.
+  - An optional "What's in them" caption makes photos findable even with no readable text.
+  - Every passage keeps a link to its photo, so references, the book view and the live hints show the picture.
+- **Hints as he types** (owner 2026-12-05) are a soft lilac card under the typing pad.
+  - **Remedy ideas** are flower chips with photos. **References** are one or two passages, each with its book and
+    page.
+  - It waits for a half-second pause, reads the last sentence or two, and stays hidden when nothing in the books fits.
+  - It shows in the knowledge chat (under the composer) and in Bach flower session notes, live or past. Scanning
+    notes have no hints, because scanning has no remedy.
+  - "×" tucks it away; a small "Book hints" chip brings it back.
 
 ### Sample data
 The sample-data warning banners are off for now (owner 2026-12-03). The "See sample data" button on sign-in stays.
+
+### Clients (owner 2026-12-06: "cards … photo, name … very simple, clean and beautiful")
+- Under the search box is one row of chips: **A to Z** (the default), **Recent**, **Most visits**, **Top clients** and
+  **Upcoming** (with a count). The chosen chip is remembered while the app is open.
+- The clients are white cards: 2 across on phones, 3 on tablets, 4 from 1100 px. Each card has:
+  - a 76 px round photo with a white ring;
+  - the name;
+  - the city and the service badge;
+  - one line that matches the chip:
+    - A to Z: the next visit, or the last one;
+    - Recent: "Last visit 3 days ago";
+    - Most visits: "12 sessions";
+    - Top clients: "₹14,500 in all" (billed, after discounts);
+    - Upcoming: "Mon, 7 Dec, 10:00 AM" in blue, soonest first, and only people with a booking.
+- There is no reference chip on the card; it is on the client page. Signed in, live members come first, then the
+  sample clients.
 
 ### Client
 The client page used to have 7 tabs, each opening with a summary. It now has 4 tabs plus Lo Shu:
@@ -146,12 +176,24 @@ The client page used to have 7 tabs, each opening with a summary. It now has 4 t
    One button: **Start today's session**. The clock starts here (`startedAt`). A session that is already running
    without a stamp gets one when it opens, so the timer never counts from the booked time.
 2. **During**: the timer. For Bach flower sessions, "What's troubling them today?" chips sit on the page (they shape
-   the remedy suggestions); scanning has none. A big lined notes page sits below the chips.
+   the remedy suggestions); scanning has none. A lined notes page sits below the chips and grows as he writes. For
+   Bach flower sessions, book hints appear just under it.
+   Tapping a feeling chip keeps one line at the top of the notes up to date: "Troubling today: Grief, Indecision."
+   Everything he writes below that line stays as it is. **End session** is a small white pill in the bottom-right
+   corner, not a full-width button (owner 2026-12-05: "subtle and non-intrusive").
    - **The side panel**, with four tabs: **Form**, **Lo Shu**, **Past sessions** and **Mood board**.
      - Past sessions shows each visit's emotions, remedy, private notes and the review they gave (stars, words, tags).
+       Tapping a visit (owner 2026-12-05) opens it to edit, and changes save as he types. He can change:
+       - the emotions
+       - the private notes, with book hints
+
+       Nothing there is shared with the client (owner 2026-12-06: "We will never share notes with the client").
+
+       The remedy is shown but not changed there, because its order has already been sent.
      - From 1100 px wide it is a sticky right column. On phones and tablets the tabs are colour pills that open it in
        a sheet.
-   - **End session** asks only Completed or "didn't come", plus an optional shared summary. The follow-up is not
+   - **End session** asks only Completed or "didn't come". There is no summary to share (owner 2026-12-06: notes are
+     never shared with the client). The follow-up is not
      asked: Bach flower sessions get 25 days on their own, and scanning gets none (there is no fixed next visit, so
      no "due" date either).
 3. **After**: "Create remedy for {name}?" for every completed Bach flower session. Scanning has no remedy: it ends on
@@ -172,13 +214,27 @@ and later steps are grey.
 
    A changed price turns butter yellow.
 
-   **Discount** and **Complimentary** (owner 2026-12-04) are two buttons under the rows, and he picks one of them.
-   - Discount: a peach panel asks for the ₹ amount off the whole order, with an optional reason.
-   - Complimentary: a lilac panel says the whole order is free, with an optional reason.
+   **Discount** and **Complimentary** (owner 2026-12-04, per line and % on 2026-12-05) are two buttons under the rows.
+   Each turns on its own, and he can use both on one order.
+   - Complimentary: a lilac panel lists every line (the session or remedy bottle, then each product) with its amount,
+     all ticked. He unticks what the client pays for, and ticked amounts are struck through. When every line is
+     ticked, the whole order is free. A remedy between sessions has one line, so the panel just says it is free.
+   - Discount: a peach panel asks for the ₹ amount off what is left after the free lines. A quiet underlined link,
+     "Give a % instead", switches it to a percent box and shows the ₹ it works out to. "Give an amount in ₹ instead"
+     switches back. ₹ is the default.
+   - One optional reason box sits under both panels.
 
-   When one is on, Subtotal and "−₹" lines appear above the total. The total is shown in display type. The button
-   reads **"Send order for making · ₹2,150"**, or "· Free" for a complimentary order. The toast reads "Order sent for
-   making". Stored as `discount`, `complimentary` and `adjustNote`.
+   Subtotal, "Complimentary: Sleep Oil −₹650" and "Discount 10% −₹100" lines appear above the total. The total is
+   shown in display type. The button reads **"Send order for making · ₹2,150"**, or "· Free" when the total is ₹0.
+   The toast reads "Order sent for making. ₹900 to bill Arjun after a ₹100 (10%) discount, with Sleep Oil
+   complimentary". Stored as:
+   - `complimentary` (the whole order);
+   - `freeItems` (`'session'` or product keys) and `freeValue`;
+   - `discount` (₹) and `discountPct`;
+   - `adjustNote`.
+
+   Invoices tag free lines "Complimentary". The Discounts report lists free lines as a complimentary row and the
+   discount as its own row, with the %.
 
 ### Accounts (owner 2026-12-04: "all the reports … month wise, year wise, everyday sales, product wise … and send the invoices on WhatsApp")
 Replaces Finance in the menu (`/accounts`; old `/finance` links land here). One sales ledger feeds every report, so
@@ -210,6 +266,14 @@ account are connected (see `docs/coordination/requests/20261204-consultant-to-hu
 Send on WhatsApp opens WhatsApp with the invoice and a UPI pay link already typed.
 
 Stored on the appointment: `fee`, and `products[].price` (per unit). A remedy between sessions stores `remedy.price`.
+
+### Sheets (owner 2026-12-05: "it goes down accidentally while scrolling")
+Every bottom sheet closes only with its **X** button (top right, labelled "Close {sheet}"), or Escape on a keyboard.
+Dragging down and tapping the dimmed page do nothing, so scrolling a long list never closes it.
+
+### Booking
+A new appointment starts on **In person** (listed first). Online is one tap away, and only then does the video link
+field appear.
 
 ## 6. Photos and credits
 

@@ -7,8 +7,11 @@
  *           he grouped them (The Twelve Healers and Other Remedies, 1936: seven groups). They are not quotations. Jitendra
  *           Khimlani can delete these and upload his own books (PDF or text); uploaded books are cut into passages the same way.
  */
-export interface Passage { id: string; section: string; page?: number; text: string; flowers: string[] }
-export interface Book { id: string; title: string; author: string; year?: number; kind: 'starter' | 'notes' | 'upload'; note?: string; addedAt: number; passages: Passage[]; file?: string }
+/** `image`: the photo this passage was read from (owner 2026-12-05: "add images in the knowledge base"). */
+export interface Passage { id: string; section: string; page?: number; text: string; flowers: string[]; image?: string }
+/** A photo in the knowledge base: a page of a book, a chart, a handwritten note. `src` is a compressed JPEG data URL. */
+export interface KbImage { id: string; src: string; caption?: string; w: number; h: number }
+export interface Book { id: string; title: string; author: string; year?: number; kind: 'starter' | 'notes' | 'upload' | 'photos'; note?: string; addedAt: number; passages: Passage[]; file?: string; images?: KbImage[] }
 
 const P = (id: string, section: string, flowers: string[], text: string): Passage => ({ id, section, flowers, text })
 

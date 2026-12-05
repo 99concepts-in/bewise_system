@@ -35,8 +35,12 @@ export interface Person {
   archived?: boolean // hidden from the mood board and remedy lists; restorable
 }
 
-/** Discount or complimentary on an order (owner 2026-12-04: "many times I give discounts; sometimes the whole amount is complimentary"). */
-export interface Adjust { discount?: number; complimentary?: boolean; adjustNote?: string }
+/** Price changes on an order (owner 2026-12-04; 2026-12-05: "complimentary for the product or consultation he selects,
+ *  and discount also in %, hidden, ₹ by default").
+ *  - complimentary: the whole order is free.
+ *  - freeItems: only these lines are free ('session' = the session or remedy fee, or a product key); freeValue is their ₹.
+ *  - discount: ₹ off what is left after the free lines; discountPct is set when he gave it as a percentage. */
+export interface Adjust { discount?: number; discountPct?: number; complimentary?: boolean; freeItems?: string[]; freeValue?: number; adjustNote?: string }
 
 /** Object / possessive forms — "they" is the default when a person is added without a pronoun. */
 export function pron(p: Pick<Person, 'pronoun'>) {
@@ -64,7 +68,7 @@ export interface Appt {
   privateNote?: string // 🔒 only him
   startedAt?: number // when he tapped Start session (the clock counts from here)
   endedAt?: number
-  sharedSummary?: string // optional summary shared with the client (D-26)
+  sharedSummary?: string // D-26, retired 2026-12-06 (owner: "we will never share notes with the client"); no longer written
   greeting?: string // the WhatsApp greeting he sent when booking
   remedyOnly?: boolean // synthetic: a remedy given between sessions (never stored in appts)
   /** owner 2026-12-01: products added with the remedy after the session (shop items, billed with it) */
@@ -76,6 +80,10 @@ export interface Appt {
   discount?: number
   complimentary?: boolean
   adjustNote?: string
+  /** v11 (owner 2026-12-05): see Adjust — only some lines free, and a discount given as a % */
+  discountPct?: number
+  freeItems?: string[]
+  freeValue?: number
   // v5 (HUB 2026-11-20): from the client's intake quiz (client app "Book" flow, API shape unchanged)
   feelings?: string[] // feelings the client chose when booking, up to 3 (shown as coloured chips on Today)
   safety?: boolean // the intake safety question needs his attention before the session (shown as a small dot)
