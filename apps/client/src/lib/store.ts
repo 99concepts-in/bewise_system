@@ -79,6 +79,8 @@ export type Order = { id: string; code: string; lines: OrderLine[]; totalPaise: 
  * Server (requested from FOUNDATION + CONSULTANT, 20261124-member-notes): messages.send / messages.list, consultant inbox, readAt when he opens it.
  */
 /** owner 2026-12-01: 'ai' = the AI listener that replies until Jitendra Khimlani does (always labelled as AI; never suggests remedies) */
+/** owner 2026-12-05: gratitude journal (optionally sent to Jitendra Khimlani) */
+export type GratitudeEntry = { id: string; text: string; at: string; sent?: boolean }
 export type NoteMsg = { id: string; from: 'me' | 'jitendra' | 'ai'; text: string; at: string; topic?: 'feeling' | 'gratitude' | 'other'; mood?: Emotion; valence?: number; deliveredAt?: string; readAt?: string; safety?: boolean; quick?: string[] }
 export type ChatMsg = { id: string; role: 'user' | 'bot'; text: string; products?: string[]; actions?: { id: string; label: string }[]; safety?: boolean; at: string }
 export type Notice = { id: string; title: string; body: string; at: string; read: boolean; href?: string }
@@ -112,6 +114,13 @@ type State = {
   /** owner 2026-11-24: the 'send a note' popup after a mood log shows at most once a day (day key it last showed) */
   noteAskedOn?: string
   remedyAskOn?: string
+  /** owner 2026-12-05: gratitude journal and the evening sleep ritual */
+  gratitude: GratitudeEntry[]
+  gratitudeAskOn?: string
+  sleepAskOn?: string
+  sleepRitualOn?: string
+  /** morning rating of last night's sleep, 1..5, keyed by the morning's day */
+  sleepRatings: Record<string, number>
   /** owner 2026-11-25: the day the note popup last came after the final dose */
   noteAskedLastDoseOn?: string
   /** owner 2026-11-27: the one-time 'why we ask how you feel' screen before the first feeling was shown */
@@ -134,6 +143,9 @@ type State = {
   addReply: (m: Pick<NoteMsg, 'from' | 'text' | 'safety' | 'quick'>) => void   // preview: the AI listener's reply; the server will post Jitendra Khimlani's
   /** owner 2026-12-01: the day the 'Did you take your remedy?' check last showed */
   setRemedyAskOn: (day: string) => void
+  addGratitude: (text: string, send: boolean) => GratitudeEntry
+  setEvening: (p: Partial<Pick<State, 'gratitudeAskOn' | 'sleepAskOn' | 'sleepRitualOn'>>) => void
+  rateSleep: (day: string, rating: number) => void
   setNoteAskedLastDoseOn: (day: string) => void
   setMoodWhySeen: () => void
   updateMood: (id: string, patch: Partial<Pick<JournalEntry, 'emotion' | 'note'>>) => void
@@ -175,7 +187,7 @@ type State = {
 
 const initial = {
   profile: null, journal: [], goals: [], appointments: [], intake: null, blend: null, drops: {}, doses: {}, checkins: {}, cart: [], wishlist: [],
-  addresses: [], orders: [], chat: [], notes: [], notices: [], plan: null, coupon: null, offer: {}, reminders: {}, seq: 41,
+  addresses: [], orders: [], chat: [], notes: [], gratitude: [], sleepRatings: {}, notices: [], plan: null, coupon: null, offer: {}, reminders: {}, seq: 41,
 }
 
 /** a valid, unused coupon (owner 2026-11-18: 15% off every product on the first shop order, 7 days) */
@@ -321,6 +333,14 @@ export const useApp = create<State>()(
       },
       setNoteAskedOn: (day) => set({ noteAskedOn: day }),
       setRemedyAskOn: (day) => set({ remedyAskOn: day }),
+      addGratitude: (text, send) => {
+        const g: GratitudeEntry = { id: uid(), text: text.trim().slice(0, 600), at: new Date().toISOString(), ...(send ? { sent: true } : {}) }
+        set((s) => ({ gratitude: [g, ...(s.gratitude ?? [])].slice(0, 400) }))
+        if (send) get().sendNote({ text: g.text, topic: 'gratitude' })
+        return g
+      },
+      setEvening: (p) => set(p),
+      rateSleep: (day, rating) => set((s) => ({ sleepRatings: { ...(s.sleepRatings ?? {}), [day]: Math.max(1, Math.min(5, rating)) } })),
       addReply: (m) => set((s) => ({ notes: [...(s.notes ?? []), { id: uid(), at: new Date().toISOString(), ...m }].slice(-200) })),
       setMoodWhySeen: () => set({ moodWhySeen: true }),
       setNoteAskedLastDoseOn: (day) => set({ noteAskedLastDoseOn: day }),

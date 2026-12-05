@@ -125,6 +125,21 @@ class Player {
     try { await a.play() } catch { /* blocked until the next tap */ }
   }
   pause() { this.el?.pause() }
+  /** owner 2026-12-05 (sleep ritual): fade out then stop. Timer-based so it keeps going with the screen off where the
+   *  phone allows; iPhone ignores volume changes, so there it simply stops at the end. */
+  fadeOut(ms = 6000) {
+    const a = this.el; if (!a) return Promise.resolve()
+    return new Promise<void>((res) => {
+      const v0 = a.volume || 1, t0 = Date.now()
+      const i = setInterval(() => {
+        const k = Math.min(1, (Date.now() - t0) / ms)
+        try { a.volume = Math.max(0, v0 * (1 - k)) } catch { /* read-only on iPhone */ }
+        if (k >= 1 || a.paused) { clearInterval(i); a.pause(); try { a.volume = v0 } catch { /* */ } res() }
+      }, 150)
+    })
+  }
+  /** runs while the sound plays (media events keep firing with the screen off on most phones) */
+  onTime(cb: () => void) { const a = this.audio(); a.addEventListener('timeupdate', cb); return () => a.removeEventListener('timeupdate', cb) }
   stop() { if (this.el) { this.el.pause(); this.el.currentTime = 0 } this.kind = null }
   get playing() { return !!this.el && !this.el.paused }
 }

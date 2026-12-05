@@ -2,6 +2,8 @@
 import { expect, test } from '@playwright/test'
 import { seed } from './seed'
 
+/** a time today in the browser's timezone (Asia/Kolkata, see playwright.config) */
+const atIndia = (h: number, m: number) => { const ymd = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10); return new Date(`${ymd}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00+05:30`) }
 const state = (page: import('@playwright/test').Page) => page.evaluate(() => JSON.parse(localStorage.getItem('bewise-client-v1') || '{}').state)
 
 test('dose check-ins: each dose asks how you feel, then View my progress shows the 25 days', async ({ page }) => {
@@ -226,6 +228,7 @@ test('pay after session: due shown on the session, paying keeps it booked', asyn
 })
 
 test('launch offer: yearly reveal → are you sure → 6-month offer → pay → congrats + 15% coupon at checkout', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-28T11:00:00+05:30') }) // launch offer runs till 1 December
   await seed(page)
   await page.goto('/app'); await page.getByRole('button', { name: 'Reveal your wellness journey plan' }).click()
   await expect(page.getByRole('heading', { name: 'Yearly plan' })).toBeVisible()
@@ -246,6 +249,7 @@ test('launch offer: yearly reveal → are you sure → 6-month offer → pay →
 })
 
 test('appointment with a plan: request only (optional preferences, typed date), the team sets the time', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-28T11:00:00+05:30') }) // launch offer runs till 1 December
   await seed(page)
   await page.goto('/app/book')
   // owner 2026-11-25: no payment choice up front; it comes after the check-in
@@ -385,6 +389,7 @@ test('shop shows a checkout bar once the cart has items', async ({ page }) => {
 })
 
 test('launch offer: yearly screen links straight to the 6-month option', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-28T11:00:00+05:30') }) // launch offer runs till 1 December
   await seed(page)
   await page.goto('/app'); await page.getByRole('button', { name: 'Reveal your wellness journey plan' }).click()
   await page.getByRole('button', { name: /Try 6 months/ }).click()
@@ -590,6 +595,7 @@ test('blend being prepared: after a session, before the blend is ready', async (
 })
 
 test('dose reminders: app follows up 45 min after the first (WhatsApp) one, then 4 h after each dose, repeating every 45 min', async ({ page }) => {
+  await page.clock.install({ time: atIndia(14, 0) }) // reminders stay quiet late at night
   await seed(page)
   const set = (fn: string) => page.evaluate((f) => { const k = 'bewise-client-v1'; const r = JSON.parse(localStorage.getItem(k)!); new Function('s', f)(r.state); localStorage.setItem(k, JSON.stringify(r)) }, fn)
   const today = await page.evaluate(() => { const x = new Date(); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}` })
@@ -624,6 +630,7 @@ test('last dose of the day opens the mood slider straight away (no breathe scree
 })
 
 test('gift (wellness journey plan) only after at least one session', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-28T11:00:00+05:30') }) // launch offer runs till 1 December
   await seed(page)
   await page.evaluate(() => { const k = 'bewise-client-v1'; const s = JSON.parse(localStorage.getItem(k)!); s.state.appointments = s.state.appointments.filter((a: { status: string }) => a.status !== 'completed'); localStorage.setItem(k, JSON.stringify(s)) })
   await page.goto('/app'); await page.waitForTimeout(1200)
@@ -687,6 +694,75 @@ test('feel heard chat: starter chips only before the first message; always scrol
   }
   await expect(page.getByRole('group', { name: 'What would you like to send?' })).toHaveCount(0)
   await expect.poll(() => page.evaluate(() => Math.round(window.scrollY + window.innerHeight - document.documentElement.scrollHeight)), { timeout: 4000 }).toBeGreaterThanOrEqual(-4)
+})
+
+test('gratitude: evening card → write → send to Jitendra Khimlani (default) → celebration with a benefit', async ({ page }) => {
+  const at = atIndia(20, 30)
+  await page.clock.install({ time: at })
+  await seed(page)
+  await page.evaluate(() => { const k = 'bewise-client-v1'; const r = JSON.parse(localStorage.getItem(k)!); delete r.state.gratitudeAskOn; r.state.remedyAskOn = new Date().toLocaleDateString('en-CA'); localStorage.setItem(k, JSON.stringify(r)) })
+  await page.goto('/app')
+  // after 8 PM the journal asks once by itself
+  const sheet = page.getByRole('dialog', { name: 'Gratitude journal' })
+  await expect(sheet).toBeVisible({ timeout: 6000 })
+  await expect(sheet.getByRole('checkbox', { name: 'Send this to Jitendra Khimlani' })).toHaveAttribute('aria-checked', 'true')
+  await sheet.getByRole('textbox').fill('A long call with my mother')
+  await sheet.getByRole('button', { name: 'Save & send' }).click()
+  const yay = page.getByRole('dialog', { name: 'Gratitude saved' })
+  await expect(yay.getByText('Today’s benefit')).toBeVisible()
+  await yay.getByRole('button', { name: 'Done' }).click()
+  const s = await state(page)
+  expect(s.gratitude[0]).toMatchObject({ text: 'A long call with my mother', sent: true })
+  expect(s.notes.at(-1)).toMatchObject({ topic: 'gratitude', text: 'A long call with my mother' })
+  await expect(page.getByText('“A long call with my mother”')).toBeVisible()
+  // untick → saved only in the app
+  await page.goto('/app/gratitude')
+  await page.getByRole('button', { name: /Write today’s good thing/ }).click()
+  await page.getByRole('dialog', { name: 'Gratitude journal' }).getByRole('textbox').fill('Quiet tea on the balcony')
+  await page.getByRole('checkbox', { name: 'Send this to Jitendra Khimlani' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Gratitude saved' }).getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByRole('list', { name: 'Your gratitude notes' }).getByRole('listitem')).toHaveCount(2)
+  expect((await state(page)).notes.filter((n: { topic?: string }) => n.topic === 'gratitude')).toHaveLength(1)
+})
+
+test('sleep ritual: evening card, 10 PM prompt, breathing then rest; morning sleep rating', async ({ page }) => {
+  const at = atIndia(22, 15)
+  await page.clock.install({ time: at })
+  await seed(page)
+  await page.evaluate(() => { const k = 'bewise-client-v1'; const r = JSON.parse(localStorage.getItem(k)!); delete r.state.sleepAskOn; r.state.remedyAskOn = new Date().toLocaleDateString('en-CA'); r.state.gratitudeAskOn = r.state.remedyAskOn; localStorage.setItem(k, JSON.stringify(r)) })
+  await page.goto('/app')
+  await expect(page.getByRole('link', { name: /Start your sleep ritual/ })).toBeVisible()
+  const ask = page.getByRole('dialog', { name: 'Sleep ritual' })
+  await expect(ask).toBeVisible({ timeout: 6000 })
+  await ask.getByRole('button', { name: 'Start my sleep ritual' }).click()
+  await page.waitForURL('**/app/sleep')
+  await page.getByRole('radio', { name: '10 min' }).click()
+  await page.getByRole('button', { name: 'Begin' }).click()
+  const tick = async (ms: number) => { for (let t = 0; t < ms; t += 1000) await page.clock.runFor(1000) }
+  await tick(2000)
+  await expect(page.getByRole('status').filter({ hasText: 'Breathe in…' })).toBeVisible()
+  await tick(4000)
+  await expect(page.getByRole('status').filter({ hasText: 'Hold…' })).toBeVisible()
+  await tick(19 * 4 * 1000)
+  await expect(page.getByRole('status').filter({ hasText: 'Now rest' })).toBeVisible()
+  // the sound stops on its own at the end
+  await page.clock.runFor(10 * 60 * 1000)
+  await tick(4000)
+  await expect(page.getByText(/Sleep well, Priya/)).toBeVisible()
+  expect((await state(page)).sleepRitualOn).toBeTruthy()
+})
+
+test('morning: rate last night’s sleep once', async ({ page }) => {
+  const at = atIndia(8, 10)
+  await page.clock.install({ time: at })
+  await seed(page)
+  await page.evaluate(() => { const k = 'bewise-client-v1'; const r = JSON.parse(localStorage.getItem(k)!); r.state.remedyAskOn = new Date().toLocaleDateString('en-CA'); localStorage.setItem(k, JSON.stringify(r)) })
+  await page.goto('/app')
+  await page.getByRole('radiogroup', { name: 'Rate your sleep' }).getByRole('radio', { name: 'Well', exact: true }).click()
+  await expect(page.getByText('You slept well')).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('radiogroup', { name: 'Rate your sleep' })).toHaveCount(0)
 })
 
 test('home: connect with Jitendra Khimlani on Instagram', async ({ page }) => {
