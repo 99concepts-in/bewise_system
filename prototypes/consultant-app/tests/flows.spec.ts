@@ -258,6 +258,27 @@ test.describe('@flows', () => {
     expect((await state(page)).people.find((p: { name: string }) => p.name === name).archived).toBe(false)
   })
 
+  test('clients: cards with chips for recent, most visits, top clients and upcoming (owner 2026-12-06)', async ({ page }) => {
+    await fresh(page, '/people')
+    const chips = page.getByRole('group', { name: 'Sort clients' })
+    await expect(chips.getByRole('button', { name: 'A to Z' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.cl-cards .client-row').first().locator('.avatar')).toBeVisible()
+    await chips.getByRole('button', { name: 'Most visits' }).click()
+    const visits = (await page.locator('.cl-line').allTextContents()).slice(0, 6).map((t) => parseInt(t))
+    expect(visits).toEqual([...visits].sort((a, b) => b - a))
+    await chips.getByRole('button', { name: 'Top clients' }).click()
+    await expect(page.locator('.cl-line').first()).toContainText('in all')
+    await chips.getByRole('button', { name: /^Upcoming/ }).click()
+    const n = Number(await chips.getByRole('button', { name: /^Upcoming/ }).locator('.chip-count').textContent())
+    expect(n).toBeGreaterThan(0)
+    await expect(page.locator('.client-row.is-next').first()).toBeVisible()
+    await expect(page.locator('.cl-line').first()).toContainText(/AM|PM/)
+    // the chip is remembered after opening a client and coming back
+    await page.locator('.client-row .cl-hit').first().click()
+    await page.goBack()
+    await expect(chips.getByRole('button', { name: /^Upcoming/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   test('messages: unread badge, open, reply, badge goes down', async ({ page }) => {
     await fresh(page, '/messages')
     const badge = page.locator('.nav-btn .nav-badge')

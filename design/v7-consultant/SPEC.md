@@ -126,6 +126,22 @@ week, what people bring, your impact and feelings.
 ### Sample data
 The sample-data warning banners are off for now (owner 2026-12-03). The "See sample data" button on sign-in stays.
 
+### Clients (owner 2026-12-06: "cards … photo, name … very simple, clean and beautiful")
+- Under the search box is one row of chips: **A to Z** (the default), **Recent**, **Most visits**, **Top clients** and
+  **Upcoming** (with a count). The chosen chip is remembered while the app is open.
+- The clients are white cards: 2 across on phones, 3 on tablets, 4 from 1100 px. Each card has:
+  - a 76 px round photo with a white ring;
+  - the name;
+  - the city and the service badge;
+  - one line that matches the chip:
+    - A to Z: the next visit, or the last one;
+    - Recent: "Last visit 3 days ago";
+    - Most visits: "12 sessions";
+    - Top clients: "₹14,500 in all" (billed, after discounts);
+    - Upcoming: "Mon, 7 Dec, 10:00 AM" in blue, soonest first, and only people with a booking.
+- There is no reference chip on the card; it is on the client page. Signed in, live members come first, then the
+  sample clients.
+
 ### Client
 The client page used to have 7 tabs, each opening with a summary. It now has 4 tabs plus Lo Shu:
 **Overview · Remedy · Sessions · Notes · Lo Shu**.
