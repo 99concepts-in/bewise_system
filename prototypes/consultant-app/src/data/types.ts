@@ -68,7 +68,7 @@ export interface Appt {
   privateNote?: string // 🔒 only him
   startedAt?: number // when he tapped Start session (the clock counts from here)
   endedAt?: number
-  sharedSummary?: string // optional summary shared with the client (D-26)
+  sharedSummary?: string // D-26, retired 2026-12-06 (owner: "we will never share notes with the client"); no longer written
   greeting?: string // the WhatsApp greeting he sent when booking
   remedyOnly?: boolean // synthetic: a remedy given between sessions (never stored in appts)
   /** owner 2026-12-01: products added with the remedy after the session (shop items, billed with it) */

@@ -71,7 +71,7 @@ export default function Live({ id }: { id: string }) {
 
   const stage: 'before' | 'during' | 'after' = during ? 'during' : a.status === 'completed' || a.status === 'no_show' ? 'after' : 'before'
   const scanning = a.service === 'scanning'
-  const { obj, poss } = pron(p)
+  const { obj } = pron(p)
   const today = a.troubling ?? []
   const toggle = (c: string) => {
     const next = today.includes(c) ? today.filter((x) => x !== c) : [...today, c]
@@ -206,8 +206,8 @@ export default function Live({ id }: { id: string }) {
         {sheetTab && panel(sheetTab, setSheetTab)}
       </Sheet>
       <Sheet open={ending} onClose={() => setEnding(false)} label="End session">
-        <EndBody first={p.first} poss={poss} scanning={scanning} onCancel={() => setEnding(false)} onEnd={(outcome, summary) => {
-          dispatch({ type: 'endSession', apptId: a.id, outcome, followUpWeeks: outcome === 'completed' && !scanning ? FOLLOW_UP_DAYS / 7 : undefined, shareSummary: summary, now: Date.now() })
+        <EndBody first={p.first} scanning={scanning} onCancel={() => setEnding(false)} onEnd={(outcome) => {
+          dispatch({ type: 'endSession', apptId: a.id, outcome, followUpWeeks: outcome === 'completed' && !scanning ? FOLLOW_UP_DAYS / 7 : undefined, now: Date.now() })
           setEnding(false)
         }} />
       </Sheet>
@@ -320,7 +320,8 @@ function PastSessions({ history, p, now }: { history: Appt[]; p: Person; now: nu
   )
 }
 
-/** One past session, editable: emotions, private notes and the summary shared with the client. Saves as he types. */
+/** One past session, editable: emotions and private notes. Saves as he types.
+ *  Owner 2026-12-06: "We will never share notes with the client", so there is no shared summary. */
 export function PastSessionEdit({ x, p, now, done }: { x: Appt; p: Person; now: number; done: () => void }) {
   const { dispatch } = useStore()
   const scanning = x.service === 'scanning'
@@ -346,11 +347,6 @@ export function PastSessionEdit({ x, p, now, done }: { x: Appt; p: Person; now: 
         <textarea id="pe-notes" className="lv-notes" ref={grow} value={x.privateNote ?? ''} placeholder="Add your notes from this session…" onChange={(e) => { dispatch({ type: 'setNote', apptId: x.id, note: e.target.value }); grow(e.target) }} />
         {!scanning && <LiveRefs text={x.privateNote ?? ''} />}
       </section>
-      {x.status !== 'no_show' && (
-        <label className="kb-field lv-pedit-sum"><span>Summary shared with {p.first} <small className="muted">(they see this)</small></span>
-          <textarea rows={3} value={x.sharedSummary ?? ''} placeholder={`Optional. What you talked about and ${p.first}'s next small step.`} onChange={(e) => dispatch({ type: 'setSummary', apptId: x.id, summary: e.target.value })} />
-        </label>
-      )}
       {x.remedy && <div className="lv-pedit-rem"><small>Remedy</small><span className="lv-blend"><FlowerStack flowers={x.remedy.flowers} size={26} max={5} /><b>{x.remedy.flowers.join(', ')}</b></span><small className="muted">Already sent for making. Change it with a new remedy from {p.first}'s profile.</small></div>}
       <p className="muted small">Changes save as you type.</p>
       <button type="button" className="btn btn-primary btn-block" onClick={done}><Check size={18} aria-hidden /> Done</button>
@@ -358,21 +354,16 @@ export function PastSessionEdit({ x, p, now, done }: { x: Appt; p: Person; now: 
   )
 }
 
-function EndBody({ first, poss, scanning, onEnd, onCancel }: { first: string; poss: string; scanning: boolean; onEnd: (o: 'completed' | 'no_show', summary?: string) => void; onCancel: () => void }) {
+// owner 2026-12-06: "We will never share notes with the client": no summary to share when the session ends
+function EndBody({ first, scanning, onEnd, onCancel }: { first: string; scanning: boolean; onEnd: (o: 'completed' | 'no_show') => void; onCancel: () => void }) {
   const [outcome, setOutcome] = useState<'completed' | 'no_show'>('completed')
-  const [share, setShare] = useState(false)
-  const [summary, setSummary] = useState('')
   return (
     <div className="end">
       <h3 className="sheet-title">End session with {first}</h3>
       <Segmented id="outcome" value={outcome} onChange={setOutcome} options={[{ value: 'completed', label: 'Completed' }, { value: 'no_show', label: `${first} didn't come` }]} />
-      {outcome === 'completed' && <>
-        <label className="toggle-row"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /><span>Share a short summary with {first} <small>Optional. Kind and simple, never your private notes.</small></span></label>
-        {share && <textarea className="notes" rows={3} placeholder={`For ${first}: what we talked about and ${poss} next small step…`} value={summary} onChange={(e) => setSummary(e.target.value)} />}
-      </>}
       <div className="form-actions">
         <button className="btn btn-quiet" onClick={onCancel}>Keep going</button>
-        <button className="btn btn-primary" onClick={() => onEnd(outcome, share && summary.trim() ? summary.trim() : undefined)}>
+        <button className="btn btn-primary" onClick={() => onEnd(outcome)}>
           {outcome === 'completed' ? (scanning ? 'End and save notes' : 'End session') : 'Mark as not attended'}
         </button>
       </div>

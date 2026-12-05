@@ -620,7 +620,7 @@ test.describe('@flows', () => {
     const ed = page.getByRole('dialog', { name: 'Past session' })
     await ed.locator('#pe-notes').fill('Talked about her father. Lighter at the end.')
     await ed.getByRole('button', { name: 'Anger' }).click()
-    await ed.getByLabel(/Summary shared with/).fill('Keep a short walk after lunch.')
+    await expect(ed.getByText(/Summary shared with/)).toHaveCount(0) // owner 2026-12-06: notes are never shared
     await ed.getByRole('button', { name: 'Done' }).click()
     const after = await state(page)
     const edited = after.appts.find((x: { privateNote?: string }) => x.privateNote?.endsWith('Talked about her father. Lighter at the end.'))
@@ -628,7 +628,6 @@ test.describe('@flows', () => {
     expect(edited.personId).toBe(a.personId)
     expect(edited.troubling).toContain('Anger')
     expect(edited.privateNote).toMatch(/^Troubling today: .*Anger\./)
-    expect(edited.sharedSummary).toBe('Keep a short walk after lunch.')
     await expect(page.locator('.lv-past-item').first()).toContainText('Talked about her father')
   })
 

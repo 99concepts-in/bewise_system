@@ -170,12 +170,14 @@ The client page used to have 7 tabs, each opening with a summary. It now has 4 t
        Tapping a visit (owner 2026-12-05) opens it to edit, and changes save as he types. He can change:
        - the emotions
        - the private notes, with book hints
-       - the summary shared with the client
+
+       Nothing there is shared with the client (owner 2026-12-06: "We will never share notes with the client").
 
        The remedy is shown but not changed there, because its order has already been sent.
      - From 1100 px wide it is a sticky right column. On phones and tablets the tabs are colour pills that open it in
        a sheet.
-   - **End session** asks only Completed or "didn't come", plus an optional shared summary. The follow-up is not
+   - **End session** asks only Completed or "didn't come". There is no summary to share (owner 2026-12-06: notes are
+     never shared with the client). The follow-up is not
      asked: Bach flower sessions get 25 days on their own, and scanning gets none (there is no fixed next visit, so
      no "due" date either).
 3. **After**: "Create remedy for {name}?" for every completed Bach flower session. Scanning has no remedy: it ends on
