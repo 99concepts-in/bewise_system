@@ -25,6 +25,8 @@ export function seedState(opts: { onboarded?: boolean } = {}) {
       chat: [], notices: [], seq: 42, reminders: { askedAt: iso(now - D), on: false },
       // the daily 'Did you take your remedy?' check has its own tests
       remedyAskOn: day(0),
+      // the evening gratitude / sleep prompts have their own tests (a night belongs to the day it started)
+      gratitudeAskOn: day(0), sleepAskOn: day(new Date(now).getHours() < 5 ? -1 : 0),
     },
     version: 0,
   }
@@ -32,8 +34,13 @@ export function seedState(opts: { onboarded?: boolean } = {}) {
 export async function seed(page: Page, opts: { onboarded?: boolean } = {}) {
   await page.goto('/welcome')
   // the after-onboarding setup (home screen + notifications) is covered by its own tests
-  await page.evaluate((s) => { localStorage.setItem('bewise-client-v1', JSON.stringify(s)); localStorage.setItem('bewise-setup', 'done') }, seedState(opts))
+  await page.evaluate((s) => {
+    // the daily prompts count as shown, by the browser's own clock (which a test may have pinned)
+    const now = new Date(), d = (x: Date) => x.toLocaleDateString('en-CA'), night = new Date(now); if (now.getHours() < 5) night.setDate(night.getDate() - 1)
+    Object.assign(s.state, { remedyAskOn: d(now), gratitudeAskOn: d(now), sleepAskOn: d(night) })
+    localStorage.setItem('bewise-client-v1', JSON.stringify(s)); localStorage.setItem('bewise-setup', 'done')
+  }, seedState(opts))
 }
 export const ROUTES = ['/app', '/app/learn', '/app/learn/story?id=anxiety', '/app/journal', '/app/goals', '/app/remedies', '/app/book', '/app/sessions', '/app/sessions/view?id=a2', '/app/checkin?appointment=a2',
-  '/app/pay?appointment=a3', '/app/shop', '/app/shop/sleep-roll-on', '/app/bag', '/app/checkout', '/app/orders', '/app/orders/view?id=o1', '/app/ask', '/app/chat', '/app/me', '/app/help']
+  '/app/pay?appointment=a3', '/app/shop', '/app/shop/sleep-roll-on', '/app/bag', '/app/checkout', '/app/orders', '/app/orders/view?id=o1', '/app/ask', '/app/chat', '/app/gratitude', '/app/sleep', '/app/me', '/app/help']
 export const PUBLIC = ['/welcome', '/sign-in', '/book/jitendra-khimlani?type=followup', '/onboarding/name', '/onboarding/dob', '/onboarding/gender', '/s/anger', '/stories']

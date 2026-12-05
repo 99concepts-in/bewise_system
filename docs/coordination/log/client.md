@@ -2,6 +2,28 @@
 
 > Only the CLIENT chat writes this file. **Newest entry at the top.** Format: see `docs/04-COORDINATION-PROTOCOL.md` §4.
 
+## 2026-12-05 · Gratitude journal, sleep ritual, morning sleep rating
+
+- **Gratitude journal** (`components/gratitude.tsx`, `/app/gratitude`, store `gratitude[]`):
+  - Home card from 7 PM: "What was the best thing that happened today?" with the day's benefit line.
+  - Asks once a night after 8 PM (`gratitudeAskOn`), only when nothing else is open.
+  - Sheet: text plus "Send this to Jitendra Khimlani" (ticked by default; untick to only save) → "Save & send" / "Save".
+  - A celebration screen follows: a pulsing heart, petals, "Beautiful, {name} 🌸", the count, and "Today’s benefit" (7 rotating wellbeing lines, `lib/evening.ts`).
+  - Sent notes also go to the chat as gratitude notes. The Home card shows tonight's entry once written.
+  - "Gratitude" tile in Your space.
+- **Sleep ritual** (`/app/sleep`, `components/sleep.tsx`):
+  - Home card from 7 PM. Asks once a night after 10 PM (`sleepAskOn`, night key: before 5 AM counts as the night before).
+  - Pick 10/20/30 min and Calm/Chimes, then four rounds of 4-7-8 breathing with a glowing moon and countdown, then "Now rest".
+  - The sound fades and stops on its own (timer + the audio element's `timeupdate`, so it also ends with the screen off on most phones; iPhone ignores volume, so there it just stops).
+  - Ends with "Sleep well, {name} 🌙".
+- **Morning** (5 AM to noon): "How did you sleep last night?", 5 faces (Very poorly … Very well). Once per day, with a short reply.
+- Server + console request: `requests/20261205-client-to-consultant-foundation-gratitude-sleep.md`.
+- **Tests:**
+  - Added: gratitude (auto prompt at 8:30 PM, send default, celebration, untick = save only), sleep ritual (10 PM prompt, breathing → rest → ends), morning rating. They run on a pinned clock in India time.
+  - The seed now marks the daily prompts as shown by the browser's clock.
+  - Pinned clocks on tests that broke for date or time reasons, not this change: the launch-offer tests (the offer ended 1 December) and the dose-reminder test (quiet at night).
+  - 102/102 pass.
+
 ## 2026-12-01 · Feel heard chat: sharing feelings helps Jitendra Khimlani choose remedies
 
 - Owner: tell members that sharing how they feel helps Jitendra Khimlani pick the best remedies for them.

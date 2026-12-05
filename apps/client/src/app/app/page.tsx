@@ -11,7 +11,7 @@
  */
 import Link from 'next/link'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { ArrowRight, BookHeart, CalendarHeart, Check, ChevronRight, MessageCircleHeart, Target, Video, Smile, PenLine } from 'lucide-react'
+import { ArrowRight, BookHeart, CalendarHeart, Check, ChevronRight, Heart, MessageCircleHeart, Target, Video, Smile, PenLine } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { MoodImg } from '@/components/brand'
 import { LaunchBanner } from '@/components/launch-offer'
@@ -19,6 +19,9 @@ import { MoodLogger } from '@/components/mood-logger'
 import { Tour } from '@/components/tour'
 import { SetupFlow } from '@/components/prompts'
 import { RemedyCheck } from '@/components/remedy-check'
+import { GratitudeCard, GratitudeSheet, useGratitudePrompt } from '@/components/gratitude'
+import { MorningSleep, SleepAsk, SleepCard } from '@/components/sleep'
+import { isEvening, isMorning } from '@/lib/evening'
 import { BlendPreparing } from '@/components/blend-preparing'
 import { MoodGarden } from '@/components/mood-garden'
 import { NoteCard } from '@/components/note-card'
@@ -54,6 +57,8 @@ export default function Home() {
   const [logger, setLogger] = useState<'moment' | 'day' | null>(null)
   const [lastDose, setLastDose] = useState(false)
   const [afterDose, setAfterDose] = useState(false)
+  const [grat, setGrat] = useState(false)
+  useGratitudePrompt(() => setGrat(true))
   const now = useNow(60_000)
   useMorningNudge()
 
@@ -72,6 +77,11 @@ export default function Home() {
         {blend ? <Item data-tour="remedy"><TodaysBlend onDose={(last) => { setLastDose(last); setAfterDose(true); setLogger('moment') }} /></Item> : <BlendPreparing />}
 
         <Item data-tour="mood"><MoodPrompt onLog={(k) => setLogger(k)} /></Item>
+
+        {/* owner 2026-12-05: mornings ask how they slept; evenings bring the gratitude journal and the sleep ritual */}
+        {isMorning(new Date(now)) && <Item className="empty:hidden"><MorningSleep /></Item>}
+        {isEvening(new Date(now)) && <Item><GratitudeCard onWrite={() => setGrat(true)} /></Item>}
+        {isEvening(new Date(now)) && <Item><SleepCard /></Item>}
 
         <ContextCard />
 
@@ -105,6 +115,8 @@ export default function Home() {
       {/* owner 2026-12-01: first open of the day → "Did you take your remedy?" */}
       <RemedyCheck onLogged={() => { setAfterDose(true); setLogger('moment') }} />
       <JituStory open={story} onClose={() => setStory(false)} />
+      <GratitudeSheet open={grat} onClose={() => setGrat(false)} />
+      <SleepAsk />
     </main>
   )
 }
@@ -532,12 +544,14 @@ function ShopRow() {
 function YourSpace() {
   const journal = useApp((s) => s.journal.length)
   const goals = useApp((s) => s.goals.length)
+  const grat = useApp((s) => (s.gratitude ?? []).length)
   const tiles = [
     { href: '/app/journal', t: 'Journal', d: journal ? `${journal} entries` : 'Your feelings', icon: <BookHeart className="size-[22px]" strokeWidth={1.75} />, tint: 'bg-lilac-100' },
     { href: '/app/goals', t: 'Goals', d: goals ? `${goals} active` : 'Small steps', icon: <Target className="size-[22px]" strokeWidth={1.75} />, tint: 'bg-teal-100' },
+    { href: '/app/gratitude', t: 'Gratitude', d: grat ? `${grat} notes` : 'Good things', icon: <Heart className="size-[22px]" strokeWidth={1.75} />, tint: 'bg-rose-100' },
   ]
   return (
-    <section aria-label="Your space" className="grid grid-cols-2 gap-3">
+    <section aria-label="Your space" className="grid grid-cols-3 gap-3">
       {tiles.map((t) => (
         <Link key={t.href} href={t.href} className="card flex flex-col items-start gap-3 p-4">
           <span className={cx('grid size-11 place-items-center rounded-full text-ink', t.tint)}>{t.icon}</span>
