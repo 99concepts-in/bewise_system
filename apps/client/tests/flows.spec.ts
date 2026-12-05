@@ -668,7 +668,7 @@ test('daily remedy check: No shows a motivating nudge', async ({ page }) => {
 test('feel heard: the floating icon opens the chat; the AI listens (labelled as AI), never suggests remedies, shows helplines', async ({ page }) => {
   await seed(page); await page.goto('/app')
   await expect(page.getByRole('link', { name: 'Ask BeWise' })).toHaveCount(0)
-  await page.getByRole('link', { name: /Feel heard: chat with Jitendra Khimlani/ }).click()
+  await page.getByRole('link', { name: 'Talk with Jitendra Khimlani' }).click()
   await page.waitForURL('**/app/chat')
   const box = page.getByRole('textbox', { name: 'Message Jitendra Khimlani' })
   await box.fill('I feel anxious about work these days'); await page.getByRole('button', { name: 'Send' }).click()
@@ -763,6 +763,18 @@ test('morning: rate last night’s sleep once', async ({ page }) => {
   await expect(page.getByText('You slept well')).toBeVisible()
   await page.reload()
   await expect(page.getByRole('radiogroup', { name: 'Rate your sleep' })).toHaveCount(0)
+})
+
+test('recommend to a friend: Home card and Me open a share sheet with the message and app link', async ({ page }) => {
+  await seed(page); await page.goto('/app')
+  await page.getByRole('button', { name: /Recommend to a friend/ }).click()
+  const sheet = page.getByRole('dialog', { name: 'Recommend BeWise' })
+  await expect(sheet.getByText(/Certified Bach Flower Remedy Therapist/)).toBeVisible()
+  await expect(sheet.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', /wa\.me\/\?text=.*welcome/)
+  await page.keyboard.press('Escape')
+  await page.goto('/app/me')
+  await page.getByRole('button', { name: 'Recommend BeWise to a friend' }).click()
+  await expect(page.getByRole('dialog', { name: 'Recommend BeWise' })).toBeVisible()
 })
 
 test('home: connect with Jitendra Khimlani on Instagram', async ({ page }) => {

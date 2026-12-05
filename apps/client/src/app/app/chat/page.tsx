@@ -85,7 +85,7 @@ function Chat() {
 
   return (
     <main className={cx('flex min-h-dvh flex-col px-5', notes.length === 0 || topic === 'feeling' ? 'pb-[calc(env(safe-area-inset-bottom)+190px)]' : 'pb-[calc(env(safe-area-inset-bottom)+120px)]')}>
-      <AppHeader back title="Feel heard" />
+      <AppHeader back title="Talk with me" />
 
       <section className="mt-1 flex flex-col items-center text-center">
         <span className="relative">

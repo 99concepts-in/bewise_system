@@ -15,7 +15,7 @@ const STEPS = [
   { id: 'mood', title: 'How you feel', body: 'Log how you feel in a few seconds. Over time you’ll notice your patterns.' },
   { id: 'learn', title: 'Learn', body: 'Short Bach flower stories, 3 minutes each. Tap a card to start.' },
   { id: 'meet', title: 'Book a session', body: 'Book your next wellness session with Jitendra Khimlani, right from here.' },
-  { id: 'feel', title: 'Feel heard, anytime', body: 'Tap Jitendra Khimlani’s photo to share how you feel. He reads the chat, and our AI listens in between.' },
+  { id: 'feel', title: 'Talk with me, anytime', body: 'Tap Jitendra Khimlani’s photo to share how you feel. He reads the chat, and our AI listens in between.' },
   { id: 'nav', title: 'Everything in one place', body: 'My care has your blend and sessions, Learn all the stories, Shop wellness products, and Me your profile.' },
 ]
 

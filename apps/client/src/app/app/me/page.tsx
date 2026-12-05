@@ -11,13 +11,14 @@ import { goSafe } from '@/lib/nav'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion } from 'motion/react'
-import { Bell, BookHeart, Camera, CalendarDays, ChevronRight, Download, FlaskConical, HelpCircle, LogOut, Package, Shield, Target, Trash2, UserRound } from 'lucide-react'
+import { Bell, BookHeart, Camera, CalendarDays, ChevronRight, Download, FlaskConical, Gift, HelpCircle, LogOut, Package, Shield, Target, Trash2, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { canAskNotifications, disableReminders, enableReminders, isIOS, isStandalone, remindersPref } from '@/components/prompts'
 import { Avatar } from '@/components/brand'
 import { PhotoCapture } from '@/components/camera'
 import { AppHeader } from '@/components/shell'
 import { Btn, Item, Reveal, Sheet, Toggle, toast } from '@/components/ui'
+import { RecommendSheet } from '@/components/recommend'
 import { useApp } from '@/lib/store'
 import { fmtIso } from '@/lib/format'
 import { BP } from '@/lib/asset'
@@ -27,6 +28,7 @@ export default function Me() {
   const s = useApp()
   const p = s.profile!
   const [sheet, setSheet] = useState<null | 'photo' | 'details' | 'reminders' | 'privacy' | 'signout'>(null)
+  const [rec, setRec] = useState(false)
   const tiles = [
     { href: '/app/sessions', icon: <CalendarDays className="size-5" />, t: 'Sessions', n: s.appointments.length },
     { href: '/app/orders', icon: <Package className="size-5" />, t: 'Orders', n: s.orders.length },
@@ -65,6 +67,7 @@ export default function Me() {
               <span className="grid size-10 place-items-center rounded-full bg-peri-50 text-navy">{r.icon}</span><span className="flex-1 text-[15px] font-semibold text-navy">{r.t}</span><ChevronRight className="size-5 text-soft" />
             </button>
           ))}
+          <button onClick={() => setRec(true)} className="flex w-full items-center gap-3 py-4 text-left"><span className="grid size-10 place-items-center rounded-full bg-rose-100 text-[#D9466C]"><Gift className="size-5" /></span><span className="flex-1 text-[15px] font-semibold text-navy">Recommend BeWise to a friend</span><ChevronRight className="size-5 text-soft" /></button>
           <Link href="/app/help" className="flex w-full items-center gap-3 py-4"><span className="grid size-10 place-items-center rounded-full bg-peri-50 text-navy"><HelpCircle className="size-5" /></span><span className="flex-1 text-[15px] font-semibold text-navy">Help & policies</span><ChevronRight className="size-5 text-soft" /></Link>
         </Item>
         <Item className="card flex items-center gap-3 p-4">
@@ -84,6 +87,7 @@ export default function Me() {
         <Item><Btn full variant="ghost" size="md" onClick={() => setSheet('signout')}><LogOut className="size-4" /> Sign out</Btn></Item>
         <Item><img src={`${BP}/img/brand/bewise-logo-horizontal.svg`} alt="BeWise · Holistic Wellness" className="mx-auto h-7 w-auto opacity-80" /><p className="pb-2 pt-1.5 text-center text-[11px] text-muted">Preview build</p></Item>
       </Reveal>
+      <RecommendSheet open={rec} onClose={() => setRec(false)} />
 
       <Sheet open={sheet === 'photo'} onClose={() => setSheet(null)} title="Your photo" tall>
         <h2 className="h-duo text-[26px]">Your <em>photo</em></h2>

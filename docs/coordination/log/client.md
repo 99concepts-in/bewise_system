@@ -2,6 +2,15 @@
 
 > Only the CLIENT chat writes this file. **Newest entry at the top.** Format: see `docs/04-COORDINATION-PROTOCOL.md` §4.
 
+## 2026-12-05 · Recommend to a friend; "Feel heard" becomes "Talk with me"
+
+- **Recommend BeWise** (`components/recommend.tsx`): a Home card "Recommend to a friend" (under Your space) and a Me row "Recommend BeWise to a friend".
+  - Both open a sheet with a ready message ("I’ve been using BeWise for my emotional wellbeing, with Jitendra Khimlani, a Certified Bach Flower Remedy Therapist…") and the app link (`/welcome`).
+  - Share (system sheet, else WhatsApp), WhatsApp, Copy link. No referral rewards.
+- **Rename:** the floating bubble reads "Talk with me" (aria "Talk with Jitendra Khimlani"); the chat header is "Talk with me" (his name and photo sit right under it; the full name truncated in the header); the tour step is "Talk with me, anytime".
+- Home bottom padding increased so the last card scrolls clear of the floating bubble.
+- Test added. 103/103 pass.
+
 ## 2026-12-05 · Gratitude journal, sleep ritual, morning sleep rating
 
 - **Gratitude journal** (`components/gratitude.tsx`, `/app/gratitude`, store `gratitude[]`):

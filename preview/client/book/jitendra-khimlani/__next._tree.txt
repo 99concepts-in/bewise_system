@@ -1,6 +1,6 @@
-:HL["/bewise_system/preview/client/_next/static/chunks/39ic8pubprpmt.css","style"]
+:HL["/bewise_system/preview/client/_next/static/chunks/0pq-t6em_qil4.css","style"]
 :HC["/",""]
 3:[["children",{"s":"__PAGE__","h":160}]]
 2:[["children",{"s":"jitendra-khimlani","h":96,"c":"$Q3"}]]
 1:[["children",{"s":"book","h":96,"c":"$Q2"}]]
-0:{"b":"KWmNMLpnKr7j_uxgQ0nBR","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"ucfIASwG-OrmJABfq2Ace","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

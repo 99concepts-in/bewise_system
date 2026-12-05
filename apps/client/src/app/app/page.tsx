@@ -19,6 +19,7 @@ import { MoodLogger } from '@/components/mood-logger'
 import { Tour } from '@/components/tour'
 import { SetupFlow } from '@/components/prompts'
 import { RemedyCheck } from '@/components/remedy-check'
+import { RecommendCard } from '@/components/recommend'
 import { GratitudeCard, GratitudeSheet, useGratitudePrompt } from '@/components/gratitude'
 import { MorningSleep, SleepAsk, SleepCard } from '@/components/sleep'
 import { isEvening, isMorning } from '@/lib/evening'
@@ -63,7 +64,7 @@ export default function Home() {
   useMorningNudge()
 
   return (
-    <main className="home-wash -mx-0 min-h-dvh px-5 pb-[calc(env(safe-area-inset-bottom)+104px)]">
+    <main className="home-wash -mx-0 min-h-dvh px-5 pb-[calc(env(safe-area-inset-bottom)+170px)]">
       <AppHeader />
       <Reveal className="space-y-6">
         <Item>
@@ -106,6 +107,9 @@ export default function Home() {
         <Item><ShopRow /></Item>
 
         <Item><YourSpace /></Item>
+
+        {/* owner 2026-12-05: share the app with friends and family */}
+        <Item><RecommendCard /></Item>
       </Reveal>
 
       <MoodLogger open={!!logger} kind={logger ?? 'moment'} lastDose={lastDose} afterDose={afterDose} onClose={() => { setLogger(null); setLastDose(false); setAfterDose(false) }} />
