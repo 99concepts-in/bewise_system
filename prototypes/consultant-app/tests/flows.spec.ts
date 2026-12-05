@@ -94,6 +94,7 @@ test.describe('@flows', () => {
     const card = page.getByRole('region', { name: 'Appointment' })
     // a session today opens with the link box already showing
     const add = card.getByRole('button', { name: 'Add the video link' })
+    await expect(card.getByRole('button', { name: /^(Add the video link|Use my room)$/ }).first()).toBeVisible() // wait for the card to settle
     if (await add.count()) await add.click()
     await card.getByRole('button', { name: 'Use my room' }).click()
     await expect(card.getByRole('link', { name: 'Share link on WhatsApp' })).toHaveAttribute('href', /wa\.me\/\d+\?text=.*meet\.google\.com/)
